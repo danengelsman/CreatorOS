@@ -69,27 +69,18 @@ if (firestoreEmulatorHost) {
 }
 
 /**
- * Mobile-aware Google sign-in:
- * - On mobile browsers (especially iOS Safari), third-party storage restrictions
- *   and ITP break popup postMessage communication (causing INVALID_IDP_RESPONSE).
- *   Redirect-first is the official Firebase recommendation for mobile web.
- * - On desktop, popup-first preserves app state, with a seamless redirect fallback
- *   if popups are blocked or fail.
+ * Google sign-in (all platforms, including mobile):
+ * - Popup-first everywhere. The authDomain is this app's own domain
+ *   (creator-os-delta-lilac.vercel.app, with /__/auth/* proxied to the Firebase
+ *   handler), so the popup is same-domain and its postMessage result survives
+ *   iOS Safari's ITP — the old INVALID_IDP_RESPONSE concern predates that setup.
+ * - The full-page redirect flow is kept as the fallback when the popup is
+ *   blocked, cancelled, closed, or returns an invalid credential. On iOS the
+ *   redirect return itself proved unreliable (auth/invalid-credential surfaced
+ *   from completeGoogleRedirect after an otherwise successful Google consent),
+ *   which is why redirect is no longer the first choice on mobile.
  */
 export const loginWithGoogle = async () => {
-  const isMobile =
-    typeof navigator !== 'undefined' &&
-    (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
-      (typeof window !== 'undefined' && window.innerWidth <= 768));
-
-  if (isMobile) {
-    if (typeof window !== 'undefined' && window.location.pathname !== '/dashboard') {
-      window.history.replaceState(window.history.state, '', '/dashboard');
-    }
-    await signInWithRedirect(auth, googleProvider);
-    return null;
-  }
-
   try {
     return await signInWithPopup(auth, googleProvider);
   } catch (error: any) {
@@ -112,8 +103,8 @@ export const loginWithGoogle = async () => {
 /** Completes a pending full-page Google redirect after the app reloads with timeout safety.
  * Resolves with the redirect result (or null when no redirect happened). Rejects when the
  * redirect itself failed — callers must surface the error, because a silent null strands the
- * user on the login screen with no explanation (notably on iOS, which uses the full-page
- * redirect flow instead of a popup). */
+ * user on the login screen with no explanation (notably on iOS, where the redirect is
+ * the fallback when the popup flow fails). */
 export const completeGoogleRedirect = async () => {
   try {
     const redirectPromise = getRedirectResult(auth);
