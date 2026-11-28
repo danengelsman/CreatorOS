@@ -421,7 +421,7 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
                   bottom padding that clears it (same clearance the
                   single-panel branch already has); the footer must never
                   sit underneath the nav. */}
-              <section className="flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden pb-[calc(env(safe-area-inset-bottom,0px)+80px)] lg:pb-0 min-[1440px]:overflow-y-auto">
+              <section className="flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden custom-scrollbar pb-[calc(env(safe-area-inset-bottom,0px)+80px)] lg:pb-0 min-[1440px]:overflow-y-auto">
                 <RouteErrorBoundary
                   onGoHome={() => {
                     window.location.href = '/dashboard';
@@ -455,7 +455,7 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
                     <Columns size={18} className="text-[var(--accent)] shrink-0" />
                     <h3 className="font-semibold text-[var(--label-primary)]">Roadmap</h3>
                   </div>
-                  <div className="flex-1 overflow-y-auto p-4">
+                  <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 custom-scrollbar">
                     <RoadmapStepper
                       steps={[
                         {
