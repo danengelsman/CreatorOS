@@ -191,7 +191,34 @@ test('opens initial legacy assistant and retains drafts across switching and clo
   await expect(input).toHaveValue('A reusable draft');
 });
 
-test('scoped shortcuts do not intercept typing or browser modifier shortcuts', async ({ page }) => {
+test('global shortcuts open the assistants from anywhere in Studio', async ({ page }) => {
+  await page.goto(fixture, { waitUntil: 'domcontentloaded' });
+  // Land focus on the page body itself, not on any control.
+  await page.getByRole('button', { name: 'Outside action' }).focus();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await page.keyboard.press('v');
+  const dialog = page.getByRole('dialog', { name: 'Studio assistants' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Video Analyzer' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  // A non-editable element outside the trigger group works too.
+  await page.getByRole('button', { name: 'Outside action' }).focus();
+  await page.keyboard.press('p');
+  await expect(dialog.getByRole('heading', { name: 'Perfect Prompt' })).toBeVisible();
+});
+
+test('typing v or p into a text field does not open an assistant', async ({ page }) => {
+  await page.goto(fixture, { waitUntil: 'domcontentloaded' });
+  const notes = page.getByLabel('Studio notes');
+  await notes.click();
+  await page.keyboard.type('vp');
+  await expect(notes).toHaveValue('vp');
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('global shortcuts do not intercept typing or browser modifier shortcuts', async ({ page }) => {
   await page.goto(fixture, { waitUntil: 'domcontentloaded' });
   const notes = page.getByLabel('Studio notes');
   await notes.fill('vp');
