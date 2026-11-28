@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   CaretLeft as ChevronLeft,
-  PlayCircle,
   Info,
   Lightning,
   FilmScript,
@@ -28,13 +27,11 @@ const ARTICLES: Record<string, { title: string; version: string; content: React.
               alt="Getting Started Dashboard"
               className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-overlay"
             />
-            <PlayCircle
-              size={48}
-              className="text-[var(--accent)] z-10 cursor-pointer drop-shadow-md hover:scale-110 transition-transform"
-              weight="fill"
-            />
-            <span className="mt-2 font-semibold text-[13px] z-10 text-[var(--label-primary)]">
-              Watch: OS Setup Walkthrough (2:14)
+            <span className="font-semibold text-[13px] z-10 text-[var(--label-primary)]">
+              OS Setup Walkthrough
+            </span>
+            <span className="mt-2 z-10 rounded-full border border-[var(--separator)] bg-[var(--bg-secondary)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--label-secondary)]">
+              Coming soon
             </span>
           </div>
         </div>
@@ -86,13 +83,11 @@ const ARTICLES: Record<string, { title: string; version: string; content: React.
               alt="Branding Engine"
               className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-overlay"
             />
-            <PlayCircle
-              size={48}
-              className="text-[var(--accent)] z-10 cursor-pointer drop-shadow-md hover:scale-110 transition-transform"
-              weight="fill"
-            />
-            <span className="mt-2 font-semibold text-[13px] z-10 text-[var(--label-primary)]">
-              Watch: Designing Your Digital DNA (3:45)
+            <span className="font-semibold text-[13px] z-10 text-[var(--label-primary)]">
+              Designing Your Digital DNA
+            </span>
+            <span className="mt-2 z-10 rounded-full border border-[var(--separator)] bg-[var(--bg-secondary)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--label-secondary)]">
+              Coming soon
             </span>
           </div>
         </div>
@@ -151,13 +146,11 @@ const ARTICLES: Record<string, { title: string; version: string; content: React.
               alt="Content Studio"
               className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-overlay"
             />
-            <PlayCircle
-              size={48}
-              className="text-[var(--accent)] z-10 cursor-pointer drop-shadow-md hover:scale-110 transition-transform"
-              weight="fill"
-            />
-            <span className="mt-2 font-semibold text-[13px] z-10 text-[var(--label-primary)]">
-              Watch: Writing Faster with AI (4:12)
+            <span className="font-semibold text-[13px] z-10 text-[var(--label-primary)]">
+              Writing Faster with AI
+            </span>
+            <span className="mt-2 z-10 rounded-full border border-[var(--separator)] bg-[var(--bg-secondary)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--label-secondary)]">
+              Coming soon
             </span>
           </div>
         </div>
@@ -209,13 +202,11 @@ const ARTICLES: Record<string, { title: string; version: string; content: React.
               alt="Scene Planner"
               className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-overlay"
             />
-            <PlayCircle
-              size={48}
-              className="text-[var(--accent)] z-10 cursor-pointer drop-shadow-md hover:scale-110 transition-transform"
-              weight="fill"
-            />
-            <span className="mt-2 font-semibold text-[13px] z-10 text-[var(--label-primary)]">
-              Watch: Automated Shot Lists (2:50)
+            <span className="font-semibold text-[13px] z-10 text-[var(--label-primary)]">
+              Automated Shot Lists
+            </span>
+            <span className="mt-2 z-10 rounded-full border border-[var(--separator)] bg-[var(--bg-secondary)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--label-secondary)]">
+              Coming soon
             </span>
           </div>
         </div>
@@ -267,13 +258,11 @@ const ARTICLES: Record<string, { title: string; version: string; content: React.
               alt="Retention Lab"
               className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-overlay"
             />
-            <PlayCircle
-              size={48}
-              className="text-[var(--accent)] z-10 cursor-pointer drop-shadow-md hover:scale-110 transition-transform"
-              weight="fill"
-            />
-            <span className="mt-2 font-semibold text-[13px] z-10 text-[var(--label-primary)]">
-              Watch: Fixing Your Hooks (5:10)
+            <span className="font-semibold text-[13px] z-10 text-[var(--label-primary)]">
+              Fixing Your Hooks
+            </span>
+            <span className="mt-2 z-10 rounded-full border border-[var(--separator)] bg-[var(--bg-secondary)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--label-secondary)]">
+              Coming soon
             </span>
           </div>
         </div>
@@ -316,13 +305,11 @@ const ARTICLES: Record<string, { title: string; version: string; content: React.
               alt="Video Studio"
               className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-overlay"
             />
-            <PlayCircle
-              size={48}
-              className="text-[var(--accent)] z-10 cursor-pointer drop-shadow-md hover:scale-110 transition-transform"
-              weight="fill"
-            />
-            <span className="mt-2 font-semibold text-[13px] z-10 text-[var(--label-primary)]">
-              Watch: Prototyping a Video (6:22)
+            <span className="font-semibold text-[13px] z-10 text-[var(--label-primary)]">
+              Prototyping a Video
+            </span>
+            <span className="mt-2 z-10 rounded-full border border-[var(--separator)] bg-[var(--bg-secondary)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--label-secondary)]">
+              Coming soon
             </span>
           </div>
         </div>
@@ -365,13 +352,11 @@ const ARTICLES: Record<string, { title: string; version: string; content: React.
               alt="First Dollar"
               className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-overlay"
             />
-            <PlayCircle
-              size={48}
-              className="text-[var(--accent)] z-10 cursor-pointer drop-shadow-md hover:scale-110 transition-transform"
-              weight="fill"
-            />
-            <span className="mt-2 font-semibold text-[13px] z-10 text-[var(--label-primary)]">
-              Watch: Monetizing Your Micro-Audience (4:05)
+            <span className="font-semibold text-[13px] z-10 text-[var(--label-primary)]">
+              Monetizing Your Micro-Audience
+            </span>
+            <span className="mt-2 z-10 rounded-full border border-[var(--separator)] bg-[var(--bg-secondary)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--label-secondary)]">
+              Coming soon
             </span>
           </div>
         </div>
