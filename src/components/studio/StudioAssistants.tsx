@@ -1,4 +1,4 @@
-import React, { useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Sparkle, VideoCamera, X } from '@phosphor-icons/react';
 import VideoAnalyzer from '../VideoAnalyzer';
 import PerfectPromptCopilot from '../PerfectPromptCopilot';
@@ -22,39 +22,55 @@ export default function StudioAssistants({ user, initialAssistant }: StudioAssis
   const titleId = useId();
   const hintId = useId();
 
-  function select(assistant: Assistant) {
+  const select = useCallback((assistant: Assistant) => {
     if (!dialogRef.current?.open) {
       returnFocusRef.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
     }
     setVisited((previous) => (previous.includes(assistant) ? previous : [...previous, assistant]));
     setActive(assistant);
-  }
+  }, []);
 
-  // These unmodified keys only work while an assistant button itself has focus.
-  // They never intercept typing, browser shortcuts, or keys elsewhere in Studio.
-  function onAssistantKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (
-      event.defaultPrevented ||
-      event.repeat ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.altKey ||
-      event.shiftKey ||
-      !(event.target instanceof HTMLButtonElement)
-    )
-      return;
-    const assistant =
-      event.key.toLowerCase() === 'v'
-        ? 'analyzer'
-        : event.key.toLowerCase() === 'p'
-          ? 'copilot'
-          : null;
-    if (assistant) {
-      event.preventDefault();
-      select(assistant);
+  // Studio-wide assistant shortcuts: while this component is mounted (Studio
+  // screens only), unmodified V and P open the assistants from anywhere in
+  // Studio — no need to focus an assistant button first. They never intercept
+  // typing in form fields or editable content, browser shortcuts, or keys
+  // pressed while the dialog is open (the open dialog manages its own focus
+  // and keys).
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.repeat ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey ||
+        dialogRef.current?.open
+      )
+        return;
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      )
+        return;
+      const assistant =
+        event.key.toLowerCase() === 'v'
+          ? 'analyzer'
+          : event.key.toLowerCase() === 'p'
+            ? 'copilot'
+            : null;
+      if (assistant) {
+        event.preventDefault();
+        select(assistant);
+      }
     }
-  }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [select]);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -79,7 +95,6 @@ export default function StudioAssistants({ user, initialAssistant }: StudioAssis
         className="inline-flex flex-wrap items-center gap-2"
         role="group"
         aria-label="Studio assistant shortcuts"
-        onKeyDown={onAssistantKeyDown}
       >
         <button
           type="button"
@@ -103,7 +118,8 @@ export default function StudioAssistants({ user, initialAssistant }: StudioAssis
         </button>
       </div>
       <span id={hintId} className="sr-only">
-        When an assistant button is focused, press V for Video Analyzer or P for Co-Pilot.
+        Press V for Video Analyzer or P for Co-Pilot from anywhere in Studio. The shortcuts never
+        apply while you are typing.
       </span>
 
       <dialog
@@ -123,7 +139,8 @@ export default function StudioAssistants({ user, initialAssistant }: StudioAssis
               Studio assistants
             </h2>
             <p className="text-xs text-[var(--label-secondary)]">
-              Focus an assistant button, then press V or P. Press Esc to close.
+              Press V or P anywhere in Studio to open an assistant — never while typing. Press Esc
+              to close.
             </p>
           </div>
           <button
@@ -136,10 +153,7 @@ export default function StudioAssistants({ user, initialAssistant }: StudioAssis
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-        <div
-          className="flex shrink-0 gap-2 border-b border-[var(--separator)] px-4 py-3 sm:px-6"
-          onKeyDown={onAssistantKeyDown}
-        >
+        <div className="flex shrink-0 gap-2 border-b border-[var(--separator)] px-4 py-3 sm:px-6">
           {(['analyzer', 'copilot'] as const).map((assistant) => (
             <button
               key={assistant}
