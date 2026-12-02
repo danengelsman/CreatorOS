@@ -97,8 +97,15 @@ export function ProgressPath({
               cx={20 + stepProgress * 360}
               cy={75 - stepProgress * 40}
               r={isCurrent ? 5 : 4}
-              fill={isCompleted || isCurrent ? 'var(--accent)' : 'var(--surface-2)'}
-              stroke={isCompleted || isCurrent ? 'none' : 'var(--separator)'}
+              // Completed markers are hollow — dark fill with an accent
+              // ring — matching the completed-step language of the Studio
+              // workflow row (dark disc + stage-color ring + icon). The
+              // current (frontier) marker keeps its filled accent
+              // treatment. At r=4 (~8px on screen) a checkmark inside the
+              // marker would not render legibly, so the ring alone
+              // carries the completed state here.
+              fill={isCurrent ? 'var(--accent)' : 'var(--surface-2)'}
+              stroke={isCurrent ? 'none' : isCompleted ? 'var(--accent)' : 'var(--separator)'}
               strokeWidth={1.5}
               className={isCurrent ? 'accent-glow' : ''}
               initial={{ scale: 0 }}
