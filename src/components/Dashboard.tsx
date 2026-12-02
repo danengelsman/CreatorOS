@@ -622,13 +622,8 @@ export default function Dashboard({
 
       {/* AI Mentor + Contextual Insights */}
       <section aria-label="AI mentor and contextual insights" className="space-y-4 my-6">
-        {/* AI Mentor - using new component */}
-        <AIMentorEntry
-          onPromptClick={(_prompt) => {
-            // Navigate to prompts tab or handle AI interaction
-            setActiveTab('prompts');
-          }}
-        />
+        {/* AI Mentor — inline chat panel (PR E); no navigation away */}
+        <AIMentorEntry />
 
         {/* Contextual Insights — One Lever lives here as the bottom card */}
         <div className="space-y-3">
