@@ -109,28 +109,47 @@ export function ProgressPath({
         })}
       </svg>
 
-      {/* Step labels */}
-      <div className="absolute bottom-0 left-4 right-4 flex justify-between px-2 -translate-y-1">
+      {/* Step labels — each label is anchored to its step marker. The SVG
+          stretches to the full container width (preserveAspectRatio="none"),
+          so a marker at viewBox x = 20 + stepProgress * 360 renders at
+          (20 + stepProgress * 360) / 400 of the container width. Positioning
+          each label at that same fraction and centering it on the point keeps
+          label and dot aligned at any width.
+          Edge guard: the last marker sits at 95% of the width, so a centered
+          label (~84px wide for the current set, half ≈ 42px) would run past
+          the hero card's edge at phone widths and get clipped by the card's
+          overflow-hidden. The clamp lets the label use the card's 24px
+          padding but pulls its center back once it would come within ~2px
+          of the card edge: cap = 42 (half label) − 24 (card padding) + 1 ≈
+          19px. It only engages below ~375px container width; at desktop
+          widths the label stays exactly centered on its dot. */}
+      <div className="absolute inset-x-0 bottom-1">
         {Array.from({ length: totalSteps }, (_, i) => {
+          const stepProgress = (i + 1) / totalSteps;
           const isCompleted = i < currentStep;
           const isCurrent = i === currentStep - 1;
+          const markerXPercent = ((20 + stepProgress * 360) / 400) * 100;
           return (
-            <motion.span
+            <span
               key={i}
-              className={`text-micro text-center ${
-                isCurrent
-                  ? 'text-[var(--accent)] font-semibold'
-                  : isCompleted
-                    ? 'text-[var(--label-secondary)]'
-                    : 'text-[var(--label-tertiary)]'
-              }`}
-              style={{ width: `${100 / totalSteps}%` }}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 * i + 0.4 }}
+              className="absolute top-0 -translate-x-1/2"
+              style={{ left: `clamp(19px, ${markerXPercent}%, calc(100% - 19px))` }}
             >
-              {stepLabels?.[i] ?? `Step ${i + 1}`}
-            </motion.span>
+              <motion.span
+                className={`block text-micro text-center whitespace-nowrap ${
+                  isCurrent
+                    ? 'text-[var(--accent)] font-semibold'
+                    : isCompleted
+                      ? 'text-[var(--label-secondary)]'
+                      : 'text-[var(--label-tertiary)]'
+                }`}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 * i + 0.4 }}
+              >
+                {stepLabels?.[i] ?? `Step ${i + 1}`}
+              </motion.span>
+            </span>
           );
         })}
       </div>
