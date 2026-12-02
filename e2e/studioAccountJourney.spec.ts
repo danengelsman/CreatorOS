@@ -48,7 +48,14 @@ test('account switch isolates a saved project and restores it for its owner', as
   );
 
   const login = async (email: string) => {
-    await page.goto('/login');
+    // After a logout the browser is already on /login (see logout() below);
+    // issuing a second document navigation to the same URL there can race
+    // the logout navigation and abort with net::ERR_ABORTED. Only navigate
+    // when we are not already on the login page — the fills below auto-wait
+    // for the form either way.
+    if (new URL(page.url()).pathname !== '/login') {
+      await page.goto('/login');
+    }
     await page.locator('input[placeholder="Email Address"]').fill(email);
     await page.locator('input[placeholder="Password"]').fill(TEST_USER_PASSWORD);
     await page.locator('button[type="submit"]').click();
@@ -57,6 +64,13 @@ test('account switch isolates a saved project and restores it for its owner', as
   const logout = async () => {
     await page.getByRole('button', { name: 'Logout', exact: true }).last().click();
     await expect(page).toHaveURL(/\/login/);
+    // The Logout button navigates with window.location.href = '/login' (see
+    // LayoutShell) — a full document navigation that is still in flight when
+    // the URL first matches. Wait for the login form to render so that
+    // navigation has fully settled before the test issues any navigation of
+    // its own; a goto issued earlier races it and intermittently fails with
+    // page.goto: net::ERR_ABORTED at http://localhost:3000/login.
+    await expect(page.locator('input[placeholder="Email Address"]')).toBeVisible();
   };
 
   await login(TEST_USER_EMAIL);
