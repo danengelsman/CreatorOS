@@ -256,7 +256,7 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
               <span className="text-[var(--accent)]">OS</span>
             </div>
             <span className="text-micro font-semibold tracking-wider text-[var(--label-tertiary)] uppercase">
-              First Post to First Dollar
+              From First Post to First Dollar
             </span>
           </div>
         </div>

@@ -123,6 +123,8 @@ export const Route = createFileRoute('/_auth/roadmap')({
       {
         id: 'ideas',
         label: 'Ideas',
+        singular: 'idea',
+        plural: 'ideas',
         count: 0,
         icon: <Sparkle className="h-5 w-5" weight="bold" />,
         color: 'var(--accent)',
@@ -131,6 +133,8 @@ export const Route = createFileRoute('/_auth/roadmap')({
       {
         id: 'drafts',
         label: 'Drafts',
+        singular: 'draft',
+        plural: 'drafts',
         count: contentProjects.filter((p) => p.status === 'draft').length,
         icon: <PenNib className="h-5 w-5" weight="bold" />,
         color: '#8faa6e',
@@ -139,6 +143,8 @@ export const Route = createFileRoute('/_auth/roadmap')({
       {
         id: 'published',
         label: 'Published',
+        singular: 'published',
+        plural: 'published',
         count: contentProjects.filter((p) => p.status === 'published').length,
         icon: <ArrowUpRight className="h-5 w-5" weight="bold" />,
         color: '#d89b5c',
@@ -167,7 +173,7 @@ export const Route = createFileRoute('/_auth/roadmap')({
               <p className="text-micro font-semibold uppercase tracking-wider text-[var(--accent)]">
                 Your Creator Roadmap
               </p>
-              <h1 className="mt-2 text-display">First Post to First Dollar</h1>
+              <h1 className="mt-2 text-display">From First Post to First Dollar</h1>
               <p className="mt-2 text-body text-[var(--label-secondary)] max-w-2xl">
                 A clear progression from identifying your focus to creating content and developing a
                 monetization offer.
@@ -244,9 +250,9 @@ export const Route = createFileRoute('/_auth/roadmap')({
             {(['discover', 'build', 'monetize'] as const).map((phase) => {
               const phaseSteps = journeySteps.filter((s) => s.phase === phase);
               const phaseLabels = {
-                discover: 'Discover Direction',
-                build: 'Build Audience',
-                monetize: 'Create Offer',
+                discover: 'Get started',
+                build: 'Create',
+                monetize: 'First dollar',
               };
               const phaseColors = {
                 discover: 'var(--accent)',
@@ -341,8 +347,7 @@ export const Route = createFileRoute('/_auth/roadmap')({
                     </div>
                   )}
                   <p className="text-caption text-[var(--label-secondary)] mt-4">
-                    {stage.count} {stage.label.toLowerCase()}
-                    {stage.count !== 1 ? 's' : ''}
+                    {stage.count} {stage.count === 1 ? stage.singular : stage.plural}
                   </p>
                 </motion.div>
               ))}

@@ -31,12 +31,12 @@ export default function BrandIcon({
           strokeLinejoin="round"
         />
         <path
-          d="M20 12V28M12 20H28"
+          d="M14 26L26 14M19 14H26V21"
           stroke="currentColor"
           strokeWidth={strokeWidth}
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
-        <circle cx="20" cy="20" r={strokeWidth * 0.6} fill="currentColor" />
       </svg>
       {glow && (
         <div className="absolute inset-0 bg-current opacity-20 blur-[8px] rounded-full animate-pulse" />

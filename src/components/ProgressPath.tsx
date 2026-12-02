@@ -3,10 +3,18 @@ import { motion } from 'motion/react';
 interface ProgressPathProps {
   currentStep: number;
   totalSteps: number;
+  /** Display names for the nodes, in order. Falls back to "Step N" for any
+   * node without a supplied label. */
+  stepLabels?: string[];
   className?: string;
 }
 
-export function ProgressPath({ currentStep, totalSteps, className }: ProgressPathProps) {
+export function ProgressPath({
+  currentStep,
+  totalSteps,
+  stepLabels,
+  className,
+}: ProgressPathProps) {
   const progress = currentStep / totalSteps;
 
   return (
@@ -121,7 +129,7 @@ export function ProgressPath({ currentStep, totalSteps, className }: ProgressPat
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 * i + 0.4 }}
             >
-              Step {i + 1}
+              {stepLabels?.[i] ?? `Step ${i + 1}`}
             </motion.span>
           );
         })}
