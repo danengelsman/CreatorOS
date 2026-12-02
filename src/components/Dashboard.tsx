@@ -3,10 +3,13 @@ import {
   ArrowRight,
   ArrowUpRight,
   CaretRight as ChevronRight,
+  CurrencyDollar,
+  Eye,
   PenNib as PenTool,
   Sparkle,
   Target,
   TrendUp,
+  Users,
 } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import { authorizedFetch, db } from '../firebase';
@@ -379,6 +382,37 @@ export default function Dashboard({
     .filter((project) => project.id !== firstDraft?.id)
     .slice(0, 3);
 
+  // Stat tiles (redesign mockup row). Values come from the analytics summary
+  // already loaded above — the same source FirstDollarDashboard reads. A tile
+  // renders the mockup's empty state (a dash) when the codebase has no real
+  // figure for it: the summary reports views, not impressions, so Impressions
+  // stays a dash rather than relabeling views as impressions.
+  const formatStatNumber = (num: number) => {
+    if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+    if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
+    return num.toLocaleString();
+  };
+  const statValue = (value: unknown, format: (n: number) => string) =>
+    typeof value === 'number' && Number.isFinite(value) ? format(value) : '—';
+  const statTiles = [
+    {
+      label: 'Total Followers',
+      icon: Users,
+      value: statValue(summary?.totalFollowers, formatStatNumber),
+    },
+    { label: 'Impressions', icon: Eye, value: '—' },
+    {
+      label: 'Engagement',
+      icon: TrendUp,
+      value: statValue(summary?.engagementRate, (n) => `${n}%`),
+    },
+    {
+      label: 'Revenue Estimate',
+      icon: CurrencyDollar,
+      value: statValue(summary?.totalRevenue, (n) => `$${formatStatNumber(n)}`),
+    },
+  ];
+
   return (
     <div className="relative isolate pb-20 pt-4 lg:pt-6 custom-scrollbar overflow-x-clip">
       {/* Ambient studio lighting: warm amber and graphite. The glow bleeds
@@ -395,6 +429,24 @@ export default function Dashboard({
 
       {/* Primary: Today Hero */}
       <Today user={user} setActiveTab={setActiveTab} />
+
+      {/* Stat Tiles */}
+      <section
+        aria-label="Creator stats"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 my-6"
+      >
+        {statTiles.map((tile) => (
+          <div key={tile.label} className="card-glass p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/20 text-[var(--accent)] mb-3">
+              <tile.icon size={20} weight="duotone" />
+            </div>
+            <div className="text-headline font-semibold text-[var(--label-primary)]">
+              {tile.value}
+            </div>
+            <p className="mt-1 text-caption text-[var(--label-secondary)]">{tile.label}</p>
+          </div>
+        ))}
+      </section>
 
       {/* Pick up where you left off — open a project from Home */}
       {(firstDraft || recentProjects.length > 0) && (
@@ -487,7 +539,7 @@ export default function Dashboard({
             Content Studio
           </h3>
           <p className="mt-1.5 text-caption text-[var(--label-secondary)] leading-relaxed">
-            Draft video scripts, retention hooks, and high-impact ideas.
+            Plan, create and repurpose content that grows your audience.
           </p>
           <div className="mt-4 flex items-center gap-1.5 text-micro font-semibold text-[var(--accent)]">
             <span>Open Studio</span>
@@ -523,7 +575,7 @@ export default function Dashboard({
             Brand Kit
           </h3>
           <p className="mt-1.5 text-caption text-[var(--label-secondary)] leading-relaxed">
-            Positioning, channel archetype, and consistent visual language.
+            Clarify your message, visuals and positioning.
           </p>
           <div className="mt-4 flex items-center gap-1.5 text-micro font-semibold text-[var(--accent)]">
             <span>{brand ? 'Review Brand System' : 'Establish Brand'}</span>
@@ -559,7 +611,7 @@ export default function Dashboard({
             Your Roadmap
           </h3>
           <p className="mt-1.5 text-caption text-[var(--label-secondary)] leading-relaxed">
-            Milestones and clear stages from first post to first dollar.
+            Follow the step-by-step path from first post to first dollar.
           </p>
           <div className="mt-4 flex items-center gap-1.5 text-micro font-semibold text-[var(--accent)]">
             <span>View Roadmap</span>

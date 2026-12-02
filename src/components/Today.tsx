@@ -218,6 +218,7 @@ function TodaySession({ user, setActiveTab, token }: TodayProps & { token: Works
             <ProgressPath
               currentStep={currentStepNumber}
               totalSteps={totalSteps}
+              stepLabels={['Get started', 'Create', 'First dollar']}
               className="mb-6"
             />
 

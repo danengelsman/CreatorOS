@@ -28,9 +28,9 @@ const phaseColorClasses: Record<string, { border: string; bg: string }> = {
 };
 
 const phaseLabels = {
-  discover: 'Discover Direction',
-  build: 'Build Audience',
-  monetize: 'Create Offer',
+  discover: 'Get started',
+  build: 'Create',
+  monetize: 'First dollar',
 };
 
 export function RoadmapStepper({

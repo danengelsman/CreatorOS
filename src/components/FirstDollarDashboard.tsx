@@ -145,7 +145,7 @@ export default function FirstDollarDashboard({
           <div className="flex flex-col gap-2">
             <h1 className="text-3xl font-bold tracking-tight text-[var(--label-primary)] flex items-center gap-3">
               <CurrencyDollar className="text-[var(--accent)]" weight="duotone" />
-              First Dollar Dashboard
+              Your first dollar starts here.
             </h1>
             <p className="text-[var(--label-secondary)]">
               Track your progress toward your first online earnings.
