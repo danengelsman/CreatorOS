@@ -52,14 +52,13 @@ const stageConfig: Record<string, WorkflowStage> = {
   },
 };
 
-const stageColorClasses: Record<string, { border: string; bg: string; text: string }> = {
+const stageColorClasses: Record<string, { border: string; text: string }> = {
   ideas: {
     border: 'border-[var(--accent)]',
-    bg: 'bg-[var(--accent)]',
     text: 'text-[var(--accent)]',
   },
-  drafts: { border: 'border-[#8faa6e]', bg: 'bg-[#8faa6e]', text: 'text-[#8faa6e]' },
-  published: { border: 'border-[#d89b5c]', bg: 'bg-[#d89b5c]', text: 'text-[#d89b5c]' },
+  drafts: { border: 'border-[#8faa6e]', text: 'text-[#8faa6e]' },
+  published: { border: 'border-[#d89b5c]', text: 'text-[#d89b5c]' },
 };
 
 export function ContentStudioWorkflow({
@@ -124,7 +123,7 @@ export function ContentStudioWorkflow({
                       isActive
                         ? `${stageColorClasses[stageId].border} bg-[var(--surface-2)] accent-glow`
                         : isCompleted
-                          ? `${stageColorClasses[stageId].border} ${stageColorClasses[stageId].bg}`
+                          ? `${stageColorClasses[stageId].border} bg-[var(--surface-2)]`
                           : 'border-[var(--separator)] bg-[var(--surface-2)]'
                     }
                   `}
@@ -138,7 +137,9 @@ export function ContentStudioWorkflow({
                   }}
                 >
                   <motion.span
-                    className="text-[var(--surface-1)]"
+                    className={
+                      isCompleted ? stageColorClasses[stageId].text : 'text-[var(--surface-1)]'
+                    }
                     initial={{ scale: 0, rotate: -90 }}
                     animate={{ scale: 1, rotate: 0 }}
                     transition={{
