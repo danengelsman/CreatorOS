@@ -132,9 +132,15 @@ export function RoadmapStepper({
 
             {/* Step content */}
             <div className="flex-1 min-w-0 pt-1">
-              <div className="flex items-center gap-2 mb-1">
+              {/* Header row wraps: in the 320px Roadmap panel the phase
+                  pill + "Current Focus" together are wider than the
+                  content column (~159px min-content vs ~139-156px), so
+                  on one line they pushed the card past the panel edge
+                  and gave the panel a horizontal scrollbar. Wrapping
+                  lets "Current Focus" drop to its own line instead. */}
+              <div className="flex flex-wrap items-center gap-2 mb-1 min-w-0">
                 <motion.span
-                  className={`text-micro px-2 py-0.5 rounded-full font-medium`}
+                  className={`text-micro px-2 py-0.5 rounded-full font-medium min-w-0`}
                   style={{
                     background: `color-mix(in srgb, ${color} 15%, transparent)`,
                     color: color,
@@ -148,7 +154,7 @@ export function RoadmapStepper({
 
                 {isCurrent && (
                   <motion.div
-                    className="flex items-center gap-1 text-micro font-medium"
+                    className="flex items-center gap-1 text-micro font-medium min-w-0"
                     style={{ color: 'var(--accent)' }}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 1, 0] }}
