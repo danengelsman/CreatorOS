@@ -5,13 +5,29 @@ import {
   useWorkspaceStore,
   type WorkspaceToken,
 } from '@/store/workspaceStore';
-import { ArrowRight, CheckCircle, CircleNotch, Target } from '@phosphor-icons/react';
+import { ArrowRight, CheckCircle, CircleNotch, Sparkle, Target } from '@phosphor-icons/react';
+import { doc, getDoc } from 'firebase/firestore';
+import { apiFetch, db } from '../firebase';
+import { getFriendlyError } from '../lib/friendlyError';
 import { JOURNEY_STEPS, type FirstDollarJourney, type JourneyAction } from '../firstDollarJourney';
 import {
   ensureFirstDollarJourney,
   updateFirstDollarJourney,
   watchFirstDollarJourney,
 } from '../services/firstDollarJourney';
+import {
+  buildCoachTakePrompt,
+  buildJourneyProjectSeed,
+  COACH_TAKE_MODEL,
+  COACH_TAKE_RESPONSE_SCHEMA,
+  isJourneyProject,
+  journeyProjectId,
+  journeyProjectOperationId,
+  parseCoachTake,
+  type CoachTake,
+} from './journeyCoach';
+import { makeProjectDraft } from './studio/studioHubHelpers';
+import { createProjectIfAbsent } from './studio/studioHubPersistence';
 import { ProgressPath } from './ProgressPath';
 import { motion } from 'motion/react';
 
@@ -46,6 +62,18 @@ function TodaySession({ user, setActiveTab, token }: TodayProps & { token: Works
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [notice, setNotice] = useState('');
+  // Coach's take (Part 1): session-only state, generated only on tap.
+  const [take, setTake] = useState<CoachTake | null>(null);
+  const [takeBusy, setTakeBusy] = useState(false);
+  const [takeError, setTakeError] = useState('');
+  // Studio handoff (Part 2): 'already' is set when the journey's project
+  // is found to exist (pre-check on load, or a repeat tap).
+  const [studioStatus, setStudioStatus] = useState<'idle' | 'creating' | 'added' | 'already'>(
+    'idle',
+  );
+  const [studioError, setStudioError] = useState('');
+  const studioLock = useRef(false);
+  const studioCheckedFor = useRef('');
 
   useEffect(() => {
     if (!isWorkspaceTokenCurrent(useWorkspaceStore.getState(), token)) return;
@@ -94,6 +122,26 @@ function TodaySession({ user, setActiveTab, token }: TodayProps & { token: Works
     setDraft(savedAnswer);
   }, [currentStep, savedAnswer]);
 
+  // Once the journey is complete, check once whether its Studio project
+  // already exists so the handoff can honestly show "already added"
+  // across sessions. A failed read is not an error state: tapping the
+  // button runs the transactional create, which settles existence itself.
+  useEffect(() => {
+    if (journey?.status !== 'completed' || studioCheckedFor.current === user.uid) return;
+    studioCheckedFor.current = user.uid;
+    let active = true;
+    getDoc(doc(db, 'projects', journeyProjectId(user.uid)))
+      .then((snapshot) => {
+        if (!active || !isCurrent()) return;
+        if (snapshot.exists() && isJourneyProject(snapshot.data(), user.uid))
+          setStudioStatus((status) => (status === 'idle' ? 'already' : status));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [journey?.status, user.uid, token]);
+
   const act = async (action: JourneyAction) => {
     if (!journey || busy || !isCurrent()) return;
     setBusy(true);
@@ -118,6 +166,87 @@ function TodaySession({ user, setActiveTab, token }: TodayProps & { token: Works
       );
     } finally {
       if (isCurrent()) setBusy(false);
+    }
+  };
+
+  // Part 1 — the coach's take. Same request construction as AINicheCoach:
+  // apiFetch POST to /api/gemini/generate with a JSON responseSchema, the
+  // reply read from data.text. Unlike the niche coach, an empty or
+  // unparseable reply is an explicit error state, never a blank.
+  const generateTake = async () => {
+    if (!journey || takeBusy || !isCurrent()) return;
+    setTakeBusy(true);
+    setTakeError('');
+    try {
+      const response = await apiFetch('/api/gemini/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: COACH_TAKE_MODEL,
+          contents: buildCoachTakePrompt(journey.answers),
+          config: {
+            responseMimeType: 'application/json',
+            responseSchema: COACH_TAKE_RESPONSE_SCHEMA,
+          },
+        }),
+      });
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed to generate a coach’s take.');
+      }
+      const data = await response.json();
+      if (!isCurrent()) return;
+      const parsed = parseCoachTake(data.text);
+      if (parsed) setTake(parsed);
+      else setTakeError('The coach’s reply could not be read. Please try again.');
+    } catch (reason) {
+      if (!isCurrent()) return;
+      setTakeError(getFriendlyError(reason));
+    } finally {
+      if (isCurrent()) setTakeBusy(false);
+    }
+  };
+
+  // Part 2 — turn the saved plan into a Studio project through StudioHub's
+  // existing creation path (makeProjectDraft + createProjectIfAbsent). The
+  // deterministic project/operation ids extend that path's if-absent
+  // semantics: repeat taps land on the same document and no-op instead of
+  // creating duplicates.
+  const addToStudio = async () => {
+    if (!journey || studioLock.current || !isCurrent()) return;
+    if (studioStatus === 'added' || studioStatus === 'already') return;
+    studioLock.current = true;
+    setStudioStatus('creating');
+    setStudioError('');
+    try {
+      const ref = doc(db, 'projects', journeyProjectId(user.uid));
+      const snapshot = await getDoc(ref);
+      if (!isCurrent()) return;
+      if (snapshot.exists()) {
+        if (isJourneyProject(snapshot.data(), user.uid)) {
+          setStudioStatus('already');
+        } else {
+          setStudioStatus('idle');
+          setStudioError(
+            'A different project already uses this spot, so your plan was not added. Your saved plan here is unchanged.',
+          );
+        }
+        return;
+      }
+      const draft = makeProjectDraft(
+        user.uid,
+        buildJourneyProjectSeed(journey.answers, take),
+        'idea',
+      );
+      await createProjectIfAbsent(db, ref, draft, journeyProjectOperationId(user.uid), isCurrent);
+      if (!isCurrent()) return;
+      setStudioStatus('added');
+    } catch (reason) {
+      if (!isCurrent()) return;
+      setStudioStatus('idle');
+      setStudioError(getFriendlyError(reason));
+    } finally {
+      studioLock.current = false;
     }
   };
 
@@ -203,6 +332,157 @@ function TodaySession({ user, setActiveTab, token }: TodayProps & { token: Works
                 </motion.li>
               ))}
             </ul>
+
+            {/* Part 1: a coach's take on the saved plan, only on tap. */}
+            <motion.div
+              className="card-base mt-6 p-5"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 }}
+            >
+              <div className="flex items-center gap-2 text-micro font-semibold text-[var(--accent)]">
+                <Sparkle size={15} />
+                <span>AI Coach</span>
+              </div>
+              {!take && !takeBusy && !takeError && (
+                <>
+                  <p className="mt-2 text-body text-[var(--label-primary)]">
+                    Want a coach’s take on this plan?
+                  </p>
+                  <p className="mt-1 text-caption text-[var(--label-secondary)]">
+                    The coach reads your three answers and replies with a sharper version of your
+                    offer, concrete refinements, and one next step.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void generateTake()}
+                    className="mt-4 ios-button ios-button-filled"
+                  >
+                    Get a coach’s take on my plan
+                  </button>
+                </>
+              )}
+              {takeBusy && (
+                <p
+                  role="status"
+                  className="mt-3 flex items-center gap-2 text-caption text-[var(--label-secondary)]"
+                >
+                  <CircleNotch className="animate-spin" size={17} />
+                  Your coach is reading your plan…
+                </p>
+              )}
+              {takeError && !takeBusy && (
+                <div className="mt-3">
+                  <p role="alert" className="text-caption text-[var(--system-red)]">
+                    {takeError}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void generateTake()}
+                    className="mt-3 ios-button ios-button-filled"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+              {take && (
+                <div className="mt-3 space-y-4">
+                  <div>
+                    <p className="text-caption font-semibold text-[var(--label-primary)]">
+                      Your offer, sharpened
+                    </p>
+                    <p className="mt-1 text-body text-[var(--label-primary)]">
+                      {take.sharpenedOffer}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-caption font-semibold text-[var(--label-primary)]">
+                      Refinements
+                    </p>
+                    <ul className="mt-1 list-disc space-y-1 pl-5 text-caption text-[var(--label-secondary)]">
+                      {take.refinements.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="text-caption font-semibold text-[var(--label-primary)]">
+                      Next step
+                    </p>
+                    <p className="mt-1 text-caption text-[var(--label-secondary)]">
+                      {take.nextAction}
+                    </p>
+                  </div>
+                  {!takeBusy && !takeError && (
+                    <button
+                      type="button"
+                      onClick={() => void generateTake()}
+                      className="ios-button border border-[var(--separator)] text-[var(--label-primary)]"
+                    >
+                      Get a fresh take
+                    </button>
+                  )}
+                </div>
+              )}
+            </motion.div>
+
+            {/* Part 2: hand the plan off to the Studio as a real project. */}
+            <motion.div
+              className="card-base mt-4 p-5"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+            >
+              <div className="flex items-center gap-2 text-micro font-semibold text-[var(--accent)]">
+                <Target size={15} />
+                <span>Studio</span>
+              </div>
+              {studioStatus === 'added' || studioStatus === 'already' ? (
+                <div className="mt-2">
+                  <p
+                    role="status"
+                    className="flex items-center gap-2 text-body text-[var(--label-primary)]"
+                  >
+                    <CheckCircle className="text-[var(--system-green)]" size={18} />
+                    {studioStatus === 'added'
+                      ? 'Added to your Studio ideas'
+                      : 'Already in your Studio ideas'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('create')}
+                    className="mt-3 ios-button ios-button-filled"
+                  >
+                    Open in Studio <ArrowRight className="inline" size={17} />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <p className="mt-2 text-caption text-[var(--label-secondary)]">
+                    Turn this plan into a Studio project so you can start drafting it. If you have a
+                    coach’s take, its sharpened offer becomes the project title.
+                  </p>
+                  {studioError && (
+                    <p role="alert" className="mt-2 text-caption text-[var(--system-red)]">
+                      {studioError}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={studioStatus === 'creating'}
+                    onClick={() => void addToStudio()}
+                    className="mt-3 ios-button ios-button-filled"
+                  >
+                    {studioStatus === 'creating'
+                      ? 'Adding…'
+                      : studioError
+                        ? 'Retry'
+                        : 'Use as a Studio idea'}
+                  </button>
+                </>
+              )}
+            </motion.div>
+
             <motion.button
               type="button"
               onClick={() => setActiveTab('create')}
