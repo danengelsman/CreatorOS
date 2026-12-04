@@ -33,6 +33,47 @@ export function contentProjects(projects: any[]): any[] {
   return projects.filter((project) => project?.type === 'content');
 }
 
+export type WorkflowStageId = 'ideas' | 'drafts' | 'published';
+
+// The workflow stepper (ContentStudioWorkflow) and the hub columns are two
+// views of the same pipeline: workflow 'ideas' is the hub's ideation column,
+// 'drafts' is production, 'published' is published. These mappings are the
+// single place the two vocabularies meet, so counts and lists cannot drift.
+export function pipelineColumnForWorkflowStage(stage: string): PipelineColumn {
+  if (stage === 'drafts') return 'production';
+  if (stage === 'published') return 'published';
+  return 'ideation';
+}
+
+export function workflowStageForStudioStage(stage: StudioStage): WorkflowStageId {
+  // 'production' and 'complete' both live in the production column, which the
+  // workflow stepper calls Drafts; only ideation maps back to Ideas.
+  return stage === 'ideation' ? 'ideas' : 'drafts';
+}
+
+// Counts per workflow stage, derived from the same getPipelineColumn logic the
+// hub lists use, so the stepper always agrees with the columns it labels.
+export function countProjectsByWorkflowStage(projects: any[]): Record<WorkflowStageId, number> {
+  const counts: Record<WorkflowStageId, number> = { ideas: 0, drafts: 0, published: 0 };
+  for (const project of contentProjects(projects)) {
+    const column = getPipelineColumn(project);
+    if (column === 'ideation') counts.ideas += 1;
+    else if (column === 'production') counts.drafts += 1;
+    else counts.published += 1;
+  }
+  return counts;
+}
+
+// The stage the Studio page should open on: the earliest workflow stage that
+// has the user's work, or Ideas when they have no projects yet.
+export function earliestWorkflowStageWithWork(projects: any[]): WorkflowStageId {
+  const counts = countProjectsByWorkflowStage(projects);
+  if (counts.ideas > 0) return 'ideas';
+  if (counts.drafts > 0) return 'drafts';
+  if (counts.published > 0) return 'published';
+  return 'ideas';
+}
+
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 const templatePlatforms = new Map([
   ['Twitter', 'twitter'],

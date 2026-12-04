@@ -1,7 +1,14 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import StudioHub from '@/components/studio/StudioHub';
+import {
+  countProjectsByWorkflowStage,
+  earliestWorkflowStageWithWork,
+  pipelineColumnForWorkflowStage,
+  workflowStageForStudioStage,
+  type StudioStage,
+} from '@/components/studio/studioHubHelpers';
 import { ContentStudioWorkflow } from '@/components/ContentStudioWorkflow';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -32,15 +39,45 @@ function StudioHome() {
   const projectsLoadError = selectProjectsError(state, token);
   const selectedIdea = selectSelectedIdea(state, token);
   const receipt = selectSelectedIdeaReceipt(state, token);
-  const [studioActiveStage, setStudioActiveStage] = useState('drafts');
+  const [studioActiveStage, setStudioActiveStage] = useState('ideas');
+  // The page opens on the earliest stage that has the user's work, derived
+  // once projects load — but only until the user picks a stage themselves
+  // (in the stepper, or by moving a project, which carries them with it).
+  // The pick is remembered per account so a switch re-derives for the new
+  // account instead of inheriting the previous one's step.
+  const stageChoice = useRef<{ uid: string | null; picked: boolean }>({
+    uid: null,
+    picked: false,
+  });
+  if (stageChoice.current.uid !== (user?.uid ?? null)) {
+    stageChoice.current = { uid: user?.uid ?? null, picked: false };
+  }
 
-  // Content Studio workflow stages
-  const contentProjects = projects.filter((p) => p.type === 'content');
+  useEffect(() => {
+    if (stageChoice.current.picked || isProjectsLoading) return;
+    setStudioActiveStage(earliestWorkflowStageWithWork(projects));
+  }, [projects, isProjectsLoading]);
+
+  const handleStageChange = (stageId: string) => {
+    stageChoice.current.picked = true;
+    setStudioActiveStage(stageId);
+  };
+
+  // Moving a project forward carries the user with it: a move into the
+  // production column lands them on Drafts, a move back lands on Ideas.
+  const handleProjectStageChange = (stage: StudioStage) => {
+    stageChoice.current.picked = true;
+    setStudioActiveStage(workflowStageForStudioStage(stage));
+  };
+
+  // Counts come from the same pipeline-column logic the hub lists use, so
+  // the stepper always agrees with the column it labels.
+  const stageCounts = countProjectsByWorkflowStage(projects);
   const studioStages = [
     {
       id: 'ideas' as const,
       label: 'Ideas',
-      count: 0,
+      count: stageCounts.ideas,
       icon: <Sparkle className="h-5 w-5" weight="bold" />,
       color: 'var(--accent)',
       description: 'Capture & refine concepts',
@@ -48,7 +85,7 @@ function StudioHome() {
     {
       id: 'drafts' as const,
       label: 'Drafts',
-      count: contentProjects.filter((p) => p.status === 'draft').length,
+      count: stageCounts.drafts,
       icon: <PenNib className="h-5 w-5" weight="bold" />,
       color: '#8faa6e',
       description: 'Write & polish content',
@@ -56,7 +93,7 @@ function StudioHome() {
     {
       id: 'published' as const,
       label: 'Published',
-      count: contentProjects.filter((p) => p.status === 'published').length,
+      count: stageCounts.published,
       icon: <ArrowUpRight className="h-5 w-5" weight="bold" />,
       color: '#d89b5c',
       description: 'Live & performing',
@@ -91,7 +128,7 @@ function StudioHome() {
           <ContentStudioWorkflow
             stages={studioStages}
             activeStage={studioActiveStage}
-            onStageChange={setStudioActiveStage}
+            onStageChange={handleStageChange}
             onCreateContent={() => void navigate({ to: '/create' })}
           />
         </motion.section>
@@ -124,6 +161,8 @@ function StudioHome() {
                 });
               }
             }}
+            visibleColumn={pipelineColumnForWorkflowStage(studioActiveStage)}
+            onProjectStageChange={handleProjectStageChange}
           />
         </motion.section>
       </div>

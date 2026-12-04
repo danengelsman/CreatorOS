@@ -35,6 +35,10 @@ type Props = {
   selectedIdeaReceipt?: IdeaReceipt | null;
   onClearSelectedIdea?: (seed: any, receipt: IdeaReceipt) => void;
   isCurrentOwner?: () => boolean;
+  /** When set, render only this pipeline column instead of all three. */
+  visibleColumn?: PipelineColumn;
+  /** Invoked after a project's stage change has been saved successfully. */
+  onProjectStageChange?: (stage: StudioStage) => void;
 };
 
 const columns: { id: PipelineColumn; title: string; empty: string }[] = [
@@ -119,6 +123,8 @@ export function StudioHubContent({
   selectedIdeaReceipt,
   onClearSelectedIdea,
   isCurrentOwner,
+  visibleColumn,
+  onProjectStageChange,
 }: Props) {
   const [showNew, setShowNew] = useState(false);
   const [mode, setMode] = useState<StarterKind>('blank');
@@ -303,6 +309,7 @@ export function StudioHubContent({
     setStatusErrors((current) => ({ ...current, [project.id]: '' }));
     try {
       await updateStudioStage(db, doc(db, 'projects', project.id), user.uid, stage, isCurrentOwner);
+      if (isCurrentOwner?.() ?? true) onProjectStageChange?.(stage);
     } catch (error) {
       if (!(isCurrentOwner?.() ?? true)) return;
       console.error('Could not update project status:', error);
@@ -321,6 +328,9 @@ export function StudioHubContent({
   };
 
   const visibleProjects = contentProjects(projects);
+  const visibleColumns = visibleColumn
+    ? columns.filter((column) => column.id === visibleColumn)
+    : columns;
   return (
     <section
       className="mx-auto w-full max-w-7xl px-4 py-8 text-[var(--label-primary)] sm:px-6"
@@ -371,8 +381,8 @@ export function StudioHubContent({
           Projects could not be loaded. Please refresh and try again.
         </p>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-3">
-          {columns.map((column) => {
+        <div className={visibleColumn ? 'grid gap-4' : 'grid gap-4 lg:grid-cols-3'}>
+          {visibleColumns.map((column) => {
             const items = visibleProjects.filter(
               (project) => getPipelineColumn(project) === column.id,
             );
