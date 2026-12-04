@@ -30,6 +30,7 @@ import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import BrandIcon from '@/components/BrandIcon';
 import MadeWithLove from '@/components/MadeWithLove';
 import { ContentStudioWorkflow } from '@/components/ContentStudioWorkflow';
+import { countProjectsByWorkflowStage } from '@/components/studio/studioHubHelpers';
 import { RoadmapStepper } from '@/components/RoadmapStepper';
 
 const NAV_ITEMS = [
@@ -124,11 +125,14 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
     }
   }
 
+  // Same pipeline-column counts the Studio page and hub lists use, so the
+  // side panel's stepper agrees with the columns it labels.
+  const stageCounts = countProjectsByWorkflowStage(projects);
   const studioStages = [
     {
       id: 'ideas' as const,
       label: 'Ideas',
-      count: 0,
+      count: stageCounts.ideas,
       icon: <Sparkle className="h-5 w-5" weight="bold" />,
       color: 'var(--accent)',
       description: 'Capture & refine concepts',
@@ -136,7 +140,7 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
     {
       id: 'drafts' as const,
       label: 'Drafts',
-      count: contentProjects.filter((p) => p.status === 'draft').length,
+      count: stageCounts.drafts,
       icon: <PenTool className="h-5 w-5" weight="bold" />,
       color: '#8faa6e',
       description: 'Write & polish content',
@@ -144,7 +148,7 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
     {
       id: 'published' as const,
       label: 'Published',
-      count: contentProjects.filter((p) => p.status === 'published').length,
+      count: stageCounts.published,
       icon: <ArrowUpRight className="h-5 w-5" weight="bold" />,
       color: '#d89b5c',
       description: 'Live & performing',
