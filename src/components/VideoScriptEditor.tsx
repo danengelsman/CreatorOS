@@ -126,7 +126,6 @@ export default function VideoScriptEditor({
                       >
                         <option>Short (5s)</option>
                         <option>Long (10s)</option>
-                        <option>Extended (20s)</option>
                       </select>
                       <select
                         value={videoAspect}

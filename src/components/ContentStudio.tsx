@@ -98,7 +98,7 @@ export default function Create({
   projectUnavailable?: boolean;
 }) {
   const [studioTab, setStudioTab] = useState<
-    'editor' | 'ideas' | 'templates' | 'retention' | 'planner' | 'calendar'
+    'editor' | 'ideas' | 'templates' | 'retention' | 'planner' | 'calendar' | 'video'
   >('editor');
   const recoveryUid: string = user?.uid || '';
   const recoveryProject: string = selectedProject?.id || '';
@@ -938,6 +938,17 @@ export default function Create({
           >
             <span>Scene Planner</span>
           </button>
+          <button
+            onClick={() => setStudioTab('video')}
+            className={cn(
+              'shrink-0 whitespace-nowrap px-6 py-2 rounded-[18px] text-[14px] font-bold transition-all duration-300 transform',
+              studioTab === 'video'
+                ? 'bg-[var(--accent)] text-white shadow-lg scale-[1.02]'
+                : 'text-[var(--label-secondary)] hover:text-[var(--label-primary)] hover:bg-[var(--bg-secondary)]',
+            )}
+          >
+            Video Studio
+          </button>
           {!canvasMode && (
             <button
               onClick={() => setStudioTab('calendar')}
@@ -1058,18 +1069,6 @@ export default function Create({
               canvasMode={canvasMode}
             />
 
-            {/* Gemini Video Studio */}
-            <VideoStudio
-              body={body}
-              title={title}
-              platform={platform}
-              brand={brand}
-              showToast={showToast}
-              user={user}
-              isCurrentOwner={isCurrentOwner}
-              onVideoSaved={loadVideoHistory}
-            />
-
             {/* Create Settings / Tools */}
 
             <AIToolPanel
@@ -1165,6 +1164,22 @@ export default function Create({
             </aside>
           )}
         </div>
+      </div>
+
+      {/* Video Studio lives in its own tab view. Like the editor view above it
+          stays mounted (hidden, not unmounted) so an in-progress render keeps
+          polling if the user flips to another studio tab mid-generation. */}
+      <div hidden={studioTab !== 'video'}>
+        <VideoStudio
+          body={body}
+          title={title}
+          platform={platform}
+          brand={brand}
+          showToast={showToast}
+          user={user}
+          isCurrentOwner={isCurrentOwner}
+          onVideoSaved={loadVideoHistory}
+        />
       </div>
 
       {showConfetti && <Confetti count={150} />}

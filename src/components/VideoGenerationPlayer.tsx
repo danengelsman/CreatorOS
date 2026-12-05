@@ -47,7 +47,7 @@ export default function VideoGenerationPlayer({
           exit={{ opacity: 0, y: -10 }}
           className="space-y-4"
         >
-          <span className="ios-label">Gemini Preview</span>
+          <span className="ios-label">Video Preview</span>
           <div
             className={cn(
               'bg-[var(--bg-tertiary)] rounded-2xl overflow-hidden w-full flex items-center justify-center relative bg-black/5 shadow-xl max-h-[600px]',

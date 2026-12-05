@@ -184,7 +184,9 @@ test.describe('CreatorOS End-to-End System Smoke Tests', () => {
       'This is an automated E2E system check verifying Gemini Video generation, layout boundaries, and reactive workflows.',
     );
 
-    // 8. Toggle Gemini Advanced video configuration settings
+    // 8. Switch to the Video Studio tab, then toggle Advanced video
+    //    configuration settings
+    await page.getByRole('button', { name: 'Video Studio', exact: true }).click();
     const advancedSettingsButton = page.locator('button[title="Advanced Settings"]');
     await expect(advancedSettingsButton).toBeVisible();
     await advancedSettingsButton.click();
@@ -194,19 +196,19 @@ test.describe('CreatorOS End-to-End System Smoke Tests', () => {
     await expect(videoStyleLabel).toBeVisible();
 
     // 9. Trigger Video Generation
-    const generateBtn = page.locator('button:has-text("Generate Gemini")');
+    const generateBtn = page.locator('button:has-text("Generate video")');
     await expect(generateBtn).toBeVisible();
     await generateBtn.click();
 
     // Verify polling loader transitions are active
-    const previewHeader = page.locator('span:has-text("Gemini Preview")');
+    const previewHeader = page.locator('span:has-text("Video Preview")');
     await expect(previewHeader).toBeVisible();
 
     // Verify the simulated custom video player has rendered the completed video.
-    // The completed video appears in BOTH the Gemini Preview panel and Video
+    // The completed video appears in BOTH the Video Preview panel and Video
     // History; scope to the preview player so the assertion isn't ambiguous.
     const previewSection = page
-      .getByText('Gemini Preview', { exact: true })
+      .getByText('Video Preview', { exact: true })
       .locator('xpath=ancestor::section[1]');
     const videoContainer = previewSection.locator('video');
     await expect(videoContainer).toBeVisible();

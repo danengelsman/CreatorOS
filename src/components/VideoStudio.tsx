@@ -45,7 +45,7 @@ export default function VideoStudio({
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--separator)] pb-4">
           <div className="flex items-center gap-3">
             <VideoCamera size={24} className="text-[var(--accent)]" weight="fill" />
-            <h3 className="font-semibold text-[17px]">Gemini Studio</h3>
+            <h3 className="font-semibold text-[17px]">Video Studio</h3>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -105,7 +105,7 @@ export default function VideoStudio({
             ) : (
               <VideoCamera size={17} strokeWidth={1.5} className="mr-2 inline-block" />
             )}
-            <span>{videoGen.videoStyle === 'upload' ? 'Upload Video' : 'Generate Gemini'}</span>
+            <span>{videoGen.videoStyle === 'upload' ? 'Upload Video' : 'Generate video'}</span>
           </button>
         </div>
       </div>

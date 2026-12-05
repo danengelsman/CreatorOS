@@ -37,7 +37,9 @@ export function useVideoGeneration({
 
   // Customization Settings
   const [videoLength, setVideoLength] = useState('Short (5s)');
-  const parseVideoSeconds = (s: string) => (s.includes('20') ? 20 : s.includes('10') ? 10 : 5);
+  // The render model caps at 10s, so a legacy 'Extended (20s)' value (no longer
+  // offered in the menu) normalizes down to 10 rather than sending 20.
+  const parseVideoSeconds = (s: string) => (s.includes('20') || s.includes('10') ? 10 : 5);
   const owner: ApiRequestOwner = {
     uid: user?.uid || '',
     isCurrent: () =>
@@ -141,7 +143,7 @@ export function useVideoGeneration({
       return;
     }
     setIsVideoGenerating(true);
-    setVideoGenerationProgress('Submitting render job to Gemini...');
+    setVideoGenerationProgress('Submitting render job...');
     setVideoProgressPercent(2);
     setVideoElapsedSeconds(0);
     setVideoUrl(null);
@@ -175,13 +177,13 @@ export function useVideoGeneration({
 
     const promptStr = editedPrompt || getAutoPrompt();
 
-    // Google's video model (gemini-omni-flash) has ZERO free-tier allowance —
-    // requests only work on a billed project. Detect that wall and say so
-    // immediately instead of retrying for 8 minutes.
+    // Video renders run on a paid render provider (Replicate in production),
+    // so a billing/credit wall fails fast and permanently — detect it and say
+    // so immediately instead of retrying for 8 minutes.
     const TIER_LIMIT_RE =
-      /rate limit.*free tier|credits are depleted|billing settings|quota exceeded/i;
+      /rate limit.*free tier|credits are depleted|insufficient credit|billing settings|quota exceeded/i;
     const TIER_LIMIT_MSG =
-      "Video generation requires a paid Gemini API tier. Add billing to your API key's project at aistudio.google.com to unlock it — text features still work on the free tier.";
+      'Video generation needs credit on the render account. Add credit at replicate.com/account/billing to unlock it — the writing and coaching features are unaffected.';
 
     const finalize = async (blob: Blob) => {
       setVideoGenerationProgress('Downloading finished video...');
