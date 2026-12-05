@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   FilmScript,
@@ -10,7 +10,6 @@ import {
   Image as ImageIcon,
   TextAa,
   Warning,
-  ArrowRight,
   ListChecks,
   Export,
   ArrowClockwise,
@@ -21,6 +20,11 @@ import { getFriendlyError } from '../lib/friendlyError';
 import { auth } from '../firebase';
 import type { ApiRequestOwner } from '../lib/apiClient';
 import { useBoundRequestOwner } from '../hooks/useBoundRequestOwner';
+import {
+  scenePlanFromStoryboard,
+  storyboardFromScenePlan,
+  type Storyboard,
+} from './studio/storyboard';
 
 interface ScenePlannerProps {
   owner?: ApiRequestOwner;
@@ -29,7 +33,10 @@ interface ScenePlannerProps {
   currentTitle?: string;
   initialTitle?: string;
   showToast: (msg: string) => void;
-  onSendToVideoStudio?: (prompt: string) => void;
+  /** The project's saved storyboard, shown on open instead of starting empty. */
+  initialStoryboard?: Storyboard | null;
+  /** Called with the converted storyboard each time a plan is generated. */
+  onStoryboardGenerated?: (storyboard: Storyboard) => void;
   brand?: any;
 }
 
@@ -39,7 +46,8 @@ export default function ScenePlanner({
   currentTitle,
   initialTitle = '',
   showToast,
-  onSendToVideoStudio,
+  initialStoryboard,
+  onStoryboardGenerated,
   brand,
   owner: inputOwner,
 }: ScenePlannerProps) {
@@ -49,8 +57,29 @@ export default function ScenePlanner({
   const scriptText = currentScript ?? localScript;
   const titleText = currentTitle ?? localTitle;
   const [isGenerating, setIsGenerating] = useState(false);
-  const [scenePlan, setScenePlan] = useState<any | null>(null);
-  const [resultInput, setResultInput] = useState({ script: '', title: '' });
+  const [scenePlan, setScenePlan] = useState<any | null>(() =>
+    initialStoryboard ? scenePlanFromStoryboard(initialStoryboard) : null,
+  );
+  const [resultInput, setResultInput] = useState(() =>
+    initialStoryboard ? { script: scriptText, title: titleText } : { script: '', title: '' },
+  );
+  // A saved storyboard can also arrive after mount (the canvas verifies the
+  // project against the server asynchronously). Restore it once per
+  // storyboard version, and never over a plan generated in this session.
+  const restoredStoryboardAt = useRef<string | null>(
+    initialStoryboard ? initialStoryboard.updatedAt : null,
+  );
+  const generatedThisSession = useRef(false);
+  useEffect(() => {
+    if (!initialStoryboard) return;
+    if (generatedThisSession.current) return;
+    if (restoredStoryboardAt.current === initialStoryboard.updatedAt) return;
+    restoredStoryboardAt.current = initialStoryboard.updatedAt;
+    setScenePlan(scenePlanFromStoryboard(initialStoryboard));
+    setResultInput({ script: scriptText, title: titleText });
+    // scriptText/titleText are read for the stale-plan warning baseline at
+    // restore time only; the updatedAt ref above gates re-runs.
+  }, [initialStoryboard]);
   const [, setCopiedBeatId] = useState<string | null>(null);
   const [copiedJson, setCopiedJson] = useState(false);
   const [error, setError] = useState('');
@@ -66,9 +95,19 @@ export default function ScenePlanner({
     try {
       const plan = await generateScenePlan(scriptText, titleText, brand, owner);
       if (auth.currentUser?.uid !== owner.uid || !owner.isCurrent()) return;
-      setScenePlan(plan?.video_plan || plan);
+      const unwrappedPlan = plan?.video_plan || plan;
+      setScenePlan(unwrappedPlan);
       setResultInput({ script: scriptText, title: titleText });
       setError('');
+      // Generating a plan is what populates the project's storyboard: hand
+      // the converted scenes to the owner, which persists them on the
+      // project document (Video Studio Stage 2).
+      generatedThisSession.current = true;
+      const storyboard = storyboardFromScenePlan(unwrappedPlan);
+      if (storyboard) {
+        restoredStoryboardAt.current = storyboard.updatedAt;
+        onStoryboardGenerated?.(storyboard);
+      }
       showToast('Scene plan generated successfully!');
     } catch (err: any) {
       if (auth.currentUser?.uid !== owner.uid || !owner.isCurrent()) return;
@@ -375,24 +414,6 @@ export default function ScenePlanner({
                             {getVisualIcon(beat.visual?.type)}
                             <span>{beat.visual?.type?.replace('_', ' ')}</span>
                           </span>
-
-                          {onSendToVideoStudio && (
-                            <button
-                              onClick={() => {
-                                const prompt =
-                                  beat.visual?.ai_image_prompt ||
-                                  beat.visual?.stock_query ||
-                                  beat.narration;
-                                onSendToVideoStudio(prompt);
-                                showToast('Sent beat prompt to Gemini Video Studio');
-                              }}
-                              className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--accent)]/10 text-[var(--accent)] hover:bg-[var(--accent)]/20 text-[11px] font-semibold transition-colors"
-                              title="Send to Gemini Video Studio"
-                            >
-                              <span>Studio</span>
-                              <ArrowRight size={12} />
-                            </button>
-                          )}
                         </div>
                       </div>
 

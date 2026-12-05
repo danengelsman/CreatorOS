@@ -1,0 +1,219 @@
+// Storyboard — the saved, per-scene form of a Scene Planner plan.
+//
+// Stage 2 of the Video Studio redesign: when the Scene Planner generates a
+// plan, it is converted once into this flat, ordered scene list and persisted
+// on the project document at `data.storyboard`, so the Video Studio tab can
+// show it (and later stages can generate one clip per scene). This module is
+// pure helpers only — no React, no I/O — so the conversion is unit-testable.
+
+export interface StoryboardScene {
+  /** 'scene-1', 'scene-2', ... assigned by flattened order across sections. */
+  id: string;
+  sectionType: string;
+  sectionLabel: string;
+  narration: string;
+  /** Estimated clip length, clamped to the render model's real 1–10s range. */
+  seconds: number;
+  /** Editable prompt for the scene's clip; derived from the beat's visual. */
+  videoPrompt: string;
+  /** The planner beat's visual type (stock_video, title_card, ai_image, ...). */
+  visualType: string;
+  /** Kept so the Scene Planner can faithfully re-render a restored plan. */
+  stockQuery: string;
+  onScreenText: string;
+}
+
+export interface Storyboard {
+  version: 1;
+  /** ISO timestamp of the last conversion or prompt edit. */
+  updatedAt: string;
+  workingTitle: string;
+  aspectRatio: string;
+  scenes: StoryboardScene[];
+}
+
+export const MIN_SCENE_SECONDS = 1;
+export const MAX_SCENE_SECONDS = 10;
+export const DEFAULT_SCENE_SECONDS = 5;
+
+/** Clamp a planner beat's estimated seconds into the render model's range. */
+export function clampSceneSeconds(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_SCENE_SECONDS;
+  return Math.min(MAX_SCENE_SECONDS, Math.max(MIN_SCENE_SECONDS, Math.round(value)));
+}
+
+function nonEmptyString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * Prompt derivation rule for one beat, in order:
+ * 1. the beat's `visual.ai_image_prompt` when non-empty — it is already a
+ *    descriptive visual prompt, the closest thing to a video prompt;
+ * 2. otherwise the beat's `visual.stock_query` when non-empty — a visual
+ *    search phrase still describes what should be on screen;
+ * 3. otherwise the beat's narration — the spoken line is the last-resort
+ *    description of what the scene is about.
+ */
+export function deriveVideoPrompt(beat: any): string {
+  const aiPrompt = nonEmptyString(beat?.visual?.ai_image_prompt);
+  if (aiPrompt) return aiPrompt;
+  const stockQuery = nonEmptyString(beat?.visual?.stock_query);
+  if (stockQuery) return stockQuery;
+  return nonEmptyString(beat?.narration);
+}
+
+/**
+ * Convert an unwrapped Scene Planner `video_plan` object into a Storyboard.
+ * Sections are flattened in order; scene ids are assigned by that order.
+ * Returns null when the plan has no beats at all (nothing worth saving).
+ */
+export function storyboardFromScenePlan(plan: any, now: Date = new Date()): Storyboard | null {
+  if (!plan || !Array.isArray(plan.sections)) return null;
+  const scenes: StoryboardScene[] = [];
+  for (const section of plan.sections) {
+    if (!section || !Array.isArray(section.beats)) continue;
+    for (const beat of section.beats) {
+      if (!beat) continue;
+      scenes.push({
+        id: `scene-${scenes.length + 1}`,
+        sectionType: typeof section.section_type === 'string' ? section.section_type : '',
+        sectionLabel:
+          typeof section.section_label === 'string'
+            ? section.section_label
+            : typeof section.section_type === 'string'
+              ? section.section_type
+              : '',
+        narration: typeof beat.narration === 'string' ? beat.narration : '',
+        seconds: clampSceneSeconds(beat.est_seconds),
+        videoPrompt: deriveVideoPrompt(beat),
+        visualType: typeof beat.visual?.type === 'string' ? beat.visual.type : '',
+        stockQuery: typeof beat.visual?.stock_query === 'string' ? beat.visual.stock_query : '',
+        onScreenText: typeof beat.on_screen_text === 'string' ? beat.on_screen_text : '',
+      });
+    }
+  }
+  if (scenes.length === 0) return null;
+  return {
+    version: 1,
+    updatedAt: now.toISOString(),
+    workingTitle: typeof plan.working_title === 'string' ? plan.working_title : '',
+    aspectRatio: typeof plan.aspect_ratio === 'string' ? plan.aspect_ratio : '',
+    scenes,
+  };
+}
+
+/**
+ * Validate/coerce a value read back from a project document into a
+ * Storyboard. Returns null for anything that is not a recognizable v1
+ * storyboard with at least one scene, so corrupt or legacy data degrades to
+ * the Video Studio's empty state instead of breaking the tab.
+ */
+export function normalizeStoryboard(value: unknown): Storyboard | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Record<string, unknown>;
+  if (raw.version !== 1 || !Array.isArray(raw.scenes)) return null;
+  const scenes: StoryboardScene[] = [];
+  raw.scenes.forEach((entry, index) => {
+    if (!entry || typeof entry !== 'object') return;
+    const scene = entry as Record<string, unknown>;
+    scenes.push({
+      id: typeof scene.id === 'string' && scene.id ? scene.id : `scene-${index + 1}`,
+      sectionType: typeof scene.sectionType === 'string' ? scene.sectionType : '',
+      sectionLabel: typeof scene.sectionLabel === 'string' ? scene.sectionLabel : '',
+      narration: typeof scene.narration === 'string' ? scene.narration : '',
+      seconds: clampSceneSeconds(scene.seconds),
+      videoPrompt: typeof scene.videoPrompt === 'string' ? scene.videoPrompt : '',
+      visualType: typeof scene.visualType === 'string' ? scene.visualType : '',
+      stockQuery: typeof scene.stockQuery === 'string' ? scene.stockQuery : '',
+      onScreenText: typeof scene.onScreenText === 'string' ? scene.onScreenText : '',
+    });
+  });
+  if (scenes.length === 0) return null;
+  return {
+    version: 1,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
+    workingTitle: typeof raw.workingTitle === 'string' ? raw.workingTitle : '',
+    aspectRatio: typeof raw.aspectRatio === 'string' ? raw.aspectRatio : '',
+    scenes,
+  };
+}
+
+/** Read a project's saved storyboard (undefined-safe) in normalized form. */
+export function storyboardFromProject(project: any): Storyboard | null {
+  return normalizeStoryboard(project?.data?.storyboard);
+}
+
+/** Structural equality for dirtiness checks; `updatedAt` is ignored. */
+export function sameStoryboard(a: Storyboard | null, b: Storyboard | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const strip = (sb: Storyboard) => ({ ...sb, updatedAt: '' });
+  return JSON.stringify(strip(a)) === JSON.stringify(strip(b));
+}
+
+/** Return a copy of the storyboard with one scene's prompt replaced. */
+export function updateScenePrompt(
+  storyboard: Storyboard,
+  sceneId: string,
+  videoPrompt: string,
+  now: Date = new Date(),
+): Storyboard {
+  if (!storyboard.scenes.some((scene) => scene.id === sceneId)) return storyboard;
+  return {
+    ...storyboard,
+    updatedAt: now.toISOString(),
+    scenes: storyboard.scenes.map((scene) =>
+      scene.id === sceneId ? { ...scene, videoPrompt } : scene,
+    ),
+  };
+}
+
+export function storyboardTotalSeconds(storyboard: Storyboard): number {
+  return storyboard.scenes.reduce((total, scene) => total + scene.seconds, 0);
+}
+
+/**
+ * Rebuild a Scene-Planner-shaped plan from a saved storyboard so the
+ * planner can display a restored storyboard with its existing beat cards.
+ * Scenes are regrouped into sections by consecutive section runs. The
+ * scene's (possibly user-edited) videoPrompt is presented as the beat's AI
+ * image prompt, which is the field the planner's cards surface as the
+ * visual prompt.
+ */
+export function scenePlanFromStoryboard(storyboard: Storyboard): any {
+  const sections: any[] = [];
+  for (const scene of storyboard.scenes) {
+    const last = sections[sections.length - 1];
+    if (
+      !last ||
+      last.section_type !== scene.sectionType ||
+      last.section_label !== scene.sectionLabel
+    ) {
+      sections.push({
+        section_id: `section-${sections.length + 1}`,
+        section_type: scene.sectionType,
+        section_label: scene.sectionLabel,
+        beats: [],
+      });
+    }
+    const beats = sections[sections.length - 1].beats;
+    beats.push({
+      beat_id: scene.id.replace('scene-', ''),
+      narration: scene.narration,
+      est_seconds: scene.seconds,
+      visual: {
+        type: scene.visualType,
+        stock_query: scene.stockQuery,
+        ai_image_prompt: scene.videoPrompt,
+      },
+      ...(scene.onScreenText ? { on_screen_text: scene.onScreenText } : {}),
+    });
+  }
+  return {
+    working_title: storyboard.workingTitle,
+    aspect_ratio: storyboard.aspectRatio,
+    target_length_seconds_estimate: storyboardTotalSeconds(storyboard),
+    sections,
+  };
+}
