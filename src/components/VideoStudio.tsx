@@ -4,6 +4,8 @@ import { cn } from '../lib/utils';
 import { useVideoGeneration } from '../hooks/useVideoGeneration';
 import VideoScriptEditor from './VideoScriptEditor';
 import VideoGenerationPlayer from './VideoGenerationPlayer';
+import StoryboardPanel from './StoryboardPanel';
+import type { Storyboard } from './studio/storyboard';
 
 interface VideoStudioProps {
   body: string;
@@ -14,6 +16,10 @@ interface VideoStudioProps {
   user?: any;
   onVideoSaved?: () => void;
   isCurrentOwner?: () => boolean;
+  /** The project's saved storyboard (Stage 2), shown above the generator. */
+  storyboard?: Storyboard | null;
+  onStoryboardChange?: (storyboard: Storyboard) => void;
+  onOpenScenePlanner?: () => void;
 }
 
 export default function VideoStudio({
@@ -25,6 +31,9 @@ export default function VideoStudio({
   user,
   onVideoSaved,
   isCurrentOwner,
+  storyboard,
+  onStoryboardChange,
+  onOpenScenePlanner,
 }: VideoStudioProps) {
   const [showSettings, setShowSettings] = useState(false);
 
@@ -41,6 +50,12 @@ export default function VideoStudio({
 
   return (
     <div className="space-y-4 w-full">
+      <StoryboardPanel
+        storyboard={storyboard}
+        onStoryboardChange={onStoryboardChange}
+        onOpenScenePlanner={onOpenScenePlanner}
+      />
+
       <div className="flex flex-col gap-4 bg-[var(--bg-tertiary)] p-5 rounded-2xl ios-card">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--separator)] pb-4">
           <div className="flex items-center gap-3">
