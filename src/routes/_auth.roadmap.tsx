@@ -5,7 +5,8 @@ import { useWorkspaceStore, selectBrand, selectProjects } from '@/store/workspac
 import { ensureFirstDollarJourney, watchFirstDollarJourney } from '@/services/firstDollarJourney';
 import { type FirstDollarJourney } from '@/firstDollarJourney';
 import LayoutShell from '@/components/LayoutShell';
-import { RoadmapStepper } from '@/components/RoadmapStepper';
+import { RoadmapStepper, ROADMAP_STEPS } from '@/components/RoadmapStepper';
+import { countProjectsByWorkflowStage } from '@/components/studio/studioHubHelpers';
 import { motion } from 'motion/react';
 import { ArrowRight, Sparkle, PenNib, ArrowUpRight, Check } from '@phosphor-icons/react';
 
@@ -49,64 +50,20 @@ export const Route = createFileRoute('/_auth/roadmap')({
       };
     }, [auth.user?.uid]);
 
-    // Journey steps for roadmap (aligned with firstDollarJourney)
-    const journeySteps = [
-      {
-        id: 'direction',
-        title: 'Choose a direction you can start with',
-        description:
-          'Write down one skill, experience, or interest you could share with someone else.',
-        phase: 'discover' as const,
-      },
-      {
-        id: 'person',
-        title: 'Name one person you can help',
-        description:
-          'Describe a specific person and one problem they have related to your direction.',
-        phase: 'discover' as const,
-      },
-      {
-        id: 'small_offer',
-        title: 'Sketch a small way to help',
-        description: 'Describe one small, concrete thing you could make or do for that person.',
-        phase: 'build' as const,
-      },
-      {
-        id: 'brand',
-        title: 'Build brand system',
-        description: 'Visual identity, voice, and positioning for your channel.',
-        phase: 'build' as const,
-      },
-      {
-        id: 'first_content',
-        title: 'Create first content',
-        description: 'Script, record, and publish your first piece.',
-        phase: 'build' as const,
-      },
-      {
-        id: 'audience',
-        title: 'Grow audience',
-        description: 'Consistent publishing and engagement to build a following.',
-        phase: 'monetize' as const,
-      },
-      {
-        id: 'offer',
-        title: 'Design your offer',
-        description: 'Productize your expertise into a paid offer.',
-        phase: 'monetize' as const,
-      },
-      {
-        id: 'launch',
-        title: 'Launch & iterate',
-        description: 'First dollar to sustainable revenue.',
-        phase: 'monetize' as const,
-      },
-    ];
+    // Roadmap steps come from the one shared ROADMAP_STEPS list (also used
+    // by Home and the shell panel), so every surface shows the same path
+    // with the same wording.
+    const journeySteps = ROADMAP_STEPS;
 
     // Determine current step from the saved journey. Once the starting plan
     // is done, brand and draft state take over (same heuristic as Home).
+    // Draft state is read through the shared stage counts — the same helper
+    // the Studio page counts with — so this page and Home always agree
+    // about where the user is (an exact status === 'draft' test here used
+    // to miss every real project, which is created with status 'Draft').
+    const stageCounts = countProjectsByWorkflowStage(projects);
     const hasBrand = !!brand;
-    const hasDrafts = projects.some((p) => p.type === 'content' && p.status === 'draft');
+    const hasDrafts = stageCounts.drafts > 0;
 
     let currentStepId = 'direction';
     if (firstDollar) {
@@ -118,14 +75,15 @@ export const Route = createFileRoute('/_auth/roadmap')({
     } else if (hasDrafts) currentStepId = 'first_content';
     else if (hasBrand) currentStepId = 'brand';
 
-    const contentProjects = projects.filter((p) => p.type === 'content');
+    // Stage counts from the shared stageCounts above — the Studio page's
+    // own helper — never hand-rolled per page.
     const studioStages = [
       {
         id: 'ideas',
         label: 'Ideas',
         singular: 'idea',
         plural: 'ideas',
-        count: 0,
+        count: stageCounts.ideas,
         icon: <Sparkle className="h-5 w-5" weight="bold" />,
         color: 'var(--accent)',
         description: 'Capture & refine concepts',
@@ -135,7 +93,7 @@ export const Route = createFileRoute('/_auth/roadmap')({
         label: 'Drafts',
         singular: 'draft',
         plural: 'drafts',
-        count: contentProjects.filter((p) => p.status === 'draft').length,
+        count: stageCounts.drafts,
         icon: <PenNib className="h-5 w-5" weight="bold" />,
         color: '#8faa6e',
         description: 'Write & polish content',
@@ -145,7 +103,7 @@ export const Route = createFileRoute('/_auth/roadmap')({
         label: 'Published',
         singular: 'published',
         plural: 'published',
-        count: contentProjects.filter((p) => p.status === 'published').length,
+        count: stageCounts.published,
         icon: <ArrowUpRight className="h-5 w-5" weight="bold" />,
         color: '#d89b5c',
         description: 'Live & performing',
@@ -240,63 +198,26 @@ export const Route = createFileRoute('/_auth/roadmap')({
             </div>
           </motion.section>
 
-          {/* Phase Sections */}
+          {/* Roadmap — ONE stepper with all 8 steps, as Home and the shell
+              panel render it. This page used to render three steppers, one
+              per phase with only that phase's steps; RoadmapStepper derives
+              completed/current/future from the current step's index in the
+              list it is given, so a phase not containing the current step
+              got index -1 and rendered every step as future/disabled —
+              including phases the user had already completed. The phase
+              headings went with the split: every step card already carries
+              its phase pill (Get started / Create / First dollar), so the
+              headings only repeated what the single stepper shows. */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-8"
           >
-            {(['discover', 'build', 'monetize'] as const).map((phase) => {
-              const phaseSteps = journeySteps.filter((s) => s.phase === phase);
-              const phaseLabels = {
-                discover: 'Get started',
-                build: 'Create',
-                monetize: 'First dollar',
-              };
-              const phaseColors = {
-                discover: 'var(--accent)',
-                build: '#8faa6e',
-                monetize: '#d89b5c',
-              };
-              const phaseIcons = {
-                discover: <Sparkle className="h-5 w-5" weight="bold" />,
-                build: <PenNib className="h-5 w-5" weight="bold" />,
-                monetize: <ArrowUpRight className="h-5 w-5" weight="bold" />,
-              };
-
-              return (
-                <section key={phase} className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="flex h-9 w-9 items-center justify-center rounded-xl"
-                      style={{
-                        background: `color-mix(in srgb, ${phaseColors[phase]} 15%, transparent)`,
-                        color: phaseColors[phase],
-                      }}
-                    >
-                      {phaseIcons[phase]}
-                    </div>
-                    <div>
-                      <h2 className="text-title font-semibold text-[var(--label-primary)]">
-                        {phaseLabels[phase]}
-                      </h2>
-                      <p className="text-caption text-[var(--label-secondary)]">
-                        {phase === 'discover' && 'Clarify your niche and build your foundation'}
-                        {phase === 'build' && 'Create consistently and grow your audience'}
-                        {phase === 'monetize' && 'Turn attention into sustainable revenue'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <RoadmapStepper
-                    steps={phaseSteps}
-                    currentStepId={currentStepId}
-                    onStepClick={handleStepClick}
-                  />
-                </section>
-              );
-            })}
+            <RoadmapStepper
+              steps={journeySteps}
+              currentStepId={currentStepId}
+              onStepClick={handleStepClick}
+            />
           </motion.div>
 
           {/* Content Studio Quick Access */}

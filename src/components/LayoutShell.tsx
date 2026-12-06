@@ -31,7 +31,7 @@ import BrandIcon from '@/components/BrandIcon';
 import MadeWithLove from '@/components/MadeWithLove';
 import { ContentStudioWorkflow } from '@/components/ContentStudioWorkflow';
 import { countProjectsByWorkflowStage } from '@/components/studio/studioHubHelpers';
-import { RoadmapStepper } from '@/components/RoadmapStepper';
+import { RoadmapStepper, ROADMAP_STEPS } from '@/components/RoadmapStepper';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home', icon: House, path: '/dashboard' },
@@ -461,57 +461,17 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
                   </div>
                   <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 custom-scrollbar">
                     <RoadmapStepper
-                      steps={[
-                        {
-                          id: 'direction',
-                          title: 'Choose a direction',
-                          description:
-                            'Write down one skill, experience, or interest you could share.',
-                          phase: 'discover' as const,
-                        },
-                        {
-                          id: 'person',
-                          title: 'Name one person',
-                          description: 'Describe a specific person and one problem they have.',
-                          phase: 'discover' as const,
-                        },
-                        {
-                          id: 'small_offer',
-                          title: 'Sketch a small way to help',
-                          description: 'Describe one small, concrete thing you could make.',
-                          phase: 'build' as const,
-                        },
-                        {
-                          id: 'brand',
-                          title: 'Build brand system',
-                          description: 'Visual identity, voice, and positioning for your channel.',
-                          phase: 'build' as const,
-                        },
-                        {
-                          id: 'first_content',
-                          title: 'Create first content',
-                          description: 'Script, record, and publish your first piece.',
-                          phase: 'build' as const,
-                        },
-                        {
-                          id: 'audience',
-                          title: 'Grow audience',
-                          description: 'Consistent publishing and engagement.',
-                          phase: 'monetize' as const,
-                        },
-                        {
-                          id: 'offer',
-                          title: 'Design your offer',
-                          description: 'Productize your expertise into a paid offer.',
-                          phase: 'monetize' as const,
-                        },
-                        {
-                          id: 'launch',
-                          title: 'Launch & iterate',
-                          description: 'First dollar to sustainable revenue.',
-                          phase: 'monetize' as const,
-                        },
-                      ]}
+                      // The shared ROADMAP_STEPS list, rendered with its
+                      // compact shortTitle/shortDescription variants where
+                      // the constant provides them — this narrow panel is
+                      // why the short fields exist. The steps, order, and
+                      // phases are the same objects every other surface
+                      // renders, so the panel cannot drift from them.
+                      steps={ROADMAP_STEPS.map((step) => ({
+                        ...step,
+                        title: step.shortTitle ?? step.title,
+                        description: step.shortDescription ?? step.description,
+                      }))}
                       currentStepId={currentStepId}
                       onStepClick={handleStepClick}
                     />

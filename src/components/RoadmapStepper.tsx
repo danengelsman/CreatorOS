@@ -1,12 +1,81 @@
 import { motion } from 'motion/react';
 import { Check, CaretRight, Sparkle } from '@phosphor-icons/react';
 
-interface RoadmapStep {
+export interface RoadmapStep {
   id: string;
   title: string;
   description: string;
   phase: 'discover' | 'build' | 'monetize';
+  // Compact variants for narrow surfaces (the shell's Roadmap side panel).
+  // They live on the same step objects so the panel can never drift into a
+  // second, hand-copied step list — it renders these fields when present
+  // and falls back to the canonical title/description otherwise.
+  shortTitle?: string;
+  shortDescription?: string;
 }
+
+// The one roadmap step list, consumed by Home (Dashboard), the Roadmap
+// route, and the shell's Roadmap side panel. Wording for the first three
+// steps matches the First Dollar journey (src/firstDollarJourney.ts): the
+// titles are identical, and each description is the journey mission's
+// opening — the journey module keeps its richer per-step fields (why,
+// next, question, placeholder) and stays the source for those.
+export const ROADMAP_STEPS: RoadmapStep[] = [
+  {
+    id: 'direction',
+    title: 'Choose a direction you can start with',
+    description: 'Write down one skill, experience, or interest you could share with someone else.',
+    shortTitle: 'Choose a direction',
+    shortDescription: 'Write down one skill, experience, or interest you could share.',
+    phase: 'discover',
+  },
+  {
+    id: 'person',
+    title: 'Name one person you can help',
+    description: 'Describe a specific person and one problem they have related to your direction.',
+    shortTitle: 'Name one person',
+    shortDescription: 'Describe a specific person and one problem they have.',
+    phase: 'discover',
+  },
+  {
+    id: 'small_offer',
+    title: 'Sketch a small way to help',
+    description: 'Describe one small, concrete thing you could make or do for that person.',
+    shortDescription: 'Describe one small, concrete thing you could make.',
+    phase: 'build',
+  },
+  {
+    id: 'brand',
+    title: 'Build brand system',
+    description: 'Visual identity, voice, and positioning for your channel.',
+    phase: 'build',
+  },
+  {
+    id: 'first_content',
+    title: 'Create first content',
+    description: 'Script, record, and publish your first piece.',
+    phase: 'build',
+  },
+  {
+    id: 'audience',
+    title: 'Grow audience',
+    description: 'Consistent publishing and engagement to build a following.',
+    shortDescription: 'Consistent publishing and engagement.',
+    phase: 'monetize',
+  },
+  {
+    id: 'offer',
+    title: 'Design your offer',
+    description: 'Productize your expertise into a paid offer.',
+    phase: 'monetize',
+  },
+  {
+    id: 'launch',
+    title: 'Launch & iterate',
+    description: 'First dollar to sustainable revenue.',
+    phase: 'monetize',
+  },
+];
 
 interface RoadmapStepperProps {
   steps: RoadmapStep[];
