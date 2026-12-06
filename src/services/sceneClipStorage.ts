@@ -1,6 +1,6 @@
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { storage } from '../firebase';
-import { sceneClipStoragePath } from '../components/studio/storyboard';
+import { sceneClipStoragePath, finalVideoStoragePath } from '../components/studio/storyboard';
 
 /**
  * Video Studio Stage 3 — durable storage for per-scene clips.
@@ -19,6 +19,26 @@ export async function uploadSceneClip(
   blob: Blob,
 ): Promise<{ storagePath: string; url: string }> {
   const storagePath = sceneClipStoragePath(uid, projectId, sceneId);
+  const storageRef = ref(storage, storagePath);
+  await uploadBytes(storageRef, blob, { contentType: blob.type || 'video/mp4' });
+  const url = await getDownloadURL(storageRef);
+  return { storagePath, url };
+}
+
+/**
+ * Video Studio Stage 4 — durable storage for the assembled final video.
+ * The stitched MP4 is downloaded from the assembly provider and re-hosted
+ * under the owner's own folder (`videos/{uid}/{projectId}/final.mp4`, the
+ * same tree the storage rules grant), so the finished video survives next
+ * to its scene clips instead of living on the provider's expiring CDN.
+ * Re-assembling overwrites the same path with the new cut.
+ */
+export async function uploadFinalVideo(
+  uid: string,
+  projectId: string,
+  blob: Blob,
+): Promise<{ storagePath: string; url: string }> {
+  const storagePath = finalVideoStoragePath(uid, projectId);
   const storageRef = ref(storage, storagePath);
   await uploadBytes(storageRef, blob, { contentType: blob.type || 'video/mp4' });
   const url = await getDownloadURL(storageRef);

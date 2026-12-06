@@ -3,6 +3,7 @@ import { CircleNotch as Loader2, VideoCamera, Faders } from '@phosphor-icons/rea
 import { cn } from '../lib/utils';
 import { useVideoGeneration } from '../hooks/useVideoGeneration';
 import { useSceneClipGeneration } from '../hooks/useSceneClipGeneration';
+import { useFinalAssembly } from '../hooks/useFinalAssembly';
 import VideoScriptEditor from './VideoScriptEditor';
 import VideoGenerationPlayer from './VideoGenerationPlayer';
 import StoryboardPanel from './StoryboardPanel';
@@ -61,6 +62,15 @@ export default function VideoStudio({
     showToast,
   });
 
+  const finalAssembly = useFinalAssembly({
+    storyboard: storyboard ?? null,
+    onStoryboardChange,
+    user,
+    projectId,
+    isCurrentOwner,
+    showToast,
+  });
+
   return (
     <div className="space-y-4 w-full">
       <StoryboardPanel
@@ -69,6 +79,8 @@ export default function VideoStudio({
         onOpenScenePlanner={onOpenScenePlanner}
         onGenerateSceneClip={user?.uid && projectId ? sceneClips.generateSceneClip : undefined}
         sceneClipProgress={sceneClips.sceneClipProgress}
+        onAssembleFinalVideo={user?.uid && projectId ? finalAssembly.assembleFinalVideo : undefined}
+        assemblyProgress={finalAssembly.assemblyProgress}
       />
 
       <div className="flex flex-col gap-4 bg-[var(--bg-tertiary)] p-5 rounded-2xl ios-card">

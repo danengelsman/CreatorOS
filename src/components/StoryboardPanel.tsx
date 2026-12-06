@@ -7,14 +7,19 @@ import {
   CircleNotch,
   VideoCamera,
   WarningCircle,
+  FilmReel,
+  DownloadSimple,
 } from '@phosphor-icons/react';
 import {
+  assembleEligibility,
+  finalVideoIsStale,
   storyboardTotalSeconds,
   updateScenePrompt,
   type Storyboard,
   type StoryboardScene,
 } from './studio/storyboard';
 import type { SceneClipProgress } from '../hooks/useSceneClipGeneration';
+import type { FinalAssemblyProgress } from '../hooks/useFinalAssembly';
 
 interface StoryboardPanelProps {
   storyboard?: Storyboard | null;
@@ -26,6 +31,10 @@ interface StoryboardPanelProps {
   onGenerateSceneClip?: (scene: StoryboardScene) => void;
   /** Stage 3: live progress for scenes generating in this session. */
   sceneClipProgress?: Record<string, SceneClipProgress>;
+  /** Stage 4: start (or retry) stitching the ready clips into the final video. */
+  onAssembleFinalVideo?: () => void;
+  /** Stage 4: live progress while this session is assembling. */
+  assemblyProgress?: FinalAssemblyProgress | null;
 }
 
 export default function StoryboardPanel({
@@ -34,6 +43,8 @@ export default function StoryboardPanel({
   onOpenScenePlanner,
   onGenerateSceneClip,
   sceneClipProgress,
+  onAssembleFinalVideo,
+  assemblyProgress,
 }: StoryboardPanelProps) {
   const scenes = storyboard?.scenes ?? [];
 
@@ -126,8 +137,149 @@ export default function StoryboardPanel({
               />
             </div>
           ))}
+
+          <FinalVideoSection
+            storyboard={storyboard}
+            onAssemble={onAssembleFinalVideo}
+            progress={assemblyProgress}
+          />
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Stage 4 — the "Assemble final video" area under the scene list: an
+ * assemble button with an honest hint until at least two scenes have
+ * clips, live progress while this session stitches, the finished video
+ * in a player with a download link once stored, and the plain failure
+ * reason plus a retry when assembly fails. Scenes without clips are
+ * left out of the stitch — the hint says how many.
+ */
+function FinalVideoSection({
+  storyboard,
+  onAssemble,
+  progress,
+}: {
+  storyboard: Storyboard;
+  onAssemble?: () => void;
+  progress?: FinalAssemblyProgress | null;
+}) {
+  const { readyCount, missingCount, canAssemble } = assembleEligibility(storyboard);
+  const status = storyboard.finalClipStatus;
+
+  if (progress || status === 'assembling') {
+    return (
+      <div className="bg-[var(--bg-secondary)] p-4 rounded-xl border border-[var(--separator)] space-y-2">
+        <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--label-secondary)]">
+          <CircleNotch size={14} className="animate-spin text-[var(--accent)]" />
+          <span>
+            Assembling final video…
+            {progress ? ` ${progress.elapsedSeconds}s` : ''}
+          </span>
+          {progress && <span className="ml-auto">{progress.percent}%</span>}
+        </div>
+        <div className="h-1.5 rounded-full bg-[var(--bg-tertiary)] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-[var(--accent)] transition-all duration-500"
+            style={{ width: `${progress?.percent ?? 2}%` }}
+          />
+        </div>
+        <p className="text-[11px] text-[var(--label-tertiary)] leading-relaxed">
+          Stitching {readyCount} clips together in storyboard order. This can take a few minutes —
+          you can keep working; the scenes stay as they are.
+        </p>
+      </div>
+    );
+  }
+
+  const hint = !canAssemble
+    ? readyCount === 0
+      ? 'Generate clips for at least 2 scenes to assemble the final video.'
+      : '1 scene has a clip — generate at least one more to assemble the final video.'
+    : missingCount > 0
+      ? `Stitches the ${readyCount} scenes with clips, in order. ${missingCount} ${
+          missingCount === 1 ? 'scene still needs' : 'scenes still need'
+        } a clip and will be left out.`
+      : `Stitches all ${readyCount} scene clips, in order, into one video.`;
+
+  return (
+    <div className="bg-[var(--bg-secondary)] p-4 rounded-xl border border-[var(--separator)] space-y-2.5">
+      <div className="flex items-center gap-2">
+        <FilmReel size={16} className="text-[var(--accent)]" weight="fill" />
+        <span className="text-[13px] font-bold text-[var(--label-primary)]">Final video</span>
+      </div>
+
+      {status === 'ready' && storyboard.finalVideoUrl && (
+        <div className="space-y-2">
+          <video
+            src={storyboard.finalVideoUrl}
+            controls
+            playsInline
+            preload="metadata"
+            className="w-full rounded-xl border border-[var(--separator)] bg-black"
+          />
+          <p className="text-[11px] text-[var(--label-tertiary)] leading-relaxed">
+            Assembled from {storyboard.finalSceneIds.length}{' '}
+            {storyboard.finalSceneIds.length === 1 ? 'scene' : 'scenes'}
+            {storyboard.finalAssembledAt
+              ? ` · ${new Date(storyboard.finalAssembledAt).toLocaleString()}`
+              : ''}
+          </p>
+          {finalVideoIsStale(storyboard) && (
+            <p className="flex items-start gap-1.5 text-[12px] font-medium text-[var(--label-secondary)] leading-relaxed">
+              <WarningCircle
+                size={14}
+                className="shrink-0 mt-px text-[var(--accent)]"
+                weight="fill"
+              />
+              <span>
+                Scene clips have changed since this was assembled — assemble again for an updated
+                final video.
+              </span>
+            </p>
+          )}
+        </div>
+      )}
+
+      {status === 'failed' && (
+        <p className="flex items-start gap-1.5 text-[12px] font-medium text-[#e5534b] leading-relaxed">
+          <WarningCircle size={14} className="shrink-0 mt-px" weight="fill" />
+          <span>{storyboard.finalVideoError || 'Assembly failed. Please try again.'}</span>
+        </p>
+      )}
+
+      <p className="text-[12px] text-[var(--label-secondary)] leading-relaxed">{hint}</p>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {onAssemble && (
+          <button
+            onClick={onAssemble}
+            disabled={!canAssemble}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--accent)] text-[#17100b] text-[12px] font-bold shadow-sm hover:opacity-95 transition-opacity disabled:opacity-40 disabled:shadow-none"
+          >
+            <FilmReel size={14} weight="bold" />
+            <span>
+              {status === 'ready'
+                ? 'Reassemble final video'
+                : status === 'failed'
+                  ? 'Retry assembly'
+                  : 'Assemble final video'}
+            </span>
+          </button>
+        )}
+        {status === 'ready' && storyboard.finalVideoUrl && (
+          <a
+            href={storyboard.finalVideoUrl}
+            download="final-video.mp4"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-tertiary)] border border-[var(--separator)] text-[12px] font-bold text-[var(--label-secondary)] hover:text-[var(--label-primary)] transition-colors"
+          >
+            <DownloadSimple size={13} weight="bold" />
+            <span>Download</span>
+          </a>
+        )}
+      </div>
     </div>
   );
 }
