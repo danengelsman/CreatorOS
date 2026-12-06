@@ -33,6 +33,7 @@ import ContentRepurposer from './ContentRepurposer';
 import {
   canAddRecoveryWrite,
   projectBaseline,
+  projectChangeSignature,
   savedBaseline,
   sameBaseline,
   sameDraft,
@@ -67,7 +68,12 @@ import {
   STUDIO_AUTOSAVE_DELAY_MS,
   type StudioAutosave,
 } from './studio/studioAutosave';
-import { sameStoryboard, storyboardFromProject, type Storyboard } from './studio/storyboard';
+import {
+  heldStoryboardAfterEdit,
+  sameStoryboard,
+  storyboardFromProject,
+  type Storyboard,
+} from './studio/storyboard';
 
 export default function Create({
   brand,
@@ -120,21 +126,28 @@ export default function Create({
         baseline: recovery.record.baseline,
         pending: recovery.record.pendingWrites,
         memoryOnly: recovery.memoryOnly,
+        // Undefined when the record predates storyboard recovery; the
+        // storyboard state then falls back to the project's saved value.
+        storyboard: recovery.record.storyboard,
       };
     return {
       draft: baseline,
       baseline,
       pending: [] as StudioDraft[],
       memoryOnly: !!recovery?.memoryOnly,
+      storyboard: undefined as Storyboard | null | undefined,
     };
   });
   const [baseline, setBaseline] = useState<StudioBaseline>(initial.baseline);
   // The project's saved storyboard (Video Studio Stage 2). It lives beside
   // the draft baseline: `baselineStoryboard` is the last loaded/saved value,
   // and any divergence makes the storyboard dirty so it rides the same
-  // save/autosave path as the draft instead of a parallel write.
+  // save/autosave path as the draft instead of a parallel write. A storyboard
+  // recovered from an interrupted session wins over the project's saved
+  // value; the baseline stays the project's, so the recovered storyboard
+  // registers as dirty and is saved rather than silently dropped.
   const [storyboard, setStoryboard] = useState<Storyboard | null>(() =>
-    storyboardFromProject(selectedProject),
+    initial.storyboard !== undefined ? initial.storyboard : storyboardFromProject(selectedProject),
   );
   const [baselineStoryboard, setBaselineStoryboard] = useState<Storyboard | null>(() =>
     storyboardFromProject(selectedProject),
@@ -143,6 +156,15 @@ export default function Create({
   // through this ref: its state update may not have rendered yet when the
   // save starts. Consumed (cleared) by handlePublish on entry.
   const storyboardOverrideRef = useRef<Storyboard | null | undefined>(undefined);
+  // Every storyboard edit (prompt edits in the Video Studio tab, Stage 3
+  // clip-state writes) funnels through here: while an override is held for
+  // a blocked save, it tracks the latest edit, so the save that eventually
+  // runs stores what the editor actually shows — never the pre-edit copy
+  // that was originally handed over.
+  const applyStoryboard = (next: Storyboard | null) => {
+    storyboardOverrideRef.current = heldStoryboardAfterEdit(storyboardOverrideRef.current, next);
+    setStoryboard(next);
+  };
   const [title, setTitle] = useState(canvasMode ? initial.draft.title : '');
   const [body, setBody] = useState(canvasMode ? initial.draft.body : '');
   const [inspectorOpen, setInspectorOpen] = useState(true);
@@ -159,11 +181,10 @@ export default function Create({
   );
   // Delivery identity is distinct from the server-verified baseline. Repeated stale
   // props must not initiate reads, but a later different delivery must still do so.
-  const projectSignature = JSON.stringify([
-    selectedProject?.id,
-    selectedProject?.userId,
-    projectBaseline(selectedProject || {}),
-  ]);
+  // The signature covers the saved storyboard as well as the draft baseline, so
+  // a storyboard-only change delivered from elsewhere re-reads the project
+  // instead of leaving this copy unaware until it saves over the newer value.
+  const projectSignature = projectChangeSignature(selectedProject);
   const deliveredSignature = useRef(projectSignature);
   const currentSignature = useRef(projectSignature);
   currentSignature.current = projectSignature;
@@ -255,6 +276,10 @@ export default function Create({
         const latest = projectBaseline(snapshot.data());
         if (!storyboardDirtyRef.current) {
           const remoteStoryboard = storyboardFromProject(snapshot.data());
+          // A loaded value replaces the storyboard wholesale; any copy held
+          // for a blocked save belongs to the replaced value and must not
+          // ride into the next save.
+          storyboardOverrideRef.current = undefined;
           setStoryboard(remoteStoryboard);
           setBaselineStoryboard(remoteStoryboard);
         }
@@ -300,12 +325,16 @@ export default function Create({
             baseline,
             pending: pendingSave.current[0] || null,
             pendingWrites: pendingSave.current,
+            // The storyboard rides the same recovery record as the draft:
+            // a storyboard-only edit followed by a reload or a failed save
+            // recovers here instead of being lost with the autosave delay.
+            storyboard,
           }
         : null,
     );
     setStorageError(unavailable);
     onDirtyChange?.({ dirty, saving: isSaving, storageError: unavailable });
-  }, [storageKey, dirty, title, body, platform, baseline, isSaving]);
+  }, [storageKey, dirty, title, body, platform, baseline, storyboard, isSaving]);
 
   // Debounced autosave (canvas only). The scheduler owns only the timing; it
   // invokes handlePublish — the exact routine the Save button calls — and the
@@ -460,6 +489,7 @@ export default function Create({
     setBody(selectedProject.data?.body || '');
     setPlatform(selectedProject.data?.platform || 'youtube');
     const projectStoryboard = storyboardFromProject(selectedProject);
+    storyboardOverrideRef.current = undefined;
     setStoryboard(projectStoryboard);
     setBaselineStoryboard(projectStoryboard);
     setStudioTab('editor');
@@ -468,6 +498,7 @@ export default function Create({
   useEffect(() => {
     if (selectedIdea) {
       setActiveProjectId(null);
+      storyboardOverrideRef.current = undefined;
       setStoryboard(null);
       setBaselineStoryboard(null);
       setTitle(selectedIdea.hook || selectedIdea.title || '');
@@ -572,6 +603,9 @@ export default function Create({
               baseline,
               pending: pendingSave.current[0],
               pendingWrites: pendingSave.current,
+              // The storyboard this write carries, so an interrupted save
+              // recovers the same draft/storyboard pair it attempted.
+              storyboard: storyboardAtSave,
             })
           ) {
             setStorageError(true);
@@ -587,7 +621,16 @@ export default function Create({
               !snapshot.exists() ||
               snapshot.data().userId !== user.uid ||
               snapshot.data().type !== 'content' ||
-              !sameBaseline(projectBaseline(snapshot.data()), baseline)
+              !sameBaseline(projectBaseline(snapshot.data()), baseline) ||
+              // A save that intends to write the storyboard must still be
+              // based on the server's current storyboard. A storyboard-only
+              // change made elsewhere is the same conflict as a draft
+              // change — never a silent overwrite. When this save does not
+              // write the storyboard, the field stays out of the update
+              // (see `changes` above) and a newer remote storyboard is
+              // left untouched, so it is not checked here.
+              (storyboardChanged &&
+                !sameStoryboard(storyboardFromProject(snapshot.data()), baselineStoryboard))
             ) {
               throw new Error('studio-conflict');
             }
@@ -928,6 +971,7 @@ export default function Create({
                   deliveredSignature.current = currentSignature.current;
                   deferredProject.current = null;
                   pendingSave.current = [];
+                  storyboardOverrideRef.current = undefined;
                   setStoryboard(latestStoryboard);
                   setBaselineStoryboard(latestStoryboard);
                   setTitle(latest.title);
@@ -1269,7 +1313,7 @@ export default function Create({
           isCurrentOwner={isCurrentOwner}
           onVideoSaved={loadVideoHistory}
           storyboard={storyboard}
-          onStoryboardChange={(next) => setStoryboard(next)}
+          onStoryboardChange={applyStoryboard}
           onOpenScenePlanner={() => openStudioTab('planner')}
           projectId={selectedProject?.id ?? activeProjectId}
         />

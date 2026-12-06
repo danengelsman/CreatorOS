@@ -3,6 +3,7 @@ import {
   CLIP_INTERRUPTED_ERROR,
   clampSceneSeconds,
   deriveVideoPrompt,
+  heldStoryboardAfterEdit,
   normalizeSceneClip,
   normalizeStoryboard,
   sameStoryboard,
@@ -403,5 +404,30 @@ describe('sceneClipStoragePath', () => {
     expect(sceneClipStoragePath('uid-1', 'proj-9', 'scene-3')).toBe(
       'videos/uid-1/proj-9/scene-3.mp4',
     );
+  });
+});
+
+describe('heldStoryboardAfterEdit', () => {
+  it('leaves the held copy unset when nothing is held', () => {
+    const sb = storyboardFromScenePlan(samplePlan(), NOW)!;
+    expect(heldStoryboardAfterEdit(undefined, sb)).toBeUndefined();
+    expect(heldStoryboardAfterEdit(undefined, null)).toBeUndefined();
+  });
+
+  it('replaces a held copy with the latest edit, so a blocked save stores the edited storyboard', () => {
+    const generated = storyboardFromScenePlan(samplePlan(), NOW)!;
+    const edited = updateScenePrompt(generated, 'scene-1', 'An edited prompt', NOW);
+    expect(heldStoryboardAfterEdit(generated, edited)).toBe(edited);
+    expect(heldStoryboardAfterEdit(generated, edited)?.scenes[0].videoPrompt).toBe(
+      'An edited prompt',
+    );
+  });
+
+  it('tracks clip-state writes and storyboard removal while held', () => {
+    const generated = storyboardFromScenePlan(samplePlan(), NOW)!;
+    const clipped = updateSceneClip(generated, 'scene-1', { clipStatus: 'ready' }, NOW);
+    expect(heldStoryboardAfterEdit(generated, clipped)).toBe(clipped);
+    expect(heldStoryboardAfterEdit(generated, null)).toBeNull();
+    expect(heldStoryboardAfterEdit(null, generated)).toBe(generated);
   });
 });
