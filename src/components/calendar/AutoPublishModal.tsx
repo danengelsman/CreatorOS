@@ -124,7 +124,7 @@ export default function AutoPublishModal({
           <button
             onClick={onConfirm}
             disabled={isScheduling}
-            className="flex-1 py-3.5 rounded-xl font-bold text-[14px] bg-[var(--accent)] text-white hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+            className="flex-1 py-3.5 rounded-xl font-bold text-[14px] bg-[var(--accent)] text-[var(--brand-on-accent)] hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
           >
             <Check size={16} /> Schedule
           </button>

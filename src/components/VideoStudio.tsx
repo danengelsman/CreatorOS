@@ -83,7 +83,7 @@ export default function VideoStudio({
               className={cn(
                 'p-2 rounded-full transition-colors',
                 showSettings
-                  ? 'bg-[var(--accent)] text-white'
+                  ? 'bg-[var(--accent)] text-[var(--brand-on-accent)]'
                   : 'bg-[var(--bg-secondary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]',
               )}
               title="Advanced Settings"

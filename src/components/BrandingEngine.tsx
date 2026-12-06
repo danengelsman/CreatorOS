@@ -172,7 +172,7 @@ export default function Brand({ brand, setBrand, user }: { brand: any; setBrand:
                       </button>
                     </>
                   ) : (
-                    <BrandIcon size={48} strokeWidth={1.5} className="text-[var(--accent)]" />
+                    <BrandIcon variant="glyph" size={48} strokeWidth={1.5} className="text-[var(--accent)]" />
                   )}
                 </div>
                 {!brand.logoUrl && (
@@ -437,7 +437,7 @@ export default function Brand({ brand, setBrand, user }: { brand: any; setBrand:
     <div className="max-w-2xl mx-auto flex flex-col gap-10 pb-20 pt-10 px-4">
       <div className="text-center flex flex-col items-center gap-6">
         <div className="w-24 h-24 bg-[var(--bg-secondary)] rounded-[28px] flex items-center justify-center shadow-sm border border-[var(--separator)]">
-          <BrandIcon size={48} className="text-[var(--accent)]" />
+          <BrandIcon variant="glyph" size={48} className="text-[var(--accent)]" />
         </div>
         <div className="space-y-3">
           <h1 className="font-serif text-[40px] font-semibold tracking-[-0.02em] text-[var(--label-primary)] leading-tight">
@@ -492,7 +492,7 @@ export default function Brand({ brand, setBrand, user }: { brand: any; setBrand:
         <button
           onClick={handleGenerate}
           disabled={isLoading || !input.trim()}
-          className="w-full bg-[var(--accent)] text-white h-[60px] rounded-[20px] font-semibold text-[18px] flex items-center justify-center gap-3 transition-opacity disabled:opacity-50"
+          className="w-full bg-[var(--accent)] text-[var(--brand-on-accent)] h-[60px] rounded-[20px] font-semibold text-[18px] flex items-center justify-center gap-3 transition-opacity disabled:opacity-50"
         >
           {isLoading ? (
             <>

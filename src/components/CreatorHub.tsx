@@ -182,7 +182,7 @@ export default function CreatorHub({
                         className={cn(
                           'text-[12px] font-medium p-1 w-6 h-6 flex items-center justify-center rounded-full',
                           date.toDateString() === new Date().toDateString()
-                            ? 'bg-[var(--accent)] text-white'
+                            ? 'bg-[var(--accent)] text-[var(--brand-on-accent)]'
                             : 'text-[var(--label-primary)]',
                         )}
                       >

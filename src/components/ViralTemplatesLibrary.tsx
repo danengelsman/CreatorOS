@@ -216,7 +216,7 @@ export default function ViralTemplatesLibrary({
               className={cn(
                 'px-4 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200',
                 selectedPlatform === platform
-                  ? 'bg-[var(--accent)] text-white shadow-md'
+                  ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-md'
                   : 'bg-[var(--bg-secondary)] text-[var(--label-secondary)] hover:bg-[var(--separator)]',
               )}
             >
@@ -397,7 +397,7 @@ export default function ViralTemplatesLibrary({
 
               <button
                 onClick={handleUseTemplate}
-                className="flex-1 ios-button bg-[var(--accent)] text-white px-4 py-3 rounded-xl text-[14px] font-bold hover:bg-[var(--accent)]/90 shadow-lg shadow-[var(--accent)]/20 transition-all flex items-center justify-center gap-2"
+                className="flex-1 ios-button bg-[var(--accent)] text-[var(--brand-on-accent)] px-4 py-3 rounded-xl text-[14px] font-bold hover:bg-[var(--accent)]/90 shadow-lg shadow-[var(--accent)]/20 transition-all flex items-center justify-center gap-2"
               >
                 Use Template in Editor
                 <ArrowRight size={18} weight="bold" />

@@ -958,7 +958,7 @@ export default function Create({
             className={cn(
               'shrink-0 whitespace-nowrap px-6 py-2 rounded-[18px] text-[14px] font-bold transition-all duration-300 transform',
               studioTab === 'editor'
-                ? 'bg-[var(--accent)] text-white shadow-lg scale-[1.02]'
+                ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-lg scale-[1.02]'
                 : 'text-[var(--label-secondary)] hover:text-[var(--label-primary)] hover:bg-[var(--bg-secondary)]',
             )}
           >
@@ -969,7 +969,7 @@ export default function Create({
             className={cn(
               'shrink-0 whitespace-nowrap px-4 py-2 rounded-[18px] text-[14px] font-bold transition-all duration-300 transform flex items-center justify-center gap-1',
               studioTab === 'ideas'
-                ? 'bg-[var(--accent)] text-white shadow-lg scale-[1.02]'
+                ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-lg scale-[1.02]'
                 : 'text-[var(--label-secondary)] hover:text-[var(--label-primary)] hover:bg-[var(--bg-secondary)]',
             )}
           >
@@ -985,7 +985,7 @@ export default function Create({
             className={cn(
               'shrink-0 whitespace-nowrap px-4 py-2 rounded-[18px] text-[14px] font-bold transition-all duration-300 transform flex items-center justify-center gap-1',
               studioTab === 'templates'
-                ? 'bg-[var(--accent)] text-white shadow-lg scale-[1.02]'
+                ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-lg scale-[1.02]'
                 : 'text-[var(--label-secondary)] hover:text-[var(--label-primary)] hover:bg-[var(--bg-secondary)]',
             )}
           >
@@ -1001,7 +1001,7 @@ export default function Create({
             className={cn(
               'shrink-0 whitespace-nowrap px-4 py-2 rounded-[18px] text-[14px] font-bold transition-all duration-300 transform flex items-center justify-center gap-1',
               studioTab === 'retention'
-                ? 'bg-[var(--accent)] text-white shadow-lg scale-[1.02]'
+                ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-lg scale-[1.02]'
                 : 'text-[var(--label-secondary)] hover:text-[var(--label-primary)] hover:bg-[var(--bg-secondary)]',
             )}
           >
@@ -1017,7 +1017,7 @@ export default function Create({
             className={cn(
               'shrink-0 whitespace-nowrap px-4 py-2 rounded-[18px] text-[14px] font-bold transition-all duration-300 transform flex items-center justify-center gap-1',
               studioTab === 'planner'
-                ? 'bg-[var(--accent)] text-white shadow-lg scale-[1.02]'
+                ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-lg scale-[1.02]'
                 : 'text-[var(--label-secondary)] hover:text-[var(--label-primary)] hover:bg-[var(--bg-secondary)]',
             )}
           >
@@ -1028,7 +1028,7 @@ export default function Create({
             className={cn(
               'shrink-0 whitespace-nowrap px-6 py-2 rounded-[18px] text-[14px] font-bold transition-all duration-300 transform',
               studioTab === 'video'
-                ? 'bg-[var(--accent)] text-white shadow-lg scale-[1.02]'
+                ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-lg scale-[1.02]'
                 : 'text-[var(--label-secondary)] hover:text-[var(--label-primary)] hover:bg-[var(--bg-secondary)]',
             )}
           >
@@ -1040,7 +1040,7 @@ export default function Create({
               className={cn(
                 'shrink-0 whitespace-nowrap px-6 py-2 rounded-[18px] text-[14px] font-bold transition-all duration-300 transform',
                 studioTab === 'calendar'
-                  ? 'bg-[var(--accent)] text-white shadow-lg scale-[1.02]'
+                  ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-lg scale-[1.02]'
                   : 'text-[var(--label-secondary)] hover:text-[var(--label-primary)] hover:bg-[var(--bg-secondary)]',
               )}
             >

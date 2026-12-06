@@ -351,7 +351,7 @@ export function StudioHubContent({
         <button
           ref={newButtonRef}
           type="button"
-          className={`${button} inline-flex items-center gap-2 bg-[var(--accent)] text-white`}
+          className={`${button} inline-flex items-center gap-2 bg-[var(--accent)] text-[var(--brand-on-accent)]`}
           onClick={openNew}
         >
           <Plus size={18} /> New project
@@ -603,7 +603,7 @@ export function StudioHubContent({
                   setMode(id);
                   setVisited((current) => (current.includes(id) ? current : [...current, id]));
                 }}
-                className={`${button} border border-[var(--separator)] disabled:opacity-50 ${mode === id ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-secondary)]'}`}
+                className={`${button} border border-[var(--separator)] disabled:opacity-50 ${mode === id ? 'bg-[var(--accent)] text-[var(--brand-on-accent)]' : 'bg-[var(--bg-secondary)]'}`}
               >
                 {label}
               </button>
@@ -640,7 +640,7 @@ export function StudioHubContent({
                   );
                 }
               }}
-              className={`${button} bg-[var(--accent)] text-white`}
+              className={`${button} bg-[var(--accent)] text-[var(--brand-on-accent)]`}
             >
               Open saved project
             </button>
@@ -696,7 +696,7 @@ export function StudioHubContent({
                     <button
                       type="button"
                       onClick={() => void createProject(selectedIdea, 'idea', true)}
-                      className={`${button} mt-4 bg-[var(--accent)] text-white`}
+                      className={`${button} mt-4 bg-[var(--accent)] text-[var(--brand-on-accent)]`}
                     >
                       Create from selected idea
                     </button>
@@ -711,7 +711,7 @@ export function StudioHubContent({
                     <button
                       type="button"
                       onClick={() => void createProject()}
-                      className={`${button} mt-5 bg-[var(--accent)] text-white`}
+                      className={`${button} mt-5 bg-[var(--accent)] text-[var(--brand-on-accent)]`}
                     >
                       Create blank project
                     </button>

@@ -250,7 +250,7 @@ export default function VideoIdeas({
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={startRecording}
-                className="w-16 h-16 rounded-full bg-[var(--accent)] text-white flex items-center justify-center shadow-lg cursor-pointer mx-auto transition-colors hover:bg-[var(--accent)]/90"
+                className="w-16 h-16 rounded-full bg-[var(--accent)] text-[var(--brand-on-accent)] flex items-center justify-center shadow-lg cursor-pointer mx-auto transition-colors hover:bg-[var(--accent)]/90"
               >
                 <Mic size={28} />
               </motion.button>

@@ -128,7 +128,7 @@ export default function EventDetailModal({
             )}
             <button
               onClick={onClose}
-              className="px-5 py-3 rounded-xl bg-[var(--accent)] text-white text-[13px] font-bold hover:opacity-90 transition-opacity"
+              className="px-5 py-3 rounded-xl bg-[var(--accent)] text-[var(--brand-on-accent)] text-[13px] font-bold hover:opacity-90 transition-opacity"
             >
               Close
             </button>

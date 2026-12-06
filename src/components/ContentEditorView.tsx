@@ -401,8 +401,8 @@ export default function ContentEditorView({
             className={cn(
               'flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-full text-[13px] font-semibold transition-all',
               showBrainstorm || isBrainstorming
-                ? 'bg-[var(--accent)] text-white'
-                : 'bg-[var(--bg-tertiary)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white',
+                ? 'bg-[var(--accent)] text-[var(--brand-on-accent)]'
+                : 'bg-[var(--bg-tertiary)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--brand-on-accent)]',
             )}
           >
             {isBrainstorming ? (
@@ -612,7 +612,7 @@ export default function ContentEditorView({
             {isScoring ? (
               <Loader2 size={17} strokeWidth={1.5} className="mr-2 animate-spin" />
             ) : (
-              <BrandIcon size={17} strokeWidth={1.5} className="mr-2 hidden sm:inline-block" />
+              <BrandIcon variant="glyph" size={17} strokeWidth={1.5} className="mr-2 hidden sm:inline-block" />
             )}
             Score
           </button>

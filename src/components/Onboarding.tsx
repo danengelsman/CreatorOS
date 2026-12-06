@@ -801,7 +801,7 @@ export default function Onboarding({ onComplete, isCurrent, user }: OnboardingPr
                         className={cn(
                           'max-w-[85%] rounded-[22px] px-5 py-3.5 text-[15px] leading-relaxed font-medium shadow-sm',
                           msg.role === 'user'
-                            ? 'bg-[var(--accent)] text-white rounded-br-[4px]'
+                            ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] rounded-br-[4px]'
                             : 'bg-[var(--bg-tertiary)] text-[var(--label-primary)] rounded-bl-[4px]',
                         )}
                       >
@@ -905,7 +905,7 @@ export default function Onboarding({ onComplete, isCurrent, user }: OnboardingPr
                   <button
                     onClick={handleSendMessage}
                     disabled={!inputValue.trim() || isAiTyping}
-                    className="w-12 h-12 bg-[var(--accent)] text-white rounded-2xl flex items-center justify-center hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:scale-100 flex-shrink-0"
+                    className="w-12 h-12 bg-[var(--accent)] text-[var(--brand-on-accent)] rounded-2xl flex items-center justify-center hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:scale-100 flex-shrink-0"
                   >
                     <Send size={18} weight="bold" />
                   </button>

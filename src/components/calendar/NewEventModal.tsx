@@ -144,7 +144,7 @@ export default function NewEventModal({
           <button
             onClick={onAddEvent}
             disabled={!newEventTitle}
-            className="flex-1 py-3.5 rounded-xl font-bold text-[14px] bg-[var(--accent)] text-white hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="flex-1 py-3.5 rounded-xl font-bold text-[14px] bg-[var(--accent)] text-[var(--brand-on-accent)] hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             Confirm & Add
           </button>

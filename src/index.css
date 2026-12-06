@@ -14,7 +14,7 @@
   }
 
   ::selection {
-    background-color: rgba(244, 162, 97, 0.3);
+    background-color: rgba(198, 154, 122, 0.3);
     color: inherit;
   }
 
@@ -35,14 +35,29 @@
     --surface-3: #12121a;
     --surface-glass: rgba(18, 18, 26, 0.7);
 
-    /* Accent System */
-    --accent: #f4a261;
-    --accent-soft: rgba(244, 162, 97, 0.15);
-    --accent-glow: rgba(244, 162, 97, 0.08);
-    --accent-edge: rgba(244, 162, 97, 0.3);
+    /* Brand Palette — Copper Glacier (Muted Edition), from design-system/brand-tokens.css */
+    --brand-copper: #9c7358;
+    --brand-apricot: #c69a7a;
+    --brand-glacier: #8fbccb;
+    --brand-porcelain: #e9e4db;
+    --brand-obsidian: #050507;
+    --brand-midnight: #0a0a0f;
+    --brand-graphite: #12121a;
+    --brand-copper-shadow: #72503e;
+    --brand-glacier-shadow: #507c8b;
+    --brand-accent: var(--brand-copper);
+    --brand-interactive: var(--brand-apricot);
+    --brand-cool: var(--brand-glacier);
+    --brand-on-accent: var(--brand-obsidian);
+
+    /* Accent System — interactive accent is brand apricot; copper stays decorative */
+    --accent: var(--brand-apricot);
+    --accent-soft: rgba(198, 154, 122, 0.15);
+    --accent-glow: rgba(198, 154, 122, 0.08);
+    --accent-edge: rgba(198, 154, 122, 0.3);
 
     /* Ambient Lighting */
-    --ambient-warm: rgba(244, 162, 97, 0.04);
+    --ambient-warm: rgba(198, 154, 122, 0.04);
     --ambient-cool: rgba(139, 92, 246, 0.03);
 
     /* Base Dark Mode Tokens */
@@ -63,7 +78,7 @@
     --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.3);
     --shadow-medium: 0 8px 24px rgba(0, 0, 0, 0.4);
     --shadow-strong: 0 16px 48px rgba(0, 0, 0, 0.5);
-    --shadow-glow: 0 0 24px rgba(244, 162, 97, 0.15);
+    --shadow-glow: 0 0 24px rgba(198, 154, 122, 0.15);
     --shadow-accent-edge: inset 0 1px 0 var(--accent-edge), var(--shadow-medium);
 
     /* Border Radius System */
@@ -232,7 +247,8 @@
       color-mix(in srgb, var(--accent) 100%, white 8%) 0%,
       var(--accent) 100%
     );
-    color: #ffffff;
+    /* Dark label on apricot fill per brand guidance (white on apricot is 2.53:1; obsidian is 8.05:1) */
+    color: var(--brand-on-accent);
     box-shadow:
       0 1px 0 rgba(255, 255, 255, 0.15) inset,
       0 1px 2px rgba(0, 0, 0, 0.1);

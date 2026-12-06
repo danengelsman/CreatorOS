@@ -385,7 +385,7 @@ export default function ContentIdeaGenerator({
                     setQuickIdea(null);
                     setIsIdle(false);
                   }}
-                  className="w-full ios-button bg-[var(--accent)] text-white py-2.5 rounded-xl text-[14px] font-bold flex items-center justify-center gap-2"
+                  className="w-full ios-button bg-[var(--accent)] text-[var(--brand-on-accent)] py-2.5 rounded-xl text-[14px] font-bold flex items-center justify-center gap-2"
                 >
                   Write this now <ArrowRight size={16} weight="bold" />
                 </button>
