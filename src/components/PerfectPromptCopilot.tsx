@@ -132,7 +132,7 @@ export default function PerfectPromptCopilot({ user }: { user: any }) {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
-          className="fixed top-20 left-1/2 -translate-x-1/2 z-[100] bg-[var(--accent)] text-white text-[13px] font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2"
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-[100] bg-[var(--accent)] text-[var(--brand-on-accent)] text-[13px] font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2"
         >
           <Check size={16} weight="bold" />
           {toastMessage}
@@ -860,7 +860,7 @@ function HistoryView({ user }: { user: any }) {
                       className={cn(
                         'text-[11px] font-semibold px-2 py-1 rounded-md transition-colors cursor-pointer',
                         item.tag === t
-                          ? 'bg-[var(--accent)] text-white'
+                          ? 'bg-[var(--accent)] text-[var(--brand-on-accent)]'
                           : 'bg-[var(--bg-secondary)] text-[var(--label-secondary)] hover:bg-[var(--separator)]',
                       )}
                     >

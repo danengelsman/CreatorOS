@@ -250,7 +250,7 @@ export default function AIToolPanel({
                   className={cn(
                     'flex-1 py-1.5 rounded-lg text-[12px] font-bold transition-all cursor-pointer',
                     activeSuggestionTab === 'trending'
-                      ? 'bg-[var(--accent)] text-white shadow'
+                      ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow'
                       : 'text-[var(--label-secondary)] hover:text-[var(--label-primary)]',
                   )}
                 >
@@ -261,7 +261,7 @@ export default function AIToolPanel({
                   className={cn(
                     'flex-1 py-1.5 rounded-lg text-[12px] font-bold transition-all cursor-pointer',
                     activeSuggestionTab === 'angles'
-                      ? 'bg-[var(--accent)] text-white shadow'
+                      ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow'
                       : 'text-[var(--label-secondary)] hover:text-[var(--label-primary)]',
                   )}
                 >
@@ -300,7 +300,7 @@ export default function AIToolPanel({
                               );
                               showToast(`Loaded "${t.topic}" into editor`);
                             }}
-                            className="p-1.5 rounded-lg bg-[var(--bg-primary)] hover:bg-[var(--accent)] hover:text-white transition-colors border border-[var(--separator)] shadow-sm shrink-0 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-[var(--bg-primary)] hover:bg-[var(--accent)] hover:text-[var(--brand-on-accent)] transition-colors border border-[var(--separator)] shadow-sm shrink-0 cursor-pointer"
                             title="Adopt Topic"
                           >
                             <Plus size={14} />
@@ -331,7 +331,7 @@ export default function AIToolPanel({
                               );
                               showToast(`Loaded angle into editor`);
                             }}
-                            className="p-1.5 rounded-lg bg-[var(--bg-primary)] hover:bg-[var(--accent)] hover:text-white transition-colors border border-[var(--separator)] shadow-sm shrink-0 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-[var(--bg-primary)] hover:bg-[var(--accent)] hover:text-[var(--brand-on-accent)] transition-colors border border-[var(--separator)] shadow-sm shrink-0 cursor-pointer"
                             title="Adopt Angle"
                           >
                             <Plus size={14} />
@@ -457,7 +457,7 @@ export default function AIToolPanel({
             className="p-4 flex items-center justify-between active:bg-[var(--separator)] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-3">
-              <BrandIcon size={20} strokeWidth={1.5} className="text-[var(--label-secondary)]" />
+              <BrandIcon variant="glyph" size={20} strokeWidth={1.5} className="text-[var(--label-secondary)]" />
               <span className="font-semibold">Global Brand Profile</span>
             </div>
             <ChevronRight size={18} strokeWidth={1.5} className="text-[var(--label-tertiary)]" />

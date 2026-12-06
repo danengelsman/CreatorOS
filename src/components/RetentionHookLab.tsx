@@ -119,7 +119,7 @@ export default function RetentionHookLab({
                 className={cn(
                   'px-3 py-1.5 rounded-xl text-[12px] font-bold capitalize transition-all',
                   platform === p
-                    ? 'bg-[var(--accent)] text-white shadow-sm'
+                    ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-sm'
                     : 'text-[var(--label-secondary)] hover:text-[var(--label-primary)]',
                 )}
               >

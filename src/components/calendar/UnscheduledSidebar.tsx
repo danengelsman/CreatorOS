@@ -37,7 +37,7 @@ export default function UnscheduledSidebar({
           </div>
           <button
             onClick={onOpenNewEvent}
-            className="p-1.5 rounded-full bg-[var(--accent)]/10 text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition-colors"
+            className="p-1.5 rounded-full bg-[var(--accent)]/10 text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--brand-on-accent)] transition-colors"
             title="Add Unscheduled Block"
           >
             <Plus size={16} />

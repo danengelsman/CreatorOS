@@ -115,6 +115,7 @@ export default function Community({
                     </div>
                     <div className="bg-[var(--bg-secondary)] px-2 py-1 rounded-lg flex items-center gap-1">
                       <BrandIcon
+                        variant="glyph"
                         size={12}
                         strokeWidth={1.5}
                         className="text-[var(--system-green)]"
@@ -183,15 +184,15 @@ export default function Community({
           </section>
 
           <section>
-            <div className="bg-[var(--accent)] p-6 rounded-[24px] text-white space-y-4 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.1),0px_4px_12px_color-mix(in_srgb,var(--accent)_20%,transparent)]">
-              <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-                <Globe size={20} strokeWidth={1.5} className="text-white" />
+            <div className="bg-[var(--accent)] p-6 rounded-[24px] text-[var(--brand-on-accent)] space-y-4 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.1),0px_4px_12px_color-mix(in_srgb,var(--accent)_20%,transparent)]">
+              <div className="w-10 h-10 bg-black/10 rounded-xl flex items-center justify-center">
+                <Globe size={20} strokeWidth={1.5} className="text-[var(--brand-on-accent)]" />
               </div>
               <div className="space-y-1">
                 <h3 className="font-serif text-[24px] font-semibold tracking-tight">
                   Public Presence
                 </h3>
-                <p className="text-white/90 text-[14px] leading-tight font-medium">
+                <p className="text-[var(--brand-on-accent)]/80 text-[14px] leading-tight font-medium">
                   Your portfolio updates in real-time as you build. Share your momentum with the
                   world.
                 </p>

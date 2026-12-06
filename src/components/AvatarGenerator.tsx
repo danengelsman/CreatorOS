@@ -314,7 +314,7 @@ export default function AvatarGenerator({
                 color: 'var(--accent)',
               }}
             >
-              <BrandIcon size={24} strokeWidth={1.5} />
+              <BrandIcon variant="glyph" size={24} strokeWidth={1.5} />
             </div>
             <div>
               <h2 className="text-2xl font-serif font-bold tracking-tight">AI Avatar Generator</h2>

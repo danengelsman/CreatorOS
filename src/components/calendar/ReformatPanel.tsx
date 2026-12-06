@@ -194,7 +194,7 @@ Return your response strictly in the following JSON format:
       <button
         onClick={handleGenerateAIReformat}
         disabled={selectedTargetPlatforms.length === 0 || isGeneratingReformat}
-        className="w-full py-3.5 rounded-xl bg-[var(--accent)] text-white text-[13px] font-bold hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center justify-center gap-2 shadow-sm"
+        className="w-full py-3.5 rounded-xl bg-[var(--accent)] text-[var(--brand-on-accent)] text-[13px] font-bold hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center justify-center gap-2 shadow-sm"
       >
         {isGeneratingReformat ? (
           <RefreshCw size={15} className="animate-spin" />

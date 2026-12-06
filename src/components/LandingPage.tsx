@@ -77,7 +77,7 @@ export default function LandingPage({ navigate }: LandingPageProps) {
   };
 
   return (
-    <div className="bg-[var(--bg-primary)] text-[var(--label-primary)] font-sans selection:bg-[var(--accent)] selection:text-white overflow-x-hidden">
+    <div className="bg-[var(--bg-primary)] text-[var(--label-primary)] font-sans selection:bg-[var(--accent)] selection:text-[var(--brand-on-accent)] overflow-x-hidden">
       <LandingHeader
         isScrolled={isScrolled}
         isMobileMenuOpen={isMobileMenuOpen}

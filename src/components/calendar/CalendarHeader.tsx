@@ -73,7 +73,7 @@ export default function CalendarHeader({
               className={cn(
                 'px-2.5 py-1 rounded-md transition-all cursor-pointer',
                 heatmapMode === 'volume'
-                  ? 'bg-[var(--accent)] text-white shadow-sm'
+                  ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-sm'
                   : 'text-[var(--label-tertiary)] hover:text-[var(--label-secondary)]',
               )}
             >

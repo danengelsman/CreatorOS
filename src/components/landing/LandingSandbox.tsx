@@ -84,7 +84,7 @@ export default function LandingSandbox({
                       className={cn(
                         'w-full text-left px-5 py-4 rounded-2xl text-[15px] font-semibold border transition-all flex items-center justify-between',
                         selectedNiche === niche.id
-                          ? 'bg-[var(--accent)] text-white border-[var(--accent)] shadow-md'
+                          ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] border-[var(--accent)] shadow-md'
                           : 'bg-[var(--bg-secondary)] text-[var(--label-primary)] border-[var(--separator)] hover:bg-[var(--bg-secondary)]/80',
                       )}
                     >

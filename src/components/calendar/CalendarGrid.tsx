@@ -64,7 +64,7 @@ export default function CalendarGrid({
                 <span
                   className={cn(
                     'w-6 h-6 flex items-center justify-center rounded-full text-[12px] font-bold flex-shrink-0 text-[var(--label-primary)]',
-                    isToday(day) ? 'bg-[var(--accent)] text-white shadow-sm' : '',
+                    isToday(day) ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-sm' : '',
                   )}
                 >
                   {format(day, 'd')}

@@ -175,7 +175,7 @@ export default function SupportHub({ user }: { user: any }) {
             className={cn(
               'px-4 py-2 text-[14px] font-bold rounded-xl transition-all',
               activeSubTab === 'tickets'
-                ? 'bg-[var(--accent)] text-white shadow-md shadow-[#007AFF1A]'
+                ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-md shadow-[#007AFF1A]'
                 : 'text-[var(--label-secondary)] hover:bg-[var(--separator)]',
             )}
           >
@@ -186,7 +186,7 @@ export default function SupportHub({ user }: { user: any }) {
             className={cn(
               'px-4 py-2 text-[14px] font-bold rounded-xl transition-all flex items-center gap-2',
               activeSubTab === 'diagnostics'
-                ? 'bg-[var(--accent)] text-white shadow-md shadow-[#007AFF1A]'
+                ? 'bg-[var(--accent)] text-[var(--brand-on-accent)] shadow-md shadow-[#007AFF1A]'
                 : 'text-[var(--label-secondary)] hover:bg-[var(--separator)]',
             )}
           >
