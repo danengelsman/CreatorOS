@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canAddRecoveryWrite,
   recoveryPendingWrites,
+  projectChangeSignature,
   projectDraft,
   projectBaseline,
   sameBaseline,
@@ -69,6 +70,48 @@ describe('project canvas draft safety', () => {
     expect(canAddRecoveryWrite(history, draft)).toBe(false);
     expect(history).toHaveLength(10);
     expect(canAddRecoveryWrite([], { ...draft, body: 'x'.repeat(512 * 1024) })).toBe(false);
+  });
+
+  it('moves the change signature on storyboard-only changes, like a draft change', () => {
+    const storyboard = {
+      version: 1,
+      updatedAt: '2026-12-05T12:00:00.000Z',
+      workingTitle: 'Video',
+      aspectRatio: '16:9',
+      scenes: [
+        {
+          id: 'scene-1',
+          sectionType: 'hook',
+          sectionLabel: 'Hook',
+          narration: 'Opener.',
+          seconds: 6,
+          videoPrompt: 'Original prompt',
+          visualType: 'ai_image',
+          stockQuery: '',
+          onScreenText: '',
+        },
+      ],
+    };
+    const project = (data: Record<string, unknown>) => ({
+      id: 'p1',
+      userId: 'u1',
+      name: 'Title',
+      data: { title: 'Title', body: 'Body', platform: 'youtube', ...data },
+    });
+    const before = projectChangeSignature(project({ storyboard }));
+    // Identical delivered values keep the signature.
+    expect(projectChangeSignature(project({ storyboard }))).toBe(before);
+    // A storyboard-only change made elsewhere moves it.
+    const editedStoryboard = {
+      ...storyboard,
+      scenes: [{ ...storyboard.scenes[0], videoPrompt: 'Edited prompt' }],
+    };
+    expect(projectChangeSignature(project({ storyboard: editedStoryboard }))).not.toBe(before);
+    // Adding or removing a storyboard moves it too.
+    expect(projectChangeSignature(project({}))).not.toBe(before);
+    // A draft change still moves it, and unrelated data does not.
+    expect(projectChangeSignature(project({ storyboard, body: 'Other' }))).not.toBe(before);
+    expect(projectChangeSignature(project({ storyboard, score: 42 }))).toBe(before);
   });
 
   it('updates only editor data fields, preserving unrelated nested data and existing score', () => {

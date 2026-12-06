@@ -224,6 +224,21 @@ export function sameStoryboard(a: Storyboard | null, b: Storyboard | null): bool
   return JSON.stringify(strip(a)) === JSON.stringify(strip(b));
 }
 
+/**
+ * The storyboard a blocked save is holding for its next attempt (the
+ * storyboardOverrideRef in ContentStudio) must track later edits: while a
+ * value is held, an edit replaces the held copy, so the save that eventually
+ * runs stores the edited storyboard rather than the pre-edit one. When
+ * nothing is held, an edit leaves it unset so the next save reads live
+ * state instead.
+ */
+export function heldStoryboardAfterEdit(
+  held: Storyboard | null | undefined,
+  next: Storyboard | null,
+): Storyboard | null | undefined {
+  return held === undefined ? undefined : next;
+}
+
 /** Return a copy of the storyboard with one scene's prompt replaced. */
 export function updateScenePrompt(
   storyboard: Storyboard,

@@ -1,11 +1,27 @@
 import { recoveryPendingWrites, type StudioBaseline, type StudioDraft } from './studioDraft';
+import { normalizeStoryboard, type Storyboard } from './storyboard';
 
 export type StudioRecovery = {
   draft: StudioDraft;
   baseline: StudioBaseline;
   pending: StudioDraft | null;
   pendingWrites: StudioDraft[];
+  // The editor's storyboard at persist time. Optional: records written
+  // before the storyboard joined recovery carry no such field, and the
+  // absence must read back as "no recovered storyboard" (undefined) —
+  // distinct from a recovered storyboard of null (the editor had none), so
+  // old records keep recovering exactly the project's own storyboard.
+  storyboard?: Storyboard | null;
 };
+
+// The storyboard a saved record carries, normalized like any storyboard
+// read back from storage. An absent field (older records) yields undefined;
+// a present but unusable value degrades to null rather than poisoning the
+// whole recovery record.
+function savedStoryboard(saved: any): Storyboard | null | undefined {
+  if (!saved || typeof saved !== 'object' || !('storyboard' in saved)) return undefined;
+  return normalizeStoryboard(saved.storyboard);
+}
 
 type Entry = { record: StudioRecovery | null; memoryOnly: boolean };
 // Tab-lifetime only. A null record shadows an older sessionStorage record
@@ -48,28 +64,28 @@ export function readRecovery(uid: string, projectId: string): Entry | undefined 
       bucket(unreadable, uid).set(projectId, true);
       if (['title', 'body', 'platform'].every((key) => typeof saved.draft?.[key] === 'string')) {
         const pendingWrites = recoveryPendingWrites(saved);
-        return {
-          record: {
-            draft: saved.draft,
-            baseline: { ...saved.draft, name: undefined },
-            pending: pendingWrites[0] || null,
-            pendingWrites,
-          },
-          memoryOnly: true,
+        const record: StudioRecovery = {
+          draft: saved.draft,
+          baseline: { ...saved.draft, name: undefined },
+          pending: pendingWrites[0] || null,
+          pendingWrites,
         };
+        const storyboard = savedStoryboard(saved);
+        if (storyboard !== undefined) record.storyboard = storyboard;
+        return { record, memoryOnly: true };
       }
       return { record: null, memoryOnly: true };
     }
     const pendingWrites = recoveryPendingWrites(saved);
-    return {
-      record: {
-        draft: saved.draft,
-        baseline: saved.baseline,
-        pending: pendingWrites[0] || null,
-        pendingWrites,
-      },
-      memoryOnly: false,
+    const record: StudioRecovery = {
+      draft: saved.draft,
+      baseline: saved.baseline,
+      pending: pendingWrites[0] || null,
+      pendingWrites,
     };
+    const storyboard = savedStoryboard(saved);
+    if (storyboard !== undefined) record.storyboard = storyboard;
+    return { record, memoryOnly: false };
   } catch {
     bucket(unreadable, uid).set(projectId, true);
     return { record: null, memoryOnly: true };
