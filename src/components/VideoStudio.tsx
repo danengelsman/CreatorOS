@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CircleNotch as Loader2, VideoCamera, Faders } from '@phosphor-icons/react';
 import { cn } from '../lib/utils';
 import { useVideoGeneration } from '../hooks/useVideoGeneration';
+import { useSceneClipGeneration } from '../hooks/useSceneClipGeneration';
 import VideoScriptEditor from './VideoScriptEditor';
 import VideoGenerationPlayer from './VideoGenerationPlayer';
 import StoryboardPanel from './StoryboardPanel';
@@ -20,6 +21,8 @@ interface VideoStudioProps {
   storyboard?: Storyboard | null;
   onStoryboardChange?: (storyboard: Storyboard) => void;
   onOpenScenePlanner?: () => void;
+  /** Stage 3: the open project's id — scene clips are stored per project. */
+  projectId?: string | null;
 }
 
 export default function VideoStudio({
@@ -34,6 +37,7 @@ export default function VideoStudio({
   storyboard,
   onStoryboardChange,
   onOpenScenePlanner,
+  projectId,
 }: VideoStudioProps) {
   const [showSettings, setShowSettings] = useState(false);
 
@@ -48,12 +52,23 @@ export default function VideoStudio({
     isCurrentOwner,
   });
 
+  const sceneClips = useSceneClipGeneration({
+    storyboard: storyboard ?? null,
+    onStoryboardChange,
+    user,
+    projectId,
+    isCurrentOwner,
+    showToast,
+  });
+
   return (
     <div className="space-y-4 w-full">
       <StoryboardPanel
         storyboard={storyboard}
         onStoryboardChange={onStoryboardChange}
         onOpenScenePlanner={onOpenScenePlanner}
+        onGenerateSceneClip={user?.uid && projectId ? sceneClips.generateSceneClip : undefined}
+        sceneClipProgress={sceneClips.sceneClipProgress}
       />
 
       <div className="flex flex-col gap-4 bg-[var(--bg-tertiary)] p-5 rounded-2xl ios-card">

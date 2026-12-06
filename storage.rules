@@ -1,0 +1,21 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Video Studio Stage 3 — per-scene clips live under
+    // videos/{uid}/{projectId}/{sceneId}.mp4. Only the signed-in owner may
+    // read or write inside their own folder; every other path in the bucket
+    // stays closed (no match = no access).
+    match /videos/{userId}/{allPaths=**} {
+      allow read, write: if isOwner(userId);
+    }
+  }
+}

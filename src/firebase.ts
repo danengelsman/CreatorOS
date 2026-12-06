@@ -24,7 +24,7 @@ import {
   getDocFromServer,
   connectFirestoreEmulator,
 } from 'firebase/firestore';
-// Storage not available
+import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../firebase-applet-config.json';
 
 // Ensure the authDomain matches the active runtime host:
@@ -57,6 +57,10 @@ export const auth = getAuth(app);
 export const db = isEmulatorMode
   ? getFirestore(app) // the emulator only serves the (default) database
   : getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// Video Studio Stage 3: scene clips are uploaded to the project's configured
+// storage bucket (firebase-applet-config.json `storageBucket`). Access is
+// governed by storage.rules — owners only, under videos/{uid}/...
+export const storage = getStorage(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 

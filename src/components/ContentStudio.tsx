@@ -1271,6 +1271,7 @@ export default function Create({
           storyboard={storyboard}
           onStoryboardChange={(next) => setStoryboard(next)}
           onOpenScenePlanner={() => openStudioTab('planner')}
+          projectId={selectedProject?.id ?? activeProjectId}
         />
       </div>
 

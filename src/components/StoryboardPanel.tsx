@@ -1,6 +1,20 @@
 import React from 'react';
-import { FilmScript, Clock, ArrowRight } from '@phosphor-icons/react';
-import { storyboardTotalSeconds, updateScenePrompt, type Storyboard } from './studio/storyboard';
+import {
+  FilmScript,
+  Clock,
+  ArrowRight,
+  ArrowClockwise,
+  CircleNotch,
+  VideoCamera,
+  WarningCircle,
+} from '@phosphor-icons/react';
+import {
+  storyboardTotalSeconds,
+  updateScenePrompt,
+  type Storyboard,
+  type StoryboardScene,
+} from './studio/storyboard';
+import type { SceneClipProgress } from '../hooks/useSceneClipGeneration';
 
 interface StoryboardPanelProps {
   storyboard?: Storyboard | null;
@@ -8,12 +22,18 @@ interface StoryboardPanelProps {
   onStoryboardChange?: (storyboard: Storyboard) => void;
   /** Switches the studio to the Scene Planner (empty-state action). */
   onOpenScenePlanner?: () => void;
+  /** Stage 3: start (or retry) clip generation for one scene. */
+  onGenerateSceneClip?: (scene: StoryboardScene) => void;
+  /** Stage 3: live progress for scenes generating in this session. */
+  sceneClipProgress?: Record<string, SceneClipProgress>;
 }
 
 export default function StoryboardPanel({
   storyboard,
   onStoryboardChange,
   onOpenScenePlanner,
+  onGenerateSceneClip,
+  sceneClipProgress,
 }: StoryboardPanelProps) {
   const scenes = storyboard?.scenes ?? [];
 
@@ -98,10 +118,112 @@ export default function StoryboardPanel({
                   className="w-full bg-[var(--bg-tertiary)] border border-[var(--separator)] rounded-xl p-2.5 text-[13px] font-medium text-[var(--label-primary)] outline-none focus:border-[var(--accent)] resize-none"
                 />
               </div>
+
+              <SceneClipControls
+                scene={scene}
+                onGenerate={onGenerateSceneClip}
+                progress={sceneClipProgress?.[scene.id]}
+              />
             </div>
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Stage 3 — one scene's clip area: a Generate clip button before the first
+ * render, live progress while this session is generating it, an inline
+ * player once the clip is stored, and the plain failure reason plus a
+ * Retry button when a generation fails (rate limits included).
+ */
+function SceneClipControls({
+  scene,
+  onGenerate,
+  progress,
+}: {
+  scene: StoryboardScene;
+  onGenerate?: (scene: StoryboardScene) => void;
+  progress?: SceneClipProgress;
+}) {
+  if (!onGenerate && scene.clipStatus !== 'ready') return null;
+
+  if (progress || scene.clipStatus === 'generating') {
+    return (
+      <div className="space-y-2 pt-1">
+        <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--label-secondary)]">
+          <CircleNotch size={14} className="animate-spin text-[var(--accent)]" />
+          <span>
+            Generating clip…
+            {progress ? ` ${progress.elapsedSeconds}s` : ''}
+          </span>
+          {progress && <span className="ml-auto">{progress.percent}%</span>}
+        </div>
+        <div className="h-1.5 rounded-full bg-[var(--bg-tertiary)] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-[var(--accent)] transition-all duration-500"
+            style={{ width: `${progress?.percent ?? 2}%` }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (scene.clipStatus === 'ready' && scene.clipUrl) {
+    return (
+      <div className="space-y-2 pt-1">
+        <video
+          src={scene.clipUrl}
+          controls
+          playsInline
+          preload="metadata"
+          className="w-full rounded-xl border border-[var(--separator)] bg-black"
+        />
+        {onGenerate && (
+          <div className="flex justify-end">
+            <button
+              onClick={() => onGenerate(scene)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-tertiary)] border border-[var(--separator)] text-[12px] font-bold text-[var(--label-secondary)] hover:text-[var(--label-primary)] transition-colors"
+            >
+              <ArrowClockwise size={13} weight="bold" />
+              <span>Regenerate</span>
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (scene.clipStatus === 'failed') {
+    return (
+      <div className="space-y-2 pt-1">
+        <p className="flex items-start gap-1.5 text-[12px] font-medium text-[#e5534b] leading-relaxed">
+          <WarningCircle size={14} className="shrink-0 mt-px" weight="fill" />
+          <span>{scene.clipError || 'Clip generation failed. Please try again.'}</span>
+        </p>
+        {onGenerate && (
+          <button
+            onClick={() => onGenerate(scene)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--accent)] text-[#17100b] text-[12px] font-bold shadow-sm hover:opacity-95 transition-opacity"
+          >
+            <ArrowClockwise size={13} weight="bold" />
+            <span>Retry</span>
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="pt-1">
+      <button
+        onClick={() => onGenerate?.(scene)}
+        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--accent)] text-[#17100b] text-[12px] font-bold shadow-sm hover:opacity-95 transition-opacity"
+      >
+        <VideoCamera size={14} weight="bold" />
+        <span>Generate clip</span>
+      </button>
     </div>
   );
 }

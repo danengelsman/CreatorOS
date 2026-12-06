@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CLIP_INTERRUPTED_ERROR,
   clampSceneSeconds,
   deriveVideoPrompt,
+  normalizeSceneClip,
   normalizeStoryboard,
   sameStoryboard,
+  sceneClipStoragePath,
   scenePlanFromStoryboard,
   storyboardFromProject,
   storyboardFromScenePlan,
   storyboardTotalSeconds,
+  updateSceneClip,
   updateScenePrompt,
   type Storyboard,
 } from '../src/components/studio/storyboard';
@@ -249,5 +253,155 @@ describe('scenePlanFromStoryboard', () => {
     const edited = updateScenePrompt(sb, 'scene-1', 'Edited by the user', NOW);
     const plan = scenePlanFromStoryboard(edited);
     expect(plan.sections[0].beats[0].visual.ai_image_prompt).toBe('Edited by the user');
+  });
+});
+
+describe('Stage 3 scene clip fields', () => {
+  it('new scenes from a plan start with an empty clip state', () => {
+    const sb = storyboardFromScenePlan(samplePlan(), NOW)!;
+    for (const scene of sb.scenes) {
+      expect(scene.clipStatus).toBe('none');
+      expect(scene.clipStoragePath).toBe('');
+      expect(scene.clipUrl).toBe('');
+      expect(scene.clipError).toBe('');
+      expect(scene.clipUpdatedAt).toBe('');
+    }
+  });
+
+  it('reads Stage 2 storyboards (no clip fields) back as never generated', () => {
+    const sb = normalizeStoryboard({
+      version: 1,
+      updatedAt: NOW.toISOString(),
+      workingTitle: 'Legacy',
+      aspectRatio: '16:9',
+      scenes: [
+        {
+          id: 'scene-1',
+          sectionType: 'hook',
+          sectionLabel: 'The Hook',
+          narration: 'Opener.',
+          seconds: 6,
+          videoPrompt: 'A prompt',
+          visualType: 'ai_image',
+          stockQuery: 'query',
+          onScreenText: '',
+        },
+      ],
+    });
+    expect(sb).not.toBeNull();
+    expect(sb!.scenes[0].clipStatus).toBe('none');
+    expect(sb!.scenes[0].clipUrl).toBe('');
+  });
+
+  it('round-trips a ready clip through storage on the project', () => {
+    const sb = storyboardFromScenePlan(samplePlan(), NOW)!;
+    const ready = updateSceneClip(
+      sb,
+      'scene-1',
+      {
+        clipStatus: 'ready',
+        clipStoragePath: 'videos/u1/p1/scene-1.mp4',
+        clipUrl: 'https://example.com/scene-1.mp4',
+      },
+      NOW,
+    );
+    const restored = storyboardFromProject({ data: { storyboard: ready } });
+    expect(restored).toEqual(ready);
+    expect(restored!.scenes[0].clipStatus).toBe('ready');
+    expect(restored!.scenes[0].clipUrl).toBe('https://example.com/scene-1.mp4');
+  });
+
+  it('coerces a bogus clip status to none and drops non-string fields', () => {
+    const clip = normalizeSceneClip({
+      clipStatus: 'exploded',
+      clipStoragePath: 42,
+      clipUrl: null,
+      clipError: { nope: true },
+      clipUpdatedAt: 7,
+    });
+    expect(clip).toEqual({
+      clipStatus: 'none',
+      clipStoragePath: '',
+      clipUrl: '',
+      clipError: '',
+      clipUpdatedAt: '',
+    });
+  });
+
+  it('reads a persisted generating state back as an interrupted failure', () => {
+    const clip = normalizeSceneClip({ clipStatus: 'generating' });
+    expect(clip.clipStatus).toBe('failed');
+    expect(clip.clipError).toBe(CLIP_INTERRUPTED_ERROR);
+
+    const withError = normalizeSceneClip({
+      clipStatus: 'generating',
+      clipError: 'Render provider said no.',
+      clipStoragePath: 'videos/u1/p1/scene-1.mp4',
+    });
+    expect(withError.clipStatus).toBe('failed');
+    expect(withError.clipError).toBe('Render provider said no.');
+    expect(withError.clipStoragePath).toBe('videos/u1/p1/scene-1.mp4');
+  });
+
+  it('keeps a failed state and its reason intact', () => {
+    const clip = normalizeSceneClip({
+      clipStatus: 'failed',
+      clipError: 'Rate limit exceeded. Retry after 20s.',
+      clipUpdatedAt: NOW.toISOString(),
+    });
+    expect(clip.clipStatus).toBe('failed');
+    expect(clip.clipError).toContain('Rate limit');
+    expect(clip.clipUpdatedAt).toBe(NOW.toISOString());
+  });
+});
+
+describe('updateSceneClip', () => {
+  it('merges a patch into one scene only and bumps both timestamps', () => {
+    const sb = storyboardFromScenePlan(samplePlan(), NOW)!;
+    const later = new Date('2026-12-06T09:30:00.000Z');
+    const next = updateSceneClip(sb, 'scene-2', { clipStatus: 'generating' }, later);
+    expect(next).not.toBe(sb);
+    expect(next.updatedAt).toBe(later.toISOString());
+    expect(next.scenes[1].clipStatus).toBe('generating');
+    expect(next.scenes[1].clipUpdatedAt).toBe(later.toISOString());
+    expect(next.scenes[0].clipStatus).toBe('none');
+    expect(next.scenes[2].clipStatus).toBe('none');
+    expect(sb.scenes[1].clipStatus).toBe('none');
+  });
+
+  it('a status-only patch never wipes the stored path or URL', () => {
+    const sb = storyboardFromScenePlan(samplePlan(), NOW)!;
+    const ready = updateSceneClip(
+      sb,
+      'scene-1',
+      {
+        clipStatus: 'ready',
+        clipStoragePath: 'videos/u1/p1/scene-1.mp4',
+        clipUrl: 'https://example.com/scene-1.mp4',
+      },
+      NOW,
+    );
+    const regenerating = updateSceneClip(ready, 'scene-1', { clipStatus: 'generating' }, NOW);
+    expect(regenerating.scenes[0].clipStoragePath).toBe('videos/u1/p1/scene-1.mp4');
+    expect(regenerating.scenes[0].clipUrl).toBe('https://example.com/scene-1.mp4');
+  });
+
+  it('returns the same storyboard for an unknown scene id', () => {
+    const sb = storyboardFromScenePlan(samplePlan(), NOW)!;
+    expect(updateSceneClip(sb, 'scene-99', { clipStatus: 'ready' }, NOW)).toBe(sb);
+  });
+
+  it('clip transitions make the storyboard dirty under sameStoryboard', () => {
+    const sb = storyboardFromScenePlan(samplePlan(), NOW)!;
+    const next = updateSceneClip(sb, 'scene-1', { clipStatus: 'failed', clipError: 'x' }, NOW);
+    expect(sameStoryboard(sb, next)).toBe(false);
+  });
+});
+
+describe('sceneClipStoragePath', () => {
+  it('builds the per-user, per-project storage path', () => {
+    expect(sceneClipStoragePath('uid-1', 'proj-9', 'scene-3')).toBe(
+      'videos/uid-1/proj-9/scene-3.mp4',
+    );
   });
 });

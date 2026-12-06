@@ -3,8 +3,12 @@
 // Stage 2 of the Video Studio redesign: when the Scene Planner generates a
 // plan, it is converted once into this flat, ordered scene list and persisted
 // on the project document at `data.storyboard`, so the Video Studio tab can
-// show it (and later stages can generate one clip per scene). This module is
-// pure helpers only — no React, no I/O — so the conversion is unit-testable.
+// show it. Stage 3 adds the per-scene clip state (generation status plus the
+// Firebase Storage location of the rendered clip) to the same shape. This
+// module is pure helpers only — no React, no I/O — so it is unit-testable.
+
+/** Lifecycle of one scene's generated clip (Video Studio Stage 3). */
+export type SceneClipStatus = 'none' | 'generating' | 'ready' | 'failed';
 
 export interface StoryboardScene {
   /** 'scene-1', 'scene-2', ... assigned by flattened order across sections. */
@@ -21,6 +25,72 @@ export interface StoryboardScene {
   /** Kept so the Scene Planner can faithfully re-render a restored plan. */
   stockQuery: string;
   onScreenText: string;
+  /**
+   * Stage 3 clip state. Always present after normalization; Stage 2
+   * storyboards stored without these fields read back as 'none' with empty
+   * strings, so no version bump or migration is needed.
+   */
+  clipStatus: SceneClipStatus;
+  /** Firebase Storage path of the rendered clip ('' until ready). */
+  clipStoragePath: string;
+  /** Download URL for the rendered clip ('' until ready). */
+  clipUrl: string;
+  /** Plain-language reason the last generation failed ('' unless failed). */
+  clipError: string;
+  /** ISO timestamp of the last clip-state change ('' until first change). */
+  clipUpdatedAt: string;
+}
+
+/** The clip fields of a scene that has never been generated. */
+export const EMPTY_CLIP_FIELDS = {
+  clipStatus: 'none' as SceneClipStatus,
+  clipStoragePath: '',
+  clipUrl: '',
+  clipError: '',
+  clipUpdatedAt: '',
+};
+
+/** Shown when a stored 'generating' state is read back after the fact. */
+export const CLIP_INTERRUPTED_ERROR = 'Generation was interrupted before it finished.';
+
+const CLIP_STATUSES: readonly SceneClipStatus[] = ['none', 'generating', 'ready', 'failed'];
+
+function isSceneClipStatus(value: unknown): value is SceneClipStatus {
+  return typeof value === 'string' && (CLIP_STATUSES as readonly string[]).includes(value);
+}
+
+/**
+ * Coerce a stored scene's clip fields into a valid clip state. Missing or
+ * malformed fields degrade to EMPTY_CLIP_FIELDS (Stage 2 compatibility). A
+ * persisted 'generating' can only mean the page went away mid-render — the
+ * job is not tracked anywhere — so it reads back as 'failed' with an
+ * interruption reason (keeping any stored error text when present).
+ */
+export function normalizeSceneClip(scene: Record<string, unknown>): {
+  clipStatus: SceneClipStatus;
+  clipStoragePath: string;
+  clipUrl: string;
+  clipError: string;
+  clipUpdatedAt: string;
+} {
+  const status = isSceneClipStatus(scene.clipStatus) ? scene.clipStatus : 'none';
+  const clipError = typeof scene.clipError === 'string' ? scene.clipError : '';
+  if (status === 'generating') {
+    return {
+      clipStatus: 'failed',
+      clipStoragePath: typeof scene.clipStoragePath === 'string' ? scene.clipStoragePath : '',
+      clipUrl: typeof scene.clipUrl === 'string' ? scene.clipUrl : '',
+      clipError: clipError || CLIP_INTERRUPTED_ERROR,
+      clipUpdatedAt: typeof scene.clipUpdatedAt === 'string' ? scene.clipUpdatedAt : '',
+    };
+  }
+  return {
+    clipStatus: status,
+    clipStoragePath: typeof scene.clipStoragePath === 'string' ? scene.clipStoragePath : '',
+    clipUrl: typeof scene.clipUrl === 'string' ? scene.clipUrl : '',
+    clipError,
+    clipUpdatedAt: typeof scene.clipUpdatedAt === 'string' ? scene.clipUpdatedAt : '',
+  };
 }
 
 export interface Storyboard {
@@ -90,6 +160,7 @@ export function storyboardFromScenePlan(plan: any, now: Date = new Date()): Stor
         visualType: typeof beat.visual?.type === 'string' ? beat.visual.type : '',
         stockQuery: typeof beat.visual?.stock_query === 'string' ? beat.visual.stock_query : '',
         onScreenText: typeof beat.on_screen_text === 'string' ? beat.on_screen_text : '',
+        ...EMPTY_CLIP_FIELDS,
       });
     }
   }
@@ -127,6 +198,7 @@ export function normalizeStoryboard(value: unknown): Storyboard | null {
       visualType: typeof scene.visualType === 'string' ? scene.visualType : '',
       stockQuery: typeof scene.stockQuery === 'string' ? scene.stockQuery : '',
       onScreenText: typeof scene.onScreenText === 'string' ? scene.onScreenText : '',
+      ...normalizeSceneClip(scene),
     });
   });
   if (scenes.length === 0) return null;
@@ -167,6 +239,46 @@ export function updateScenePrompt(
       scene.id === sceneId ? { ...scene, videoPrompt } : scene,
     ),
   };
+}
+
+/** The patch shape accepted by updateSceneClip (clip fields only). */
+export type SceneClipPatch = Partial<{
+  clipStatus: SceneClipStatus;
+  clipStoragePath: string;
+  clipUrl: string;
+  clipError: string;
+}>;
+
+/**
+ * Return a copy of the storyboard with one scene's clip fields merged with
+ * the patch and the clip/storyboard timestamps bumped. Fields absent from
+ * the patch keep their current values, so a status-only transition never
+ * wipes a stored path/URL. Unknown scene ids return the storyboard as-is.
+ */
+export function updateSceneClip(
+  storyboard: Storyboard,
+  sceneId: string,
+  patch: SceneClipPatch,
+  now: Date = new Date(),
+): Storyboard {
+  if (!storyboard.scenes.some((scene) => scene.id === sceneId)) return storyboard;
+  const iso = now.toISOString();
+  return {
+    ...storyboard,
+    updatedAt: iso,
+    scenes: storyboard.scenes.map((scene) =>
+      scene.id === sceneId ? { ...scene, ...patch, clipUpdatedAt: iso } : scene,
+    ),
+  };
+}
+
+/**
+ * Firebase Storage path for a scene's rendered clip. Clips live under the
+ * owner's own folder — `videos/{uid}/{projectId}/{sceneId}.mp4` — which is
+ * exactly the path the storage rules grant to that authenticated user.
+ */
+export function sceneClipStoragePath(uid: string, projectId: string, sceneId: string): string {
+  return `videos/${uid}/${projectId}/${sceneId}.mp4`;
 }
 
 export function storyboardTotalSeconds(storyboard: Storyboard): number {
