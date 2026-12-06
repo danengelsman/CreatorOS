@@ -33,6 +33,12 @@ const storyboard: Storyboard = {
       clipUpdatedAt: '',
     },
   ],
+  finalClipStatus: 'none',
+  finalVideoPath: '',
+  finalVideoUrl: '',
+  finalVideoError: '',
+  finalAssembledAt: '',
+  finalSceneIds: [],
 };
 
 function record(extra: Partial<StudioRecovery>): StudioRecovery {

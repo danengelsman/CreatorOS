@@ -269,6 +269,8 @@ var ROUTE_COST_ESTIMATES = {
   "/api/gemini/generate-image": 5e3,
   "/api/gemini/generate-video": 6e4,
   // most expensive per call
+  "/api/gemini/assemble-video": 2e4,
+  // hosted-ffmpeg stitch: real work, well under a render
   "/api/gemini/video-status": 50,
   // status poll, cheap
   "/api/gemini/video-download": 50,
@@ -663,6 +665,7 @@ async function startServer() {
     "/api/gemini/analyze-video": 10,
     "/api/gemini/generate-image": 10,
     "/api/gemini/generate-video": 3,
+    "/api/gemini/assemble-video": 3,
     "/api/gemini/video-status": 60,
     "/api/gemini/video-download": 10,
     "/api/onboarding/niche-sparks": 20
@@ -714,6 +717,17 @@ async function startServer() {
       if (url.protocol !== "https:") return false;
       const hostname = url.hostname.toLowerCase();
       return hostname === "generativelanguage.googleapis.com" || hostname.endsWith(".googleapis.com") || hostname.endsWith(".googleusercontent.com") || hostname === "replicate.delivery" || hostname.endsWith(".replicate.delivery");
+    } catch {
+      return false;
+    }
+  }
+  function isAllowedAssemblyClipUrl(value) {
+    if (typeof value !== "string" || value.length === 0 || value.length > 4096) return false;
+    try {
+      const url = new URL(value);
+      if (url.protocol !== "https:") return false;
+      const hostname = url.hostname.toLowerCase();
+      return hostname === "firebasestorage.googleapis.com" || hostname === "storage.googleapis.com";
     } catch {
       return false;
     }
@@ -1372,6 +1386,44 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       });
     } catch (error) {
       console.error("Video Generation Error:", error);
+      res.status(500).json({ error: formatGeminiError(error) });
+    }
+  });
+  const ASSEMBLE_VIDEO_MODEL = "fofr/smart-ffmpeg";
+  const ASSEMBLE_PROMPT = "Concatenate the input videos in the exact order provided into a single MP4 video. Re-encode to uniform H.264 video and AAC audio, matching the resolution and frame rate of the first input, so every segment has identical encoding parameters. Keep every clip at its full length, in order, with no transitions, effects, text overlays, or watermarks. Output only the concatenated video file.";
+  const MAX_ASSEMBLE_CLIPS = 16;
+  app.post("/api/gemini/assemble-video", protectAIRoute, async (req, res) => {
+    try {
+      const { clipUrls } = req.body ?? {};
+      if (!Array.isArray(clipUrls) || clipUrls.length < 2 || clipUrls.length > MAX_ASSEMBLE_CLIPS || !clipUrls.every(isAllowedAssemblyClipUrl)) {
+        return res.status(400).json({
+          error: `Provide between 2 and ${MAX_ASSEMBLE_CLIPS} scene clip URLs from video storage.`
+        });
+      }
+      const repToken = getReplicateToken();
+      if (!repToken) {
+        return res.status(500).json({ error: "The assembly provider is not configured on this server." });
+      }
+      const r = await fetch(`${REPLICATE_API}/models/${ASSEMBLE_VIDEO_MODEL}/predictions`, {
+        method: "POST",
+        headers: replicateHeaders(),
+        body: JSON.stringify({
+          input: { files: clipUrls, prompt: ASSEMBLE_PROMPT, max_attempts: 3 }
+        })
+      });
+      const text = await r.text();
+      if (!r.ok) throw new Error(`Render provider error (${r.status}): ${text.slice(0, 300)}`);
+      const pred = JSON.parse(text);
+      recordQuota(req, "/api/gemini/assemble-video", null);
+      return res.json({
+        done: false,
+        provider: "replicate",
+        operationName: `replicate:${pred.id}`,
+        renderStatus: pred.status,
+        startedAt: (/* @__PURE__ */ new Date()).toISOString()
+      });
+    } catch (error) {
+      console.error("Video Assembly Error:", error);
       res.status(500).json({ error: formatGeminiError(error) });
     }
   });

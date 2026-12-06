@@ -440,6 +440,27 @@ export const generateVideo = async (
   return await response.json(); // { operationName: string }
 };
 
+/**
+ * Video Studio Stage 4 — start an assembly job that stitches the given
+ * scene-clip URLs (in order) into one MP4 on the hosted-ffmpeg provider.
+ * Returns the same operation shape as generateVideo, so the job is polled
+ * with getOperationStatus and its bytes fetched with
+ * fetchVideoDownloadResponse.
+ */
+export const assembleVideoClips = async (clipUrls: string[], owner?: ApiRequestOwner) => {
+  const response = await apiFetch(
+    '/api/gemini/assemble-video',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clipUrls }),
+    },
+    owner,
+  );
+  if (!response.ok) throw new Error(await response.text());
+  return await response.json(); // { operationName: string }
+};
+
 export const getOperationStatus = async (operation: any, owner?: ApiRequestOwner) => {
   if (operation && operation.done) {
     return operation;

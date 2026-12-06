@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   CLIP_INTERRUPTED_ERROR,
+  FINAL_INTERRUPTED_ERROR,
+  assembleEligibility,
   clampSceneSeconds,
   deriveVideoPrompt,
+  finalVideoIsStale,
+  finalVideoStoragePath,
   heldStoryboardAfterEdit,
   normalizeSceneClip,
   normalizeStoryboard,
+  readyClipScenes,
   sameStoryboard,
   sceneClipStoragePath,
   scenePlanFromStoryboard,
@@ -14,6 +19,7 @@ import {
   storyboardTotalSeconds,
   updateSceneClip,
   updateScenePrompt,
+  updateStoryboardFinal,
   type Storyboard,
 } from '../src/components/studio/storyboard';
 
@@ -429,5 +435,197 @@ describe('heldStoryboardAfterEdit', () => {
     expect(heldStoryboardAfterEdit(generated, clipped)).toBe(clipped);
     expect(heldStoryboardAfterEdit(generated, null)).toBeNull();
     expect(heldStoryboardAfterEdit(null, generated)).toBe(generated);
+  });
+});
+
+describe('Stage 4 final-video fields', () => {
+  function readyBoard(): Storyboard {
+    let sb = storyboardFromScenePlan(samplePlan(), NOW)!;
+    sb = updateSceneClip(
+      sb,
+      'scene-1',
+      {
+        clipStatus: 'ready',
+        clipStoragePath: 'videos/u/p/scene-1.mp4',
+        clipUrl: 'https://example.com/scene-1.mp4',
+      },
+      NOW,
+    );
+    sb = updateSceneClip(
+      sb,
+      'scene-2',
+      {
+        clipStatus: 'ready',
+        clipStoragePath: 'videos/u/p/scene-2.mp4',
+        clipUrl: 'https://example.com/scene-2.mp4',
+      },
+      NOW,
+    );
+    return sb;
+  }
+
+  it('fresh storyboards start with an untouched final-video state', () => {
+    const sb = storyboardFromScenePlan(samplePlan(), NOW)!;
+    expect(sb.finalClipStatus).toBe('none');
+    expect(sb.finalVideoPath).toBe('');
+    expect(sb.finalVideoUrl).toBe('');
+    expect(sb.finalVideoError).toBe('');
+    expect(sb.finalAssembledAt).toBe('');
+    expect(sb.finalSceneIds).toEqual([]);
+  });
+
+  it('reads Stage 2/3 storyboards (no final fields) back as never assembled', () => {
+    const stored = JSON.parse(JSON.stringify(readyBoard()));
+    delete stored.finalClipStatus;
+    delete stored.finalVideoPath;
+    delete stored.finalVideoUrl;
+    delete stored.finalVideoError;
+    delete stored.finalAssembledAt;
+    delete stored.finalSceneIds;
+    const sb = normalizeStoryboard(stored)!;
+    expect(sb.finalClipStatus).toBe('none');
+    expect(sb.finalVideoUrl).toBe('');
+    expect(sb.finalSceneIds).toEqual([]);
+    // Scene clip state is untouched by the final-field defaults.
+    expect(sb.scenes[0].clipStatus).toBe('ready');
+  });
+
+  it("reads a persisted 'assembling' back as failed with the interruption reason", () => {
+    const stored = JSON.parse(JSON.stringify(readyBoard()));
+    stored.finalClipStatus = 'assembling';
+    const sb = normalizeStoryboard(stored)!;
+    expect(sb.finalClipStatus).toBe('failed');
+    expect(sb.finalVideoError).toBe(FINAL_INTERRUPTED_ERROR);
+  });
+
+  it('keeps a stored error when an interrupted assembly had one, and drops malformed scene ids', () => {
+    const stored = JSON.parse(JSON.stringify(readyBoard()));
+    stored.finalClipStatus = 'assembling';
+    stored.finalVideoError = 'provider exploded';
+    stored.finalSceneIds = ['scene-1', 42, '', null, 'scene-2'];
+    const sb = normalizeStoryboard(stored)!;
+    expect(sb.finalVideoError).toBe('provider exploded');
+    expect(sb.finalSceneIds).toEqual(['scene-1', 'scene-2']);
+  });
+
+  it('coerces an unknown final status to none', () => {
+    const stored = JSON.parse(JSON.stringify(readyBoard()));
+    stored.finalClipStatus = 'rendering-ish';
+    expect(normalizeStoryboard(stored)!.finalClipStatus).toBe('none');
+  });
+
+  it('readyClipScenes returns only ready scenes with URLs, in order', () => {
+    let sb = readyBoard();
+    expect(readyClipScenes(sb).map((s) => s.id)).toEqual(['scene-1', 'scene-2']);
+    sb = updateSceneClip(sb, 'scene-1', { clipStatus: 'ready', clipUrl: '' }, NOW);
+    expect(readyClipScenes(sb).map((s) => s.id)).toEqual(['scene-2']);
+    sb = updateSceneClip(sb, 'scene-2', { clipStatus: 'failed' }, NOW);
+    expect(readyClipScenes(sb)).toEqual([]);
+  });
+
+  it('assembleEligibility requires at least two ready clips', () => {
+    const fresh = storyboardFromScenePlan(samplePlan(), NOW)!;
+    expect(assembleEligibility(fresh)).toEqual({
+      readyCount: 0,
+      missingCount: fresh.scenes.length,
+      canAssemble: false,
+    });
+    const one = updateSceneClip(
+      fresh,
+      'scene-1',
+      { clipStatus: 'ready', clipUrl: 'https://example.com/1.mp4' },
+      NOW,
+    );
+    expect(assembleEligibility(one)).toEqual({
+      readyCount: 1,
+      missingCount: 2,
+      canAssemble: false,
+    });
+    expect(assembleEligibility(readyBoard())).toEqual({
+      readyCount: 2,
+      missingCount: 1,
+      canAssemble: true,
+    });
+  });
+
+  it('updateStoryboardFinal merges the patch, bumps updatedAt, and keeps stored values', () => {
+    const sb = readyBoard();
+    const assembled = updateStoryboardFinal(
+      sb,
+      {
+        finalClipStatus: 'ready',
+        finalVideoPath: 'videos/u/p/final.mp4',
+        finalVideoUrl: 'https://example.com/final.mp4',
+        finalAssembledAt: '2026-12-05T13:00:00.000Z',
+        finalSceneIds: ['scene-1', 'scene-2'],
+      },
+      new Date('2026-12-05T13:00:00.000Z'),
+    );
+    expect(assembled.finalClipStatus).toBe('ready');
+    expect(assembled.updatedAt).toBe('2026-12-05T13:00:00.000Z');
+    const statusOnly = updateStoryboardFinal(assembled, { finalClipStatus: 'assembling' }, NOW);
+    expect(statusOnly.finalVideoUrl).toBe('https://example.com/final.mp4');
+    expect(statusOnly.finalSceneIds).toEqual(['scene-1', 'scene-2']);
+    expect(sameStoryboard(sb, assembled)).toBe(false);
+  });
+
+  it('finalVideoStoragePath sits beside the scene clips', () => {
+    expect(finalVideoStoragePath('uid-1', 'proj-9')).toBe('videos/uid-1/proj-9/final.mp4');
+  });
+
+  describe('finalVideoIsStale', () => {
+    const LATER = new Date('2026-12-05T14:00:00.000Z');
+
+    function assembledBoard(): Storyboard {
+      return updateStoryboardFinal(
+        readyBoard(),
+        {
+          finalClipStatus: 'ready',
+          finalVideoPath: 'videos/u/p/final.mp4',
+          finalVideoUrl: 'https://example.com/final.mp4',
+          finalAssembledAt: '2026-12-05T13:00:00.000Z',
+          finalSceneIds: ['scene-1', 'scene-2'],
+        },
+        new Date('2026-12-05T13:00:00.000Z'),
+      );
+    }
+
+    it('is false when there is no ready final video', () => {
+      expect(finalVideoIsStale(readyBoard())).toBe(false);
+    });
+
+    it('is false while the clips still match the assembly', () => {
+      expect(finalVideoIsStale(assembledBoard())).toBe(false);
+    });
+
+    it('is true when an included scene was regenerated after assembly', () => {
+      const regen = updateSceneClip(
+        assembledBoard(),
+        'scene-1',
+        { clipStatus: 'ready', clipUrl: 'https://example.com/scene-1-v2.mp4' },
+        LATER,
+      );
+      expect(finalVideoIsStale(regen)).toBe(true);
+    });
+
+    it('is true when an included scene loses its ready clip', () => {
+      const lost = updateSceneClip(
+        assembledBoard(),
+        'scene-2',
+        { clipStatus: 'generating', clipUrl: '' },
+        LATER,
+      );
+      expect(finalVideoIsStale(lost)).toBe(true);
+    });
+
+    it('is true when another scene becomes ready after assembly', () => {
+      const extra = updateSceneClip(
+        assembledBoard(),
+        'scene-3',
+        { clipStatus: 'ready', clipUrl: 'https://example.com/scene-3.mp4' },
+        LATER,
+      );
+      expect(finalVideoIsStale(extra)).toBe(true);
+    });
   });
 });

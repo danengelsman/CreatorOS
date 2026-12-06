@@ -270,6 +270,7 @@ async function startServer() {
     '/api/gemini/analyze-video': 10,
     '/api/gemini/generate-image': 10,
     '/api/gemini/generate-video': 3,
+    '/api/gemini/assemble-video': 3,
     '/api/gemini/video-status': 60,
     '/api/gemini/video-download': 10,
     '/api/onboarding/niche-sparks': 20,
@@ -334,6 +335,22 @@ async function startServer() {
         hostname === 'replicate.delivery' ||
         hostname.endsWith('.replicate.delivery')
       );
+    } catch {
+      return false;
+    }
+  }
+
+  // Assembly inputs are the caller's own scene clips, which Stage 3 stored
+  // in Firebase Storage — only accept download URLs from Firebase Storage
+  // hosts so the route cannot be turned into an arbitrary-URL stitcher
+  // that spends the Replicate token.
+  function isAllowedAssemblyClipUrl(value: unknown) {
+    if (typeof value !== 'string' || value.length === 0 || value.length > 4096) return false;
+    try {
+      const url = new URL(value);
+      if (url.protocol !== 'https:') return false;
+      const hostname = url.hostname.toLowerCase();
+      return hostname === 'firebasestorage.googleapis.com' || hostname === 'storage.googleapis.com';
     } catch {
       return false;
     }
@@ -1142,6 +1159,71 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       });
     } catch (error: any) {
       console.error('Video Generation Error:', error);
+      res.status(500).json({ error: formatGeminiError(error) });
+    }
+  });
+
+  // --- Video Assembly (Video Studio Stage 4) ---
+  // Stitches a project's ready scene clips into one MP4 on Replicate's
+  // hosted ffmpeg (fofr/smart-ffmpeg): the model probes the inputs and
+  // runs an ffmpeg concatenation. The clips all come from the same
+  // generator, but image-conditioned renders inherit the input image's
+  // dimensions, so encoding parameters can differ between scenes — the
+  // prompt therefore asks for a uniform re-encode (H.264 + AAC at the
+  // first clip's resolution/frame rate) rather than a stream copy, which
+  // would fail or glitch on mismatched segments. Returns the same
+  // operation shape as generate-video, so the client polls the finished
+  // job through the existing /api/gemini/video-status route (its Replicate
+  // branch returns the model's output URL) and fetches the bytes through
+  // /api/gemini/video-download (replicate.delivery is already allowed).
+  const ASSEMBLE_VIDEO_MODEL = 'fofr/smart-ffmpeg';
+  const ASSEMBLE_PROMPT =
+    'Concatenate the input videos in the exact order provided into a single MP4 video. ' +
+    'Re-encode to uniform H.264 video and AAC audio, matching the resolution and frame rate ' +
+    'of the first input, so every segment has identical encoding parameters. Keep every clip ' +
+    'at its full length, in order, with no transitions, effects, text overlays, or watermarks. ' +
+    'Output only the concatenated video file.';
+  const MAX_ASSEMBLE_CLIPS = 16;
+
+  app.post('/api/gemini/assemble-video', protectAIRoute, async (req: any, res) => {
+    try {
+      const { clipUrls } = req.body ?? {};
+      if (
+        !Array.isArray(clipUrls) ||
+        clipUrls.length < 2 ||
+        clipUrls.length > MAX_ASSEMBLE_CLIPS ||
+        !clipUrls.every(isAllowedAssemblyClipUrl)
+      ) {
+        return res.status(400).json({
+          error: `Provide between 2 and ${MAX_ASSEMBLE_CLIPS} scene clip URLs from video storage.`,
+        });
+      }
+      const repToken = getReplicateToken();
+      if (!repToken) {
+        return res
+          .status(500)
+          .json({ error: 'The assembly provider is not configured on this server.' });
+      }
+      const r = await fetch(`${REPLICATE_API}/models/${ASSEMBLE_VIDEO_MODEL}/predictions`, {
+        method: 'POST',
+        headers: replicateHeaders(),
+        body: JSON.stringify({
+          input: { files: clipUrls, prompt: ASSEMBLE_PROMPT, max_attempts: 3 },
+        }),
+      });
+      const text = await r.text();
+      if (!r.ok) throw new Error(`Render provider error (${r.status}): ${text.slice(0, 300)}`);
+      const pred = JSON.parse(text);
+      recordQuota(req, '/api/gemini/assemble-video', null);
+      return res.json({
+        done: false,
+        provider: 'replicate',
+        operationName: `replicate:${pred.id}`,
+        renderStatus: pred.status,
+        startedAt: new Date().toISOString(),
+      });
+    } catch (error: any) {
+      console.error('Video Assembly Error:', error);
       res.status(500).json({ error: formatGeminiError(error) });
     }
   });

@@ -45,6 +45,7 @@ export const ROUTE_COST_ESTIMATES: Record<string, number> = {
   '/api/gemini/analyze-video': 30_000, // video upload = expensive
   '/api/gemini/generate-image': 5_000,
   '/api/gemini/generate-video': 60_000, // most expensive per call
+  '/api/gemini/assemble-video': 20_000, // hosted-ffmpeg stitch: real work, well under a render
   '/api/gemini/video-status': 50, // status poll, cheap
   '/api/gemini/video-download': 50, // download, no generation
   '/api/onboarding/niche-sparks': 1_500,

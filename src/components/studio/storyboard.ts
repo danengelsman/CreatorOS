@@ -4,8 +4,11 @@
 // plan, it is converted once into this flat, ordered scene list and persisted
 // on the project document at `data.storyboard`, so the Video Studio tab can
 // show it. Stage 3 adds the per-scene clip state (generation status plus the
-// Firebase Storage location of the rendered clip) to the same shape. This
-// module is pure helpers only — no React, no I/O — so it is unit-testable.
+// Firebase Storage location of the rendered clip) to the same shape. Stage 4
+// adds the storyboard-level final-video state (the state of the "Assemble
+// final video" stitch of the ready scene clips, plus where the assembled
+// MP4 lives) alongside the scenes. This module is pure helpers only — no
+// React, no I/O — so it is unit-testable.
 
 /** Lifecycle of one scene's generated clip (Video Studio Stage 3). */
 export type SceneClipStatus = 'none' | 'generating' | 'ready' | 'failed';
@@ -93,6 +96,9 @@ export function normalizeSceneClip(scene: Record<string, unknown>): {
   };
 }
 
+/** Lifecycle of the assembled final video (Video Studio Stage 4). */
+export type FinalVideoStatus = 'none' | 'assembling' | 'ready' | 'failed';
+
 export interface Storyboard {
   version: 1;
   /** ISO timestamp of the last conversion or prompt edit. */
@@ -100,6 +106,77 @@ export interface Storyboard {
   workingTitle: string;
   aspectRatio: string;
   scenes: StoryboardScene[];
+  /**
+   * Stage 4 final-video state. Always present after normalization; Stage
+   * 2/3 storyboards stored without these fields read back as 'none' with
+   * empty values, so no version bump or migration is needed.
+   */
+  finalClipStatus: FinalVideoStatus;
+  /** Firebase Storage path of the assembled video ('' until ready). */
+  finalVideoPath: string;
+  /** Download URL for the assembled video ('' until ready). */
+  finalVideoUrl: string;
+  /** Plain-language reason the last assembly failed ('' unless failed). */
+  finalVideoError: string;
+  /** ISO timestamp of the last successful assembly ('' until ready). */
+  finalAssembledAt: string;
+  /** Ids of the scenes whose clips went into the assembled video, in order. */
+  finalSceneIds: string[];
+}
+
+/** The final-video fields of a storyboard that was never assembled. */
+export const EMPTY_FINAL_FIELDS = {
+  finalClipStatus: 'none' as FinalVideoStatus,
+  finalVideoPath: '',
+  finalVideoUrl: '',
+  finalVideoError: '',
+  finalAssembledAt: '',
+  finalSceneIds: [] as string[],
+};
+
+/** Shown when a stored 'assembling' state is read back after the fact. */
+export const FINAL_INTERRUPTED_ERROR = 'Assembly was interrupted before it finished.';
+
+const FINAL_STATUSES: readonly FinalVideoStatus[] = ['none', 'assembling', 'ready', 'failed'];
+
+function isFinalVideoStatus(value: unknown): value is FinalVideoStatus {
+  return typeof value === 'string' && (FINAL_STATUSES as readonly string[]).includes(value);
+}
+
+/**
+ * Coerce a stored storyboard's final-video fields into a valid state.
+ * Missing or malformed fields degrade to EMPTY_FINAL_FIELDS (Stage 2/3
+ * compatibility). A persisted 'assembling' can only mean the page went
+ * away mid-assembly — the job is not tracked anywhere — so it reads back
+ * as 'failed' with an interruption reason (keeping any stored error text
+ * when present), exactly like a scene clip's 'generating'.
+ */
+export function normalizeStoryboardFinal(raw: Record<string, unknown>): {
+  finalClipStatus: FinalVideoStatus;
+  finalVideoPath: string;
+  finalVideoUrl: string;
+  finalVideoError: string;
+  finalAssembledAt: string;
+  finalSceneIds: string[];
+} {
+  const status = isFinalVideoStatus(raw.finalClipStatus) ? raw.finalClipStatus : 'none';
+  const finalVideoError = typeof raw.finalVideoError === 'string' ? raw.finalVideoError : '';
+  const fields = {
+    finalVideoPath: typeof raw.finalVideoPath === 'string' ? raw.finalVideoPath : '',
+    finalVideoUrl: typeof raw.finalVideoUrl === 'string' ? raw.finalVideoUrl : '',
+    finalAssembledAt: typeof raw.finalAssembledAt === 'string' ? raw.finalAssembledAt : '',
+    finalSceneIds: Array.isArray(raw.finalSceneIds)
+      ? raw.finalSceneIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+      : [],
+  };
+  if (status === 'assembling') {
+    return {
+      finalClipStatus: 'failed',
+      ...fields,
+      finalVideoError: finalVideoError || FINAL_INTERRUPTED_ERROR,
+    };
+  }
+  return { finalClipStatus: status, ...fields, finalVideoError };
 }
 
 export const MIN_SCENE_SECONDS = 1;
@@ -171,6 +248,8 @@ export function storyboardFromScenePlan(plan: any, now: Date = new Date()): Stor
     workingTitle: typeof plan.working_title === 'string' ? plan.working_title : '',
     aspectRatio: typeof plan.aspect_ratio === 'string' ? plan.aspect_ratio : '',
     scenes,
+    ...EMPTY_FINAL_FIELDS,
+    finalSceneIds: [],
   };
 }
 
@@ -208,6 +287,7 @@ export function normalizeStoryboard(value: unknown): Storyboard | null {
     workingTitle: typeof raw.workingTitle === 'string' ? raw.workingTitle : '',
     aspectRatio: typeof raw.aspectRatio === 'string' ? raw.aspectRatio : '',
     scenes,
+    ...normalizeStoryboardFinal(raw),
   };
 }
 
@@ -294,6 +374,85 @@ export function updateSceneClip(
  */
 export function sceneClipStoragePath(uid: string, projectId: string, sceneId: string): string {
   return `videos/${uid}/${projectId}/${sceneId}.mp4`;
+}
+
+/**
+ * Firebase Storage path for the assembled final video. It sits beside the
+ * scene clips under the owner's own folder — `videos/{uid}/{projectId}/
+ * final.mp4` — so the same storage rule that grants the clips covers it.
+ */
+export function finalVideoStoragePath(uid: string, projectId: string): string {
+  return `videos/${uid}/${projectId}/final.mp4`;
+}
+
+/** Scenes whose clips can go into the final video, in storyboard order. */
+export function readyClipScenes(storyboard: Storyboard): StoryboardScene[] {
+  return storyboard.scenes.filter((scene) => scene.clipStatus === 'ready' && scene.clipUrl);
+}
+
+export interface AssembleEligibility {
+  /** Scenes with a finished clip, ready to stitch. */
+  readyCount: number;
+  /** Scenes without a finished clip; assembly leaves them out. */
+  missingCount: number;
+  /** Assembly needs at least two clips to be worth stitching. */
+  canAssemble: boolean;
+}
+
+/** Whether the storyboard can be assembled yet, and what is still missing. */
+export function assembleEligibility(storyboard: Storyboard): AssembleEligibility {
+  const readyCount = readyClipScenes(storyboard).length;
+  return {
+    readyCount,
+    missingCount: storyboard.scenes.length - readyCount,
+    canAssemble: readyCount >= 2,
+  };
+}
+
+/** The patch shape accepted by updateStoryboardFinal (final-video fields only). */
+export type StoryboardFinalPatch = Partial<{
+  finalClipStatus: FinalVideoStatus;
+  finalVideoPath: string;
+  finalVideoUrl: string;
+  finalVideoError: string;
+  finalAssembledAt: string;
+  finalSceneIds: string[];
+}>;
+
+/**
+ * Return a copy of the storyboard with its final-video fields merged with
+ * the patch and the storyboard timestamp bumped. Fields absent from the
+ * patch keep their current values, so a status-only transition never wipes
+ * a stored path/URL — the same contract as updateSceneClip.
+ */
+export function updateStoryboardFinal(
+  storyboard: Storyboard,
+  patch: StoryboardFinalPatch,
+  now: Date = new Date(),
+): Storyboard {
+  return { ...storyboard, ...patch, updatedAt: now.toISOString() };
+}
+
+/**
+ * Whether the stored final video no longer matches the scene clips it was
+ * assembled from: an included scene was regenerated (or lost its ready
+ * clip) after the assembly, or the set of ready scenes changed. The panel
+ * uses this to suggest re-assembling; the stored video itself is left
+ * untouched until the user does.
+ */
+export function finalVideoIsStale(storyboard: Storyboard): boolean {
+  if (storyboard.finalClipStatus !== 'ready') return false;
+  const ready = readyClipScenes(storyboard);
+  const readyIds = ready.map((scene) => scene.id);
+  if (
+    readyIds.length !== storyboard.finalSceneIds.length ||
+    readyIds.some((id, index) => id !== storyboard.finalSceneIds[index])
+  ) {
+    return true;
+  }
+  return ready.some(
+    (scene) => scene.clipUpdatedAt && scene.clipUpdatedAt > storyboard.finalAssembledAt,
+  );
 }
 
 export function storyboardTotalSeconds(storyboard: Storyboard): number {
