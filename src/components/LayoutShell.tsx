@@ -31,7 +31,7 @@ import BrandIcon from '@/components/BrandIcon';
 import MadeWithLove from '@/components/MadeWithLove';
 import { ContentStudioWorkflow } from '@/components/ContentStudioWorkflow';
 import { countProjectsByWorkflowStage } from '@/components/studio/studioHubHelpers';
-import { RoadmapStepper, ROADMAP_STEPS } from '@/components/RoadmapStepper';
+import { RoadmapStepper, ROADMAP_STEPS, roadmapCurrentStepId } from '@/components/RoadmapStepper';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home', icon: House, path: '/dashboard' },
@@ -110,24 +110,18 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
   const showStudioPanel = isThreePanelRoute && location.pathname !== '/studio';
   const showRoadmapPanel = isThreePanelRoute && location.pathname !== '/roadmap';
 
-  const contentProjects = projects.filter((p) => p.type === 'content');
-  const hasDrafts = contentProjects.some((p) => (p.status || 'Draft').toLowerCase() === 'draft');
-  const hasBrand = !!brand;
-
-  // Current step comes from the saved First Dollar journey — same rule as
-  // Home. Once the starting plan is done, brand and draft state take over.
-  let currentStepId = 'direction';
-  if (firstDollar) {
-    if (firstDollar.status === 'completed') {
-      currentStepId = hasDrafts ? 'first_content' : hasBrand ? 'brand' : 'direction';
-    } else {
-      currentStepId = firstDollar.currentStep;
-    }
-  }
-
   // Same pipeline-column counts the Studio page and hub lists use, so the
   // side panel's stepper agrees with the columns it labels.
   const stageCounts = countProjectsByWorkflowStage(projects);
+
+  // Current step comes from the saved First Dollar journey — the shared
+  // roadmapCurrentStepId rule, same as Home. Draft evidence is the shared
+  // stage count above (a raw status test would call every fresh project a
+  // draft: they are created with status 'Draft' but sit in the Ideas
+  // stage, so this panel would point at first_content while Home doesn't).
+  const hasDrafts = stageCounts.drafts > 0;
+  const hasBrand = !!brand;
+  const currentStepId = roadmapCurrentStepId(firstDollar, hasDrafts, hasBrand);
   const studioStages = [
     {
       id: 'ideas' as const,

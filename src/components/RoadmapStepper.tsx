@@ -77,6 +77,28 @@ export const ROADMAP_STEPS: RoadmapStep[] = [
   },
 ];
 
+// The one current-step rule for the roadmap, shared by Home (Dashboard),
+// the Roadmap route, and the shell's Roadmap panel — the three surfaces
+// used to each inline their own copy. The current step comes from the
+// saved First Dollar journey; once the starting plan is complete, draft
+// and brand state take over. `hasDrafts` MUST be derived from the shared
+// pipeline counts (countProjectsByWorkflowStage in studioHubHelpers),
+// never from a raw project status: a fresh project is created with status
+// 'Draft' but still sits in the Ideas stage, so a status test calls it a
+// draft and points the roadmap at first_content while the surfaces using
+// the shared counts point elsewhere.
+export function roadmapCurrentStepId(
+  firstDollar: { status: string; currentStep: string } | null | undefined,
+  hasDrafts: boolean,
+  hasBrand: boolean,
+): string {
+  if (!firstDollar) return 'direction';
+  if (firstDollar.status === 'completed') {
+    return hasDrafts ? 'first_content' : hasBrand ? 'brand' : 'direction';
+  }
+  return firstDollar.currentStep || 'direction';
+}
+
 interface RoadmapStepperProps {
   steps: RoadmapStep[];
   currentStepId: string;

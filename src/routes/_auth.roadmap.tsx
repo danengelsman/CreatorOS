@@ -5,7 +5,7 @@ import { useWorkspaceStore, selectBrand, selectProjects } from '@/store/workspac
 import { ensureFirstDollarJourney, watchFirstDollarJourney } from '@/services/firstDollarJourney';
 import { type FirstDollarJourney } from '@/firstDollarJourney';
 import LayoutShell from '@/components/LayoutShell';
-import { RoadmapStepper, ROADMAP_STEPS } from '@/components/RoadmapStepper';
+import { RoadmapStepper, ROADMAP_STEPS, roadmapCurrentStepId } from '@/components/RoadmapStepper';
 import { countProjectsByWorkflowStage } from '@/components/studio/studioHubHelpers';
 import { motion } from 'motion/react';
 import { ArrowRight, Sparkle, PenNib, ArrowUpRight, Check } from '@phosphor-icons/react';
@@ -65,15 +65,14 @@ export const Route = createFileRoute('/_auth/roadmap')({
     const hasBrand = !!brand;
     const hasDrafts = stageCounts.drafts > 0;
 
-    let currentStepId = 'direction';
-    if (firstDollar) {
-      if (firstDollar.status === 'completed') {
-        currentStepId = hasDrafts ? 'first_content' : hasBrand ? 'brand' : 'direction';
-      } else {
-        currentStepId = firstDollar.currentStep;
-      }
-    } else if (hasDrafts) currentStepId = 'first_content';
-    else if (hasBrand) currentStepId = 'brand';
+    // The shared current-step rule (same as Home and the shell panel),
+    // plus this page's fallback for accounts with no journey record yet:
+    // place them by draft/brand state instead of at the first step.
+    let currentStepId = roadmapCurrentStepId(firstDollar, hasDrafts, hasBrand);
+    if (!firstDollar) {
+      if (hasDrafts) currentStepId = 'first_content';
+      else if (hasBrand) currentStepId = 'brand';
+    }
 
     // Stage counts from the shared stageCounts above — the Studio page's
     // own helper — never hand-rolled per page.

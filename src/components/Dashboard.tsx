@@ -20,7 +20,7 @@ import { CreatorJourney, recordJourneyEvent } from '../services/creatorJourney';
 import { calculateOneLever } from '@/services/telemetry';
 import { ensureFirstDollarJourney, watchFirstDollarJourney } from '../services/firstDollarJourney';
 import { type FirstDollarJourney } from '../firstDollarJourney';
-import { RoadmapStepper, ROADMAP_STEPS } from './RoadmapStepper';
+import { RoadmapStepper, ROADMAP_STEPS, roadmapCurrentStepId } from './RoadmapStepper';
 import { countProjectsByWorkflowStage } from './studio/studioHubHelpers';
 import { ContentStudioWorkflow } from './ContentStudioWorkflow';
 import { AIMentorEntry } from './premium/AIMentorEntry';
@@ -291,14 +291,7 @@ export default function Dashboard({
   // account — including the drafts figure the current-step heuristic reads.
   const stageCounts = countProjectsByWorkflowStage(projects);
   const hasDrafts = stageCounts.drafts > 0;
-  let currentStepId = 'direction';
-  if (firstDollar) {
-    if (firstDollar.status === 'completed') {
-      currentStepId = hasDrafts ? 'first_content' : milestoneBrandKit ? 'brand' : 'direction';
-    } else {
-      currentStepId = firstDollar.currentStep;
-    }
-  }
+  const currentStepId = roadmapCurrentStepId(firstDollar, hasDrafts, milestoneBrandKit);
 
   // Content Studio workflow stages — counts from the shared stageCounts
   // above (the Studio page's own helper), never hand-rolled per page.

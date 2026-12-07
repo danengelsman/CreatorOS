@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ROADMAP_STEPS } from '../src/components/RoadmapStepper';
+import { ROADMAP_STEPS, roadmapCurrentStepId } from '../src/components/RoadmapStepper';
 import { JOURNEY_STEPS } from '../src/firstDollarJourney';
 import {
   countProjectsByWorkflowStage,
@@ -98,5 +98,51 @@ describe('shared stage counts — the numbers Home and Roadmap now display', () 
     }
     expect(manual).toEqual({ ideas: 1, drafts: 2, published: 2 });
     expect(countProjectsByWorkflowStage(projects)).toEqual(manual);
+  });
+});
+
+// Codex finding on PR #70: PR 1 aligned Home's current-step heuristic with
+// the shared stage counts, but the shell's Roadmap panel kept its own
+// hasDrafts — a raw status test, `(p.status || 'Draft') === 'draft'` — so
+// for a completed journey plus one fresh project (status 'Draft', no
+// studioStage: an idea under the shared pipeline logic, not a draft) Home
+// and the panel derived different current steps. The fix derives the
+// shell's drafts evidence from countProjectsByWorkflowStage too, and moves
+// the current-step rule itself into the shared roadmapCurrentStepId so the
+// three surfaces (Home, Roadmap route, shell panel) cannot drift again.
+describe('roadmapCurrentStepId — the one current-step rule', () => {
+  const completed = { status: 'completed', currentStep: 'small_offer' };
+
+  it('follows the journey while it is in progress, and starts at direction without one', () => {
+    expect(roadmapCurrentStepId(null, false, false)).toBe('direction');
+    expect(roadmapCurrentStepId({ status: 'in_progress', currentStep: 'person' }, true, true)).toBe(
+      'person',
+    );
+  });
+
+  it('takes over from drafts, then brand, once the journey is complete', () => {
+    expect(roadmapCurrentStepId(completed, true, true)).toBe('first_content');
+    expect(roadmapCurrentStepId(completed, false, true)).toBe('brand');
+    expect(roadmapCurrentStepId(completed, false, false)).toBe('direction');
+  });
+
+  it('regression: a lone fresh project is not draft evidence, so a completed journey does not jump to first_content', () => {
+    const projects = [makeProjectDraft('user-1', { title: 'Fresh idea' }, 'idea')];
+    // The shell's old raw-status test saw a draft here; the shared counts —
+    // what Home and the shell both read now — see an idea and no drafts.
+    const hasDrafts = countProjectsByWorkflowStage(projects).drafts > 0;
+    expect(hasDrafts).toBe(false);
+    expect(roadmapCurrentStepId(completed, hasDrafts, false)).toBe('direction');
+    expect(roadmapCurrentStepId(completed, hasDrafts, true)).toBe('brand');
+  });
+
+  it('a project actually in the Drafts stage is draft evidence', () => {
+    const projects = [
+      makeProjectDraft('user-1', { title: 'Fresh idea' }, 'idea'),
+      { type: 'content', status: 'Draft', studioStage: 'production' },
+    ];
+    const hasDrafts = countProjectsByWorkflowStage(projects).drafts > 0;
+    expect(hasDrafts).toBe(true);
+    expect(roadmapCurrentStepId(completed, hasDrafts, false)).toBe('first_content');
   });
 });
