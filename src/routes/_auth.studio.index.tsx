@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import StudioHub from '@/components/studio/StudioHub';
 import {
   countProjectsByWorkflowStage,
-  earliestWorkflowStageWithWork,
+  initialWorkflowStage,
   pipelineColumnForWorkflowStage,
   workflowStageForStudioStage,
   type StudioStage,
@@ -30,7 +30,7 @@ export const Route = createFileRoute('/_auth/studio/')({
 function StudioHome() {
   const { user, workspaceToken } = useAuth();
   const navigate = useNavigate();
-  const { inspector } = Route.useSearch();
+  const { inspector, stage: requestedStage } = Route.useSearch();
   const state = useWorkspaceStore();
   const token = workspaceToken?.uid === user?.uid ? workspaceToken : null;
   const brand = selectBrand(state, token);
@@ -39,12 +39,16 @@ function StudioHome() {
   const projectsLoadError = selectProjectsError(state, token);
   const selectedIdea = selectSelectedIdea(state, token);
   const receipt = selectSelectedIdeaReceipt(state, token);
-  const [studioActiveStage, setStudioActiveStage] = useState('ideas');
+  const [studioActiveStage, setStudioActiveStage] = useState<string>(requestedStage ?? 'ideas');
   // The page opens on the earliest stage that has the user's work, derived
   // once projects load — but only until the user picks a stage themselves
   // (in the stepper, or by moving a project, which carries them with it).
-  // The pick is remembered per account so a switch re-derives for the new
-  // account instead of inheriting the previous one's step.
+  // A stage carried in the URL (?stage=, from the shell panel's stage
+  // buttons) is such a pick made before the page even loaded: it is honored
+  // immediately, even if that stage has no projects, instead of being
+  // derived over once projects arrive. The pick is remembered per account
+  // so a switch re-derives for the new account instead of inheriting the
+  // previous one's step.
   const stageChoice = useRef<{ uid: string | null; picked: boolean }>({
     uid: null,
     picked: false,
@@ -54,9 +58,11 @@ function StudioHome() {
   }
 
   useEffect(() => {
-    if (stageChoice.current.picked || isProjectsLoading) return;
-    setStudioActiveStage(earliestWorkflowStageWithWork(projects));
-  }, [projects, isProjectsLoading]);
+    if (stageChoice.current.picked) return;
+    if (requestedStage) stageChoice.current.picked = true;
+    else if (isProjectsLoading) return;
+    setStudioActiveStage(initialWorkflowStage(requestedStage, projects));
+  }, [projects, isProjectsLoading, requestedStage]);
 
   const handleStageChange = (stageId: string) => {
     stageChoice.current.picked = true;

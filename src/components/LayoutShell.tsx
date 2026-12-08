@@ -33,6 +33,7 @@ import { ContentStudioWorkflow } from '@/components/ContentStudioWorkflow';
 import {
   countProjectsByWorkflowStage,
   earliestWorkflowStageWithWork,
+  type WorkflowStageId,
 } from '@/components/studio/studioHubHelpers';
 import { RoadmapStepper, ROADMAP_STEPS, roadmapCurrentStepId } from '@/components/RoadmapStepper';
 
@@ -415,7 +416,16 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
                       // The panel is navigation, not a second Studio
                       // page: clicking a stage goes to the Studio page
                       // instead of only relighting the panel (audit F3).
-                      onStageChange={() => void navigate({ to: '/studio' })}
+                      // The clicked stage rides along as ?stage= so the
+                      // Studio page opens on that stage's list, not on
+                      // its derived default. The stepper only ever
+                      // passes the three workflow stage ids.
+                      onStageChange={(stageId) =>
+                        void navigate({
+                          to: '/studio',
+                          search: { stage: stageId as WorkflowStageId },
+                        })
+                      }
                       compact
                     />
                   </div>
