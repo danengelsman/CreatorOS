@@ -20,7 +20,8 @@ import { CreatorJourney, recordJourneyEvent } from '../services/creatorJourney';
 import { calculateOneLever } from '@/services/telemetry';
 import { ensureFirstDollarJourney, watchFirstDollarJourney } from '../services/firstDollarJourney';
 import { type FirstDollarJourney } from '../firstDollarJourney';
-import { RoadmapStepper } from './RoadmapStepper';
+import { RoadmapStepper, ROADMAP_STEPS, roadmapCurrentStepId } from './RoadmapStepper';
+import { countProjectsByWorkflowStage } from './studio/studioHubHelpers';
 import { ContentStudioWorkflow } from './ContentStudioWorkflow';
 import { AIMentorEntry } from './premium/AIMentorEntry';
 import { InsightCard } from './premium/InsightCard';
@@ -277,80 +278,28 @@ export default function Dashboard({
     );
   }
 
-  // Journey steps for roadmap (aligned with firstDollarJourney — same list as
-  // the Roadmap route, so Home and Roadmap show the same path).
-  const journeySteps = [
-    {
-      id: 'direction',
-      title: 'Choose a direction you can start with',
-      description:
-        'Write down one skill, experience, or interest you could share with someone else.',
-      phase: 'discover' as const,
-    },
-    {
-      id: 'person',
-      title: 'Name one person you can help',
-      description:
-        'Describe a specific person and one problem they have related to your direction.',
-      phase: 'discover' as const,
-    },
-    {
-      id: 'small_offer',
-      title: 'Sketch a small way to help',
-      description: 'Describe one small, concrete thing you could make or do for that person.',
-      phase: 'build' as const,
-    },
-    {
-      id: 'brand',
-      title: 'Build brand system',
-      description: 'Visual identity, voice, and positioning for your channel.',
-      phase: 'build' as const,
-    },
-    {
-      id: 'first_content',
-      title: 'Create first content',
-      description: 'Script, record, and publish your first piece.',
-      phase: 'build' as const,
-    },
-    {
-      id: 'audience',
-      title: 'Grow audience',
-      description: 'Consistent publishing and engagement to build a following.',
-      phase: 'monetize' as const,
-    },
-    {
-      id: 'offer',
-      title: 'Design your offer',
-      description: 'Productize your expertise into a paid offer.',
-      phase: 'monetize' as const,
-    },
-    {
-      id: 'launch',
-      title: 'Launch & iterate',
-      description: 'First dollar to sustainable revenue.',
-      phase: 'monetize' as const,
-    },
-  ];
+  // Roadmap steps come from the one shared ROADMAP_STEPS list (also used by
+  // the Roadmap route and the shell panel), so every surface shows the
+  // same path with the same wording.
+  const journeySteps = ROADMAP_STEPS;
 
   // Current step comes from the saved First Dollar journey — never inferred
   // from analytics milestones. Once the starting plan is done, brand and
   // draft state take over (same heuristic as the Roadmap route).
-  const hasDrafts = contentProjects.some((p) => (p.status || 'Draft').toLowerCase() === 'draft');
-  let currentStepId = 'direction';
-  if (firstDollar) {
-    if (firstDollar.status === 'completed') {
-      currentStepId = hasDrafts ? 'first_content' : milestoneBrandKit ? 'brand' : 'direction';
-    } else {
-      currentStepId = firstDollar.currentStep;
-    }
-  }
+  // Stage counts come from the shared helper the Studio page and hub lists
+  // use, so Home's numbers always equal the Studio page's for the same
+  // account — including the drafts figure the current-step heuristic reads.
+  const stageCounts = countProjectsByWorkflowStage(projects);
+  const hasDrafts = stageCounts.drafts > 0;
+  const currentStepId = roadmapCurrentStepId(firstDollar, hasDrafts, milestoneBrandKit);
 
-  // Content Studio workflow stages
+  // Content Studio workflow stages — counts from the shared stageCounts
+  // above (the Studio page's own helper), never hand-rolled per page.
   const studioStages = [
     {
       id: 'ideas' as const,
       label: 'Ideas',
-      count: 0,
+      count: stageCounts.ideas,
       icon: <Sparkle className="h-5 w-5" weight="bold" />,
       color: 'var(--accent)',
       description: 'Capture & refine concepts',
@@ -358,7 +307,7 @@ export default function Dashboard({
     {
       id: 'drafts' as const,
       label: 'Drafts',
-      count: contentProjects.filter((p) => p.status === 'draft').length,
+      count: stageCounts.drafts,
       icon: <PenTool className="h-5 w-5" weight="bold" />,
       color: '#8faa6e',
       description: 'Write & polish content',
@@ -366,7 +315,7 @@ export default function Dashboard({
     {
       id: 'published' as const,
       label: 'Published',
-      count: contentProjects.filter((p) => p.status === 'published').length,
+      count: stageCounts.published,
       icon: <ArrowUpRight className="h-5 w-5" weight="bold" />,
       color: '#d89b5c',
       description: 'Live & performing',
