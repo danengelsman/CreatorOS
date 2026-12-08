@@ -129,7 +129,6 @@ function StudioHome() {
             stages={studioStages}
             activeStage={studioActiveStage}
             onStageChange={handleStageChange}
-            onCreateContent={() => void navigate({ to: '/create' })}
           />
         </motion.section>
 
