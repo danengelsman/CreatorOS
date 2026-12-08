@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Plus, Pen, ArrowUpRight, Sparkle, Check } from '@phosphor-icons/react';
+import { Pen, ArrowUpRight, Sparkle, Check } from '@phosphor-icons/react';
 
 interface WorkflowStage {
   id: 'ideas' | 'drafts' | 'published';
@@ -14,7 +14,6 @@ interface ContentStudioWorkflowProps {
   stages: WorkflowStage[];
   activeStage: string;
   onStageChange: (stageId: string) => void;
-  onCreateContent: () => void;
   className?: string;
   /**
    * Compact rendering for the narrow (280px) side panel: smaller stage
@@ -65,7 +64,6 @@ export function ContentStudioWorkflow({
   stages,
   activeStage,
   onStageChange,
-  onCreateContent,
   className,
   compact = false,
 }: ContentStudioWorkflowProps) {
@@ -199,8 +197,8 @@ export function ContentStudioWorkflow({
                   </motion.h4>
                   {/* Descriptions wrap to two lines instead of truncating
                       mid-word ("CAPTURE & RE…"). Compact panels omit them
-                      entirely — the active-stage card below already shows
-                      the stage's description. */}
+                      entirely to keep the narrow panel to one line per
+                      stage. */}
                   {!compact && (
                     <motion.p
                       className={`
@@ -221,82 +219,11 @@ export function ContentStudioWorkflow({
         </div>
       </div>
 
-      {/* Active stage content area */}
-      <motion.div
-        className="card-glass p-4 min-h-[200px]"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-      >
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-title font-semibold">{stageConfig[activeStage].label}</h3>
-            <p className="text-caption text-[var(--label-secondary)] mt-0.5">
-              {stageConfig[activeStage].description}
-            </p>
-          </div>
-
-          {activeStage === 'ideas' && (
-            <motion.button
-              onClick={onCreateContent}
-              className="ios-button ios-button-filled gap-2"
-              whileTap={{ scale: 0.98 }}
-            >
-              <Plus className="h-4 w-4" weight="bold" />
-              New Idea
-            </motion.button>
-          )}
-        </div>
-
-        {/* Stage-specific content placeholder */}
-        <div className="space-y-3">
-          {activeStage === 'ideas' && (
-            <>
-              <div className="ios-card p-4 text-center border-dashed border-2 border-[var(--accent)]/30">
-                <Sparkle
-                  className="h-10 w-10 mx-auto mb-3"
-                  weight="bold"
-                  style={{ color: 'var(--accent)' }}
-                />
-                <p className="text-body text-[var(--label-secondary)]">
-                  Start your content journey by capturing ideas
-                </p>
-                <p className="text-caption text-[var(--label-tertiary)] mt-1">
-                  Tap "New Idea" to begin
-                </p>
-              </div>
-            </>
-          )}
-
-          {activeStage === 'drafts' && (
-            <div className="ios-card p-4 text-center border-dashed border-2 border-[#8faa6e]/30">
-              <Pen className="h-10 w-10 mx-auto mb-3" weight="bold" style={{ color: '#8faa6e' }} />
-              <p className="text-body text-[var(--label-secondary)]">
-                Your drafts will appear here
-              </p>
-              <p className="text-caption text-[var(--label-tertiary)] mt-1">
-                Move ideas forward to start writing
-              </p>
-            </div>
-          )}
-
-          {activeStage === 'published' && (
-            <div className="ios-card p-4 text-center border-dashed border-2 border-[#d89b5c]/30">
-              <ArrowUpRight
-                className="h-10 w-10 mx-auto mb-3"
-                weight="bold"
-                style={{ color: '#d89b5c' }}
-              />
-              <p className="text-body text-[var(--label-secondary)]">
-                Published content will appear here
-              </p>
-              <p className="text-caption text-[var(--label-tertiary)] mt-1">
-                Complete drafts to publish
-              </p>
-            </div>
-          )}
-        </div>
-      </motion.div>
+      {/* No placeholder "stage content" card below the stepper: it never
+          showed real project data and, on the Studio page, sat directly
+          above the real project column where the two could contradict
+          (navigation audit F2). The stepper itself is the whole surface;
+          the real stage content is the project list it selects. */}
     </div>
   );
 }

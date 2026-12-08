@@ -12,8 +12,7 @@ import { TEST_USER_PASSWORD, createEmulatorUser, uniqueEmulatorEmail } from './t
  * via "Build my channel style first" (/api/onboarding/generate-brand mocked),
  * and asserts:
  *   1. the handoff to the logged-in Home view (Today hero primary, with the
- *      AI Mentor entry, the Creator Roadmap stepper, and the Content Studio
- *      workflow),
+ *      AI Mentor entry),
  *   2. users/{uid}.onboardingAnswers landed in the EMULATOR Firestore
  *      (REST read with the user's ID token, same pattern as global-setup.ts),
  *   3. a reload does NOT remount onboarding (users/<uid> now exists).
@@ -211,10 +210,11 @@ test.describe('CreatorOS Onboarding → Dashboard handoff', () => {
     await expect(onboardingHeading).toHaveCount(0);
     const menuButton = page.locator('header button').first();
     await expect(menuButton).toBeVisible();
-    // Home leads with Today: the First Dollar hero, the AI Mentor entry, and
-    // the Creator Roadmap stepper.
+    // Home leads with Today: the First Dollar hero and the AI Mentor entry.
+    // (Navigation PR 2 removed the in-page Creator Roadmap stepper and
+    // Content Studio workflow sections from Home; the roadmap lives on the
+    // Roadmap route / shell panel and the workflow on the Studio page.)
     await expect(page.getByRole('heading', { name: 'Make your next move.' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Your Creator Roadmap' })).toBeVisible();
     // The AI Mentor entry's region is aria-label="AI Mentor" exactly; the
     // Dashboard also wraps it in a section labelled "AI mentor and
     // contextual insights", which a substring name match would also catch,

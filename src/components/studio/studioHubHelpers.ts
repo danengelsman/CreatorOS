@@ -74,6 +74,19 @@ export function earliestWorkflowStageWithWork(projects: any[]): WorkflowStageId 
   return 'ideas';
 }
 
+// The stage the Studio page should open on when navigation carried an
+// explicit choice (the shell panel's stage buttons pass ?stage=): a valid
+// requested stage wins outright — even when that stage has no projects yet,
+// the user asked for it and the stage view shows its empty state — and
+// anything else (missing, or not a workflow stage at all) falls back to the
+// earliest stage with work.
+export function initialWorkflowStage(requested: unknown, projects: any[]): WorkflowStageId {
+  if (requested === 'ideas' || requested === 'drafts' || requested === 'published') {
+    return requested;
+  }
+  return earliestWorkflowStageWithWork(projects);
+}
+
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 const templatePlatforms = new Map([
   ['Twitter', 'twitter'],

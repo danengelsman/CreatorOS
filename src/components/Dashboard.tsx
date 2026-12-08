@@ -1,12 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
-  ArrowUpRight,
   CaretRight as ChevronRight,
   CurrencyDollar,
   Eye,
   PenNib as PenTool,
-  Sparkle,
   Target,
   TrendUp,
   Users,
@@ -18,11 +16,6 @@ import Today from './Today';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { CreatorJourney, recordJourneyEvent } from '../services/creatorJourney';
 import { calculateOneLever } from '@/services/telemetry';
-import { ensureFirstDollarJourney, watchFirstDollarJourney } from '../services/firstDollarJourney';
-import { type FirstDollarJourney } from '../firstDollarJourney';
-import { RoadmapStepper, ROADMAP_STEPS, roadmapCurrentStepId } from './RoadmapStepper';
-import { countProjectsByWorkflowStage } from './studio/studioHubHelpers';
-import { ContentStudioWorkflow } from './ContentStudioWorkflow';
 import { AIMentorEntry } from './premium/AIMentorEntry';
 import { InsightCard } from './premium/InsightCard';
 
@@ -49,7 +42,6 @@ export default function Dashboard({
   const [journey, setJourney] = useState<CreatorJourney | null>(null);
   const [isJourneyLoading, setIsJourneyLoading] = useState(true);
   const [loadKey] = useState(0);
-  const [firstDollar, setFirstDollar] = useState<FirstDollarJourney | null>(null);
 
   useEffect(() => {
     if (!user?.uid) {
@@ -70,33 +62,6 @@ export default function Dashboard({
         setIsJourneyLoading(false);
       },
     );
-  }, [user?.uid]);
-
-  useEffect(() => {
-    if (!user?.uid) return;
-    let active = true;
-    let unsubscribe = () => {};
-    ensureFirstDollarJourney(user.uid)
-      .then((result) => {
-        if (!active) return;
-        setFirstDollar(result);
-        unsubscribe = watchFirstDollarJourney(
-          user.uid,
-          (updated) => {
-            if (active) setFirstDollar(updated);
-          },
-          (error) => {
-            console.warn('Could not sync your First Dollar path:', error);
-          },
-        );
-      })
-      .catch((error) => {
-        console.warn('Could not load your First Dollar path:', error);
-      });
-    return () => {
-      active = false;
-      unsubscribe();
-    };
   }, [user?.uid]);
 
   useEffect(() => {
@@ -277,50 +242,6 @@ export default function Dashboard({
       </p>
     );
   }
-
-  // Roadmap steps come from the one shared ROADMAP_STEPS list (also used by
-  // the Roadmap route and the shell panel), so every surface shows the
-  // same path with the same wording.
-  const journeySteps = ROADMAP_STEPS;
-
-  // Current step comes from the saved First Dollar journey — never inferred
-  // from analytics milestones. Once the starting plan is done, brand and
-  // draft state take over (same heuristic as the Roadmap route).
-  // Stage counts come from the shared helper the Studio page and hub lists
-  // use, so Home's numbers always equal the Studio page's for the same
-  // account — including the drafts figure the current-step heuristic reads.
-  const stageCounts = countProjectsByWorkflowStage(projects);
-  const hasDrafts = stageCounts.drafts > 0;
-  const currentStepId = roadmapCurrentStepId(firstDollar, hasDrafts, milestoneBrandKit);
-
-  // Content Studio workflow stages — counts from the shared stageCounts
-  // above (the Studio page's own helper), never hand-rolled per page.
-  const studioStages = [
-    {
-      id: 'ideas' as const,
-      label: 'Ideas',
-      count: stageCounts.ideas,
-      icon: <Sparkle className="h-5 w-5" weight="bold" />,
-      color: 'var(--accent)',
-      description: 'Capture & refine concepts',
-    },
-    {
-      id: 'drafts' as const,
-      label: 'Drafts',
-      count: stageCounts.drafts,
-      icon: <PenTool className="h-5 w-5" weight="bold" />,
-      color: '#8faa6e',
-      description: 'Write & polish content',
-    },
-    {
-      id: 'published' as const,
-      label: 'Published',
-      count: stageCounts.published,
-      icon: <ArrowUpRight className="h-5 w-5" weight="bold" />,
-      color: '#d89b5c',
-      description: 'Live & performing',
-    },
-  ];
 
   const openProject = (project: any) => {
     if (project?.type === 'content' && onOpenProject) onOpenProject(project);
@@ -598,46 +519,11 @@ export default function Dashboard({
         </div>
       </section>
 
-      {/* Roadmap Stepper - Full Width */}
-      <motion.section
-        className="card-glass p-5 md:p-6 my-6"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.35 }}
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-headline">Your Creator Roadmap</h2>
-        </div>
-        <RoadmapStepper
-          steps={journeySteps}
-          currentStepId={currentStepId}
-          onStepClick={(stepId) => {
-            // Navigate to relevant tab based on step
-            if (stepId === 'brand') setActiveTab('brand');
-            else if (stepId === 'first_content') setActiveTab('create');
-            else if (stepId === 'offer') setActiveTab('create');
-            else setActiveTab('roadmap');
-          }}
-        />
-      </motion.section>
-
-      {/* Content Studio Workflow */}
-      <motion.section
-        className="card-glass p-5 md:p-6 my-6"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-headline">Content Studio</h2>
-        </div>
-        <ContentStudioWorkflow
-          stages={studioStages}
-          activeStage="drafts"
-          onStageChange={() => setActiveTab('create')}
-          onCreateContent={() => setActiveTab('create')}
-        />
-      </motion.section>
+      {/* No in-page roadmap or Studio steppers here: the Roadmap lives on
+          its own route (and the shell panel), the Studio stages on the
+          Studio page. Home keeps Today, stats, resume, modules, and
+          insights — stacking the steppers here duplicated them on the
+          same screen (navigation audit F1). */}
 
       {/* Daily Creator Goal Tracker */}
       <DailyGoalTracker user={user} className="my-6" />

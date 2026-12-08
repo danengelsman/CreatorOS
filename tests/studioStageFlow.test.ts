@@ -10,6 +10,7 @@ import StudioHub from '../src/components/studio/StudioHub';
 import {
   countProjectsByWorkflowStage,
   earliestWorkflowStageWithWork,
+  initialWorkflowStage,
   makeProjectDraft,
   pipelineColumnForWorkflowStage,
   workflowStageForStudioStage,
@@ -105,6 +106,45 @@ describe('earliest workflow stage with work', () => {
       { type: 'content', status: 'Draft', studioStage: 'production' },
     ];
     expect(earliestWorkflowStageWithWork(projects)).toBe('drafts');
+  });
+});
+
+describe('initial workflow stage (navigation-requested stage)', () => {
+  // The Codex finding on PR #71: the shell panel's stage buttons navigate
+  // to Studio, and the clicked stage must survive the trip — an account
+  // with work in several stages must land on the stage that was clicked,
+  // not on the earliest stage with work.
+  it('honors the requested stage over the earliest stage with work', () => {
+    const projects = [
+      { type: 'content', status: 'Draft' },
+      { type: 'content', status: 'Draft', studioStage: 'production' },
+      { type: 'content', status: 'Published' },
+    ];
+    expect(initialWorkflowStage('published', projects)).toBe('published');
+    expect(initialWorkflowStage('drafts', projects)).toBe('drafts');
+    expect(initialWorkflowStage('ideas', projects)).toBe('ideas');
+  });
+
+  it('honors a requested stage that has no projects yet', () => {
+    const projects = [{ type: 'content', status: 'Draft' }];
+    expect(initialWorkflowStage('published', projects)).toBe('published');
+    expect(initialWorkflowStage('drafts', projects)).toBe('drafts');
+    expect(initialWorkflowStage('published', [])).toBe('published');
+  });
+
+  it('falls back to the earliest stage with work when no stage was requested', () => {
+    const projects = [{ type: 'content', status: 'Draft', studioStage: 'production' }];
+    expect(initialWorkflowStage(undefined, projects)).toBe('drafts');
+    expect(initialWorkflowStage(null, projects)).toBe('drafts');
+    expect(initialWorkflowStage(undefined, [])).toBe('ideas');
+  });
+
+  it('falls back when the requested value is not a workflow stage', () => {
+    const projects = [{ type: 'content', status: 'Published' }];
+    expect(initialWorkflowStage('complete', projects)).toBe('published');
+    expect(initialWorkflowStage('production', projects)).toBe('published');
+    expect(initialWorkflowStage('', projects)).toBe('published');
+    expect(initialWorkflowStage(42, projects)).toBe('published');
   });
 });
 

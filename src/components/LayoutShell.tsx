@@ -30,7 +30,11 @@ import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import BrandIcon from '@/components/BrandIcon';
 import MadeWithLove from '@/components/MadeWithLove';
 import { ContentStudioWorkflow } from '@/components/ContentStudioWorkflow';
-import { countProjectsByWorkflowStage } from '@/components/studio/studioHubHelpers';
+import {
+  countProjectsByWorkflowStage,
+  earliestWorkflowStageWithWork,
+  type WorkflowStageId,
+} from '@/components/studio/studioHubHelpers';
 import { RoadmapStepper, ROADMAP_STEPS, roadmapCurrentStepId } from '@/components/RoadmapStepper';
 
 const NAV_ITEMS = [
@@ -64,7 +68,6 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
   const brand = selectBrand(workspaceState, token);
   const projects = selectProjects(workspaceState, token);
   const [firstDollar, setFirstDollar] = useState<FirstDollarJourney | null>(null);
-  const [studioActiveStage, setStudioActiveStage] = useState('drafts');
   const userPhoto = user?.photoURL || '';
   const userName = user?.displayName || user?.email?.split('@')?.[0] || 'Creator';
 
@@ -111,8 +114,12 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
   const showRoadmapPanel = isThreePanelRoute && location.pathname !== '/roadmap';
 
   // Same pipeline-column counts the Studio page and hub lists use, so the
-  // side panel's stepper agrees with the columns it labels.
+  // side panel's stepper agrees with the columns it labels. The panel's
+  // highlighted stage is the earliest stage with work — the same rule the
+  // Studio page opens with — not a fixed local default (navigation
+  // audit F3).
   const stageCounts = countProjectsByWorkflowStage(projects);
+  const studioActiveStage = earliestWorkflowStageWithWork(projects);
 
   // Current step comes from the saved First Dollar journey — the shared
   // roadmapCurrentStepId rule, same as Home. Draft evidence is the shared
@@ -406,8 +413,19 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
                     <ContentStudioWorkflow
                       stages={studioStages}
                       activeStage={studioActiveStage}
-                      onStageChange={setStudioActiveStage}
-                      onCreateContent={() => void navigate({ to: '/create' })}
+                      // The panel is navigation, not a second Studio
+                      // page: clicking a stage goes to the Studio page
+                      // instead of only relighting the panel (audit F3).
+                      // The clicked stage rides along as ?stage= so the
+                      // Studio page opens on that stage's list, not on
+                      // its derived default. The stepper only ever
+                      // passes the three workflow stage ids.
+                      onStageChange={(stageId) =>
+                        void navigate({
+                          to: '/studio',
+                          search: { stage: stageId as WorkflowStageId },
+                        })
+                      }
                       compact
                     />
                   </div>
