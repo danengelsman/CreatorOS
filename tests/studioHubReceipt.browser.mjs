@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const reactDir = dirname(require.resolve('react'));
 const source = `
 import React from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom';
-import {Route} from './src/routes/_auth.studio.index'; import {useWorkspaceStore} from './src/store/ownedWorkspaceStore';
+import {Route} from './src/routes/_auth.studio.index.lazy'; import {useWorkspaceStore} from './src/store/ownedWorkspaceStore';
 const store=useWorkspaceStore.getState(); let token=store.changeAccount('A');
 const idea={title:'Same reference',description:'private'}; const other={title:'Other'};
 store.setSelectedIdea(token,idea); window.user={uid:'A'}; window.token=token;
@@ -23,10 +23,10 @@ window.mount=()=>flushSync(()=>root.render(<C/>)); window.unmount=()=>flushSync(
 window.switchAccount=uid=>flushSync(()=>{ token=useWorkspaceStore.getState().changeAccount(uid); window.user={uid}; window.token=token; if(uid==='A')useWorkspaceStore.getState().setSelectedIdea(token,idea); root.render(<C/>); });
 `;
 const mocks = {
-  router: `export const createFileRoute=()=>({component})=>({component,useSearch:()=>({})}); export const useNavigate=()=>()=>{window.opened=(window.opened||0)+1}`,
+  router: `export const createFileRoute=()=>({component})=>({component,useSearch:()=>({})}); export const createLazyFileRoute=()=>({component})=>({component,useSearch:()=>({})}); export const useNavigate=()=>()=>{window.opened=(window.opened||0)+1}`,
   auth: `export const useAuth=()=>({user:window.user,workspaceToken:window.token})`,
-  firebase: `export const db={}`,
-  firestore: `export const collection=()=>({}); export const doc=(...a)=>({id:a.length===3?a[2]:'p'+(Number(sessionStorage.getItem('next')||0)+1)}); export const serverTimestamp=()=>0;
+  firebase: `export const db={}; export const auth={currentUser:null};`,
+  firestore: `export const collection=()=>({}); export const doc=(...a)=>({id:a.length===3?a[2]:'p'+(Number(sessionStorage.getItem('next')||0)+1)}); export const serverTimestamp=()=>0; export const Timestamp=class Timestamp{};
  export const runTransaction=async (_db,cb)=>{if(window.failBefore){window.failBefore=false;throw Error('offline')}; const docs=JSON.parse(sessionStorage.getItem('docs')||'{}'); await cb({get:async ref=>({exists:()=>!!docs[ref.id],data:()=>docs[ref.id]}),set:(ref,v)=>{docs[ref.id]=v;sessionStorage.setItem('next',ref.id.slice(1))}}); sessionStorage.setItem('docs',JSON.stringify(docs)); if(window.hold){window.hold=false;await new Promise(resolve=>window.release=resolve)} if(window.failAfter){window.failAfter=false;throw Error('ambiguous')}};`,
   child: `import React from 'react';export default function Stub(){return null}`,
 };
