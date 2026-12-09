@@ -160,7 +160,13 @@ test.describe('CreatorOS End-to-End System Smoke Tests', () => {
     await expect(studioNavItem).toBeVisible();
     await studioNavItem.click();
     await expect(page).toHaveURL(/\/studio\/?$/);
-    await expect(page.getByRole('heading', { name: 'Ideas' })).toBeVisible();
+    // Scope to the pipeline column: the workflow stepper's stage button
+    // also carries an "Ideas" heading, so a bare heading lookup is ambiguous.
+    await expect(
+      page
+        .getByRole('region', { name: 'Ideas', exact: true })
+        .getByRole('heading', { name: 'Ideas', exact: true }),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'New project', exact: true }).click();
     await page.getByRole('button', { name: 'Create blank project', exact: true }).click();
     await expect(page).toHaveURL(/\/studio\/[^/?]+/);
