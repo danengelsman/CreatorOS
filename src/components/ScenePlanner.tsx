@@ -199,7 +199,7 @@ export default function ScenePlanner({
             <FilmScript size={22} className="text-[var(--accent)]" weight="fill" />
             <div>
               <h3 className="font-semibold text-[16px] text-[var(--label-primary)]">
-                Vertano Scene Planner
+                Scene Planner
               </h3>
               <p className="text-[12px] text-[var(--label-tertiary)]">
                 Segment scripts into timed visual beats & camera shot lists for YouTube

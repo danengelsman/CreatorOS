@@ -187,7 +187,7 @@ export default function Dashboard({
         title: 'Define your brand system',
         description: 'Lock in positioning, visual language, and voice before you publish.',
         insightType: 'action',
-        actionLabel: 'Open Brand Studio',
+        actionLabel: 'Open Brand Kit',
         onAction: () => setActiveTab('brand'),
       });
     } else if (projects.length === 0) {

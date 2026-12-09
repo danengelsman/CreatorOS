@@ -127,7 +127,7 @@ try {
     await reset(connected);
     await calendar();
     await open('a-recorded');
-    await expect(page.getByText(/Recorded Published.*not verified/)).toBeVisible();
+    await expect(page.getByText(/Published.*not verified/)).toBeVisible();
     await expect(page.getByText(/Saved auto-publish flag.*does not run/)).toBeVisible();
     assert.equal(
       await page.evaluate(() => window.writes.length),
@@ -164,7 +164,7 @@ try {
     await reset();
     await calendar();
     await open('a-' + id);
-    await expect(page.getByText(/Recorded Published/)).toHaveCount(0);
+    await expect(page.getByText('Published', { exact: true })).toHaveCount(0);
     await expect(
       page.getByText(/went live automatically|Successfully Auto-Published|Linked to Auto-Publish/),
     ).toHaveCount(0);
@@ -257,7 +257,7 @@ try {
   const recorded = page
     .locator('li')
     .filter({ has: page.getByRole('button', { name: 'a-recorded', exact: true }) });
-  await expect(recorded.getByText(/Recorded Published.*not verified/)).toBeVisible();
+  await expect(recorded.getByText(/Published.*not verified/)).toBeVisible();
   const correct = recorded.getByRole('button', {
     name: 'Correct recorded publication',
     exact: true,

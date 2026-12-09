@@ -29,6 +29,7 @@ import {
 import { makeProjectDraft } from './studio/studioHubHelpers';
 import { createProjectIfAbsent } from './studio/studioHubPersistence';
 import { ProgressPath } from './ProgressPath';
+import { ROADMAP_STEPS } from './RoadmapStepper';
 import { motion } from 'motion/react';
 
 type TodayProps = {
@@ -498,7 +499,15 @@ function TodaySession({ user, setActiveTab, token }: TodayProps & { token: Works
             <ProgressPath
               currentStep={currentStepNumber}
               totalSteps={totalSteps}
-              stepLabels={['Get started', 'Create', 'First dollar']}
+              // The nodes track the First Dollar journey steps, so they are
+              // labeled with the journey step names — the same short titles
+              // the roadmap uses for these steps — not the roadmap phase
+              // names (navigation audit F4).
+              stepLabels={JOURNEY_STEPS.map(
+                (journeyStep) =>
+                  ROADMAP_STEPS.find((step) => step.id === journeyStep.id)?.shortTitle ??
+                  journeyStep.title,
+              )}
               className="mb-6"
             />
 

@@ -97,8 +97,8 @@ export default function PublicationNotice({
       {isPublished(project) && !corrected && (
         <>
           <p>
-            Recorded Published — destination publication is not verified by CreatorOS. Check the
-            destination platform; this record alone does not establish whether a post went live.
+            Published — destination publication is not verified by CreatorOS. Check the destination
+            platform; this record alone does not establish whether a post went live.
           </p>
           <button
             type="button"

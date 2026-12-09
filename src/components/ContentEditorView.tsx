@@ -573,7 +573,7 @@ export default function ContentEditorView({
               strokeWidth={1.5}
               className="mr-1.5 hidden sm:inline-block text-[var(--accent)]"
             />
-            <span>Scene Plan</span>
+            <span>Scene Planner</span>
           </button>
           <button
             onClick={onPublish}

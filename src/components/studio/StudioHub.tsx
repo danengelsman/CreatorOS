@@ -42,15 +42,15 @@ type Props = {
 };
 
 const columns: { id: PipelineColumn; title: string; empty: string }[] = [
-  { id: 'ideation', title: 'In Ideation', empty: 'Your ideas and drafts will appear here.' },
+  { id: 'ideation', title: 'Ideas', empty: 'Your ideas and drafts will appear here.' },
   {
     id: 'production',
-    title: 'In Production',
+    title: 'Drafts',
     empty: 'Projects in progress, scheduled content, and ready projects appear here.',
   },
   {
     id: 'published',
-    title: 'Recorded Published',
+    title: 'Published',
     empty:
       'Items with a saved Published claim appear here; destination publication is not verified.',
   },
@@ -500,7 +500,7 @@ export function StudioHubContent({
                                 onClick={() => void changeStatus(project, 'ideation')}
                                 className={`${button} border border-[var(--separator)] disabled:opacity-50`}
                               >
-                                Move to ideation
+                                Move to Ideas
                               </button>
                             )}
                             {project.studioStage !== 'production' && (
@@ -510,7 +510,7 @@ export function StudioHubContent({
                                 onClick={() => void changeStatus(project, 'production')}
                                 className={`${button} border border-[var(--separator)] disabled:opacity-50`}
                               >
-                                Move to production
+                                Move to Drafts
                               </button>
                             )}
                             {project.studioStage !== 'complete' && (
