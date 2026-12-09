@@ -30,12 +30,13 @@ const mockFirebase = `
 export const auth = {currentUser:{uid:'u1'}}; export const db = {}; export const serverTimestamp = () => 'timestamp'; export const apiFetch = async () => ({ok:true,json:async()=>({text:'formatted'})});
 `;
 const mockFirestore = `
-export const doc = (_db,_col,id) => ({id}); export const collection = () => ({}); export const query = () => ({}); export const where = () => ({}); export const orderBy = () => ({});
+export const serverTimestamp = () => 'timestamp'; export const Timestamp = class Timestamp {};
+export const doc = (_db,col,id) => ({id,col}); export const collection = () => ({}); export const query = () => ({}); export const where = () => ({}); export const orderBy = () => ({});
 export const getDocs = async () => ({docs:[]}); export const getDoc = async () => ({exists:()=>true,data:()=>window.remote}); export const getDocFromServer = async () => {window.refreshCount = (window.refreshCount || 0) + 1; const captured = window.captureRefresh ? structuredClone(window.remote) : null; if(window.holdRefresh) await new Promise(resolve => {window.releaseRefresh=resolve}); return {exists:()=>true,data:()=>captured || window.remote,metadata:window.refreshMetadata ?? {fromCache:false,hasPendingWrites:false}};}; export const addDoc = async () => { throw Error('unexpected create'); }; export const updateDoc = async () => { throw Error('unexpected non-transactional save'); };
 export const runTransaction = async (_db, callback) => {
  if(window.holdSave) await new Promise(resolve => {window.releaseSave = resolve;});
  if(window.failSave) throw Error('offline');
- return callback({ get: async () => ({exists:()=>true, data:()=>window.remote}), update: (_ref, changes) => {window.writes.push({id:_ref.id,changes}); for(const [k,v] of Object.entries(changes)){ if(k.startsWith('data.')) window.remote.data[k.slice(5)] = v; else window.remote[k]=v; } } });
+ return callback({ get: async (ref) => ref?.col === 'first_dollar_journeys' ? {exists:()=>true, data:()=>({uid:ref.id,version:1,currentStep:'direction',status:'in_progress',answers:{},completedSteps:[],createdAt:new Timestamp(),updatedAt:new Timestamp()})} : {exists:()=>true, data:()=>window.remote}, update: (_ref, changes) => { if(_ref?.col === 'first_dollar_journeys') return; window.writes.push({id:_ref.id,changes}); for(const [k,v] of Object.entries(changes)){ if(k.startsWith('data.')) window.remote.data[k.slice(5)] = v; else window.remote[k]=v; } }, set: async (ref) => { if(ref?.col === 'first_dollar_journeys') return; throw Error('unexpected set'); } });
 };
 `;
 const mockAI = `
@@ -805,7 +806,10 @@ try {
     await page.getByRole('button', { name: 'Diagnose & Optimize' }).click();
     await page.getByRole('button', { name: 'Apply to Editor' }).click();
     assert.equal(await editor.inputValue(), 'NEW HOOK\n\nUnsaved current script');
-    await page.getByRole('button', { name: 'Scene Planner', exact: true }).click();
+    await page
+      .locator('#studio-inspector')
+      .getByRole('button', { name: 'Scene Planner', exact: true })
+      .click();
     await page
       .locator('#studio-inspector')
       .getByRole('button', { name: 'Segment Script into Visual Beats' })
@@ -921,6 +925,7 @@ try {
     assert.equal(await editor.inputValue(), 'Typed while saving');
     assert.equal(
       await page
+        .locator('#studio-inspector')
         .getByRole('button', { name: 'Scene Planner', exact: true })
         .getAttribute('aria-pressed'),
       'true',
