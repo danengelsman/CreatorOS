@@ -24,7 +24,7 @@ function App(){
 }
 const rootRoute=createRootRoute({component:App});
 const studio=createRoute({getParentRoute:()=>rootRoute,path:'/studio',component:()=> <div>Studio home</div>});
-const project=fileRoute.update({getParentRoute:()=>rootRoute,id:'/studio/$projectId',path:'/studio/$projectId'});
+const project=fileRoute.update({getParentRoute:()=>rootRoute,id:'/_auth/studio/$projectId',path:'/studio/$projectId'}).lazy(()=>import('./src/routes/_auth.studio.$projectId.lazy').then((d)=>d.Route));
 const router=createRouter({routeTree:rootRoute.addChildren([studio,project])});
 window.router=router;
 createRoot(document.getElementById('root')).render(<RouterProvider router={router}/>);
@@ -33,12 +33,13 @@ const mocks = {
   authContext: `import React from 'react'; export const AuthContext=React.createContext(null); export const useAuth=()=>React.useContext(AuthContext);`,
   firebase: `export const auth={currentUser:null}, db={}, serverTimestamp=()=>1; export const apiFetch=async()=>({ok:true,json:async()=>({text:'{}'})});`,
   firestore: `
-export const doc=(_db,_col,id)=>({id}), collection=()=>({}), query=()=>({}), where=()=>({}), orderBy=()=>({});
+export const doc=(_db,_col,id)=>({id,col:_col}), collection=()=>({}), query=()=>({}), where=()=>({}), orderBy=()=>({});
 export const onSnapshot=(ref,next,error)=>{const entry={ref,next,error,active:true}; window.listeners.push(entry); return ()=>{entry.active=false}};
 export const getDocs=async()=>({docs:[]});
 export const getDocFromServer=async()=>{if(window.holdRefresh) await new Promise(resolve=>window.releaseRefresh=resolve); if(window.failRefresh) throw Error('offline'); return {exists:()=>!!window.remote,data:()=>window.remote,metadata:window.refreshMetadata ?? {fromCache:false,hasPendingWrites:false}}};
 export const addDoc=async()=>{throw Error('unexpected create')}; export const updateDoc=async()=>{throw Error('unexpected update')};
-export const runTransaction=async(_db,fn)=>{if(window.holdSave) await new Promise(resolve=>window.releaseSave=resolve); return fn({get:async()=>({exists:()=>!!window.remote,data:()=>window.remote}),update:(ref,changes)=>{window.writes.push({id:ref.id,changes}); for(const [key,value] of Object.entries(changes)){if(key.startsWith('data.'))window.remote.data[key.slice(5)]=value;else window.remote[key]=value}}});};`,
+export const serverTimestamp=()=>1; export const Timestamp=class Timestamp{};
+export const runTransaction=async(_db,fn)=>{if(window.holdSave) await new Promise(resolve=>window.releaseSave=resolve); return fn({get:async(ref)=>ref?.col==='first_dollar_journeys'?{exists:()=>true,data:()=>({uid:ref.id,version:1,currentStep:'direction',status:'in_progress',answers:{},completedSteps:[],createdAt:new Timestamp(),updatedAt:new Timestamp()})}:{exists:()=>!!window.remote,data:()=>window.remote},update:(ref,changes)=>{if(ref?.col==='first_dollar_journeys')return; window.writes.push({id:ref.id,changes}); for(const [key,value] of Object.entries(changes)){if(key.startsWith('data.'))window.remote.data[key.slice(5)]=value;else window.remote[key]=value}},set:async(ref)=>{if(ref?.col==='first_dollar_journeys')return; throw Error('unexpected set')}});};`,
   gemini: `export const analyzeAndOptimizeRetention=async()=>({}); export const generateScenePlan=async()=>({}); export const repurposeContent=async()=>({}); export const scoreContent=async()=>({}); export const quickPolish=async x=>x; export const remixContent=async x=>x; export const generateContentIdeas=async()=>[]; export const optimizeSearchTerms=async()=>''; export const generateSmartSuggestions=async()=>({}); export const transcribeAudio=async()=>'';`,
   journey: `export const recordJourneyEvent=async()=>{};`,
   child: `import React from 'react'; export default function Stub(){return null}`,

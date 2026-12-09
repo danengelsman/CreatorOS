@@ -28,8 +28,8 @@ const mocks = {
   shell: `import React from 'react'; export default function Shell({children}){return <main>{children}</main>}`,
   dashboard: `import React,{useLayoutEffect} from 'react'; import Today from './src/components/Today'; export default function Dashboard({user,setActiveTab}){useLayoutEffect(()=>{if(window.beforeEffectsSwitch&&!window.switchedBeforeEffects){window.switchedBeforeEffects=true;window.transitionBeforeEffects()}},[]);return <Today user={user} setActiveTab={setActiveTab}/>}`,
   profile: `import React from 'react'; export default function Profile(){return <h1>Profile page</h1>}`,
-  firebase: `export const db={};export const serverTimestamp=()=>0;export const handleFirestoreError=()=>{};export const OperationType={WRITE:'write'};`,
-  firestore: `export const collection=()=>({});export const addDoc=async()=>({});`,
+  firebase: `export const db={};export const serverTimestamp=()=>0;export const handleFirestoreError=()=>{};export const OperationType={WRITE:'write'};export const apiFetch=async()=>({ok:true,json:async()=>({})});`,
+  firestore: `export const collection=()=>({});export const addDoc=async()=>({});export const doc=()=>({});export const runTransaction=async()=>{};export const serverTimestamp=()=>0;export const Timestamp=class Timestamp{};export const getDoc=async()=>({exists:()=>false,data:()=>undefined});`,
   journey: `const initial=uid=>({uid,version:1,currentStep:'direction',status:'in_progress',answers:{direction:uid+' current'},completedSteps:[]}); export const ensureFirstDollarJourney=async uid=>{(window.ensureCalls??=[]).push(uid);return initial(uid)};export const watchFirstDollarJourney=()=>()=>{};export const updateFirstDollarJourney=(uid,action)=>new Promise((resolve,reject)=>{window.pending={uid,action,resolve,reject}});`,
   stubroute: `import {createFileRoute} from '@tanstack/react-router'; export const Route=createFileRoute('/unused')({component:()=>null});`,
 };
@@ -89,7 +89,9 @@ const bundle = await build({
           namespace: 'mock',
         }));
         b.onResolve({ filter: /^\.\/routes\// }, (args) =>
-          kept.has(path.basename(args.path)) ? null : { path: args.path, namespace: 'stubroute' },
+          kept.has(path.basename(args.path).replace(/\.lazy$/, ''))
+            ? null
+            : { path: args.path, namespace: 'stubroute' },
         );
         b.onLoad({ filter: /.*/, namespace: 'stubroute' }, (args) => ({
           contents: `import {createFileRoute} from '@tanstack/react-router'; export const Route=createFileRoute('/${path.basename(args.path)}')({component:()=>null});`,
