@@ -112,18 +112,13 @@ export default function Dashboard({
     else setActiveTab('create');
   };
 
-  // Workspace indicators are informational only (brand, projects, audience
-  // size). Today's progress comes from the saved First Dollar journey — never
-  // inferred from analytics milestones, which are not evidence of completion.
+  // The First Dollar journey (Today, above) is the one progress system on
+  // Home. The old analytics milestone count ("N of 3 milestones complete",
+  // with 'Publish five pieces' counting every project regardless of status)
+  // competed with it and is removed: workspace indicators stay informational
+  // only, and progress is never inferred from analytics milestones, which
+  // are not evidence of completion.
   const milestoneBrandKit = !!brand;
-  const milestonePostsPublished = projects.length >= 5;
-  const milestoneFollowersReached = (summary?.totalFollowers || 0) >= 100;
-  const milestones = [
-    { label: 'Brand system established', completed: milestoneBrandKit },
-    { label: 'Publish five pieces', completed: milestonePostsPublished },
-    { label: 'Reach your first 100 followers', completed: milestoneFollowersReached },
-  ];
-  const completedMilestones = milestones.filter((item) => item.completed).length;
 
   const contentProjects = projects.filter((project) => project.type === 'content');
   const firstDraft =
@@ -216,17 +211,8 @@ export default function Dashboard({
       });
     }
 
-    // Add progress insight
-    if (completedMilestones > 0) {
-      items.push({
-        title: `${completedMilestones} of 3 milestones complete`,
-        description: "You're building the system before the scale.",
-        insightType: 'milestone',
-      });
-    }
-
     return items;
-  }, [milestoneBrandKit, projects.length, hasSignal, completedMilestones, setActiveTab]);
+  }, [milestoneBrandKit, projects.length, hasSignal, setActiveTab]);
 
   if (isProjectsLoading || isJourneyLoading) {
     return (
@@ -253,7 +239,7 @@ export default function Dashboard({
     .slice(0, 3);
 
   // Stat tiles (redesign mockup row). Values come from the analytics summary
-  // already loaded above — the same source FirstDollarDashboard reads. A tile
+  // already loaded above. A tile
   // renders the mockup's empty state (a dash) when the codebase has no real
   // figure for it: the summary reports views, not impressions, so Impressions
   // stays a dash rather than relabeling views as impressions.

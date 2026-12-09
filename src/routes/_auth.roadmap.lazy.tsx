@@ -114,8 +114,8 @@ function RoadmapPage() {
 
   const handleStepClick = (stepId: string) => {
     if (stepId === 'brand') void navigate({ to: '/brand' });
-    else if (stepId === 'first_content') void navigate({ to: '/create' });
-    else if (stepId === 'offer') void navigate({ to: '/create' });
+    else if (stepId === 'first_content') void navigate({ to: '/studio' });
+    else if (stepId === 'offer') void navigate({ to: '/studio' });
     else void navigate({ to: '/roadmap' });
   };
 
@@ -231,7 +231,7 @@ function RoadmapPage() {
         >
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-headline">Content Studio</h2>
-            <Link to="/create" className="ios-button ios-button-filled gap-2">
+            <Link to="/studio" className="ios-button ios-button-filled gap-2">
               Open Studio <ArrowRight size={16} weight="bold" />
             </Link>
           </div>
