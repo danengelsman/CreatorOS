@@ -62,7 +62,7 @@ const AuthBrandRoute = AuthBrandRouteImport.update({
   id: '/brand',
   path: '/brand',
   getParentRoute: () => AuthRoute,
-} as any)
+} as any).lazy(() => import('./routes/_auth.brand.lazy').then((d) => d.Route))
 const AuthCommunityRoute = AuthCommunityRouteImport.update({
   id: '/community',
   path: '/community',
@@ -77,22 +77,26 @@ const AuthDashboardRoute = AuthDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => AuthRoute,
-} as any)
+} as any).lazy(() =>
+  import('./routes/_auth.dashboard.lazy').then((d) => d.Route),
+)
 const AuthFirstDollarRoute = AuthFirstDollarRouteImport.update({
   id: '/first-dollar',
   path: '/first-dollar',
   getParentRoute: () => AuthRoute,
-} as any)
+} as any).lazy(() =>
+  import('./routes/_auth.first-dollar.lazy').then((d) => d.Route),
+)
 const AuthHelpRoute = AuthHelpRouteImport.update({
   id: '/help',
   path: '/help',
   getParentRoute: () => AuthRoute,
-} as any)
+} as any).lazy(() => import('./routes/_auth.help.lazy').then((d) => d.Route))
 const AuthHubRoute = AuthHubRouteImport.update({
   id: '/hub',
   path: '/hub',
   getParentRoute: () => AuthRoute,
-} as any)
+} as any).lazy(() => import('./routes/_auth.hub.lazy').then((d) => d.Route))
 const AuthIdeasRoute = AuthIdeasRouteImport.update({
   id: '/ideas',
   path: '/ideas',
@@ -102,7 +106,7 @@ const AuthProfileRoute = AuthProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
   getParentRoute: () => AuthRoute,
-} as any)
+} as any).lazy(() => import('./routes/_auth.profile.lazy').then((d) => d.Route))
 const AuthPromptsRoute = AuthPromptsRouteImport.update({
   id: '/prompts',
   path: '/prompts',
@@ -112,7 +116,7 @@ const AuthReportsRoute = AuthReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
   getParentRoute: () => AuthRoute,
-} as any)
+} as any).lazy(() => import('./routes/_auth.reports.lazy').then((d) => d.Route))
 const AuthRepurposeRoute = AuthRepurposeRouteImport.update({
   id: '/repurpose',
   path: '/repurpose',
@@ -127,7 +131,7 @@ const AuthRoadmapRoute = AuthRoadmapRouteImport.update({
   id: '/roadmap',
   path: '/roadmap',
   getParentRoute: () => AuthRoute,
-} as any)
+} as any).lazy(() => import('./routes/_auth.roadmap.lazy').then((d) => d.Route))
 const AuthStudioRoute = AuthStudioRouteImport.update({
   id: '/studio',
   path: '/studio',
@@ -137,22 +141,28 @@ const AuthSupportRoute = AuthSupportRouteImport.update({
   id: '/support',
   path: '/support',
   getParentRoute: () => AuthRoute,
-} as any)
+} as any).lazy(() => import('./routes/_auth.support.lazy').then((d) => d.Route))
 const AuthHelpTopicRoute = AuthHelpTopicRouteImport.update({
   id: '/help_/$topic',
   path: '/help/$topic',
   getParentRoute: () => AuthRoute,
-} as any)
+} as any).lazy(() =>
+  import('./routes/_auth.help_.$topic.lazy').then((d) => d.Route),
+)
 const AuthStudioIndexRoute = AuthStudioIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthStudioRoute,
-} as any)
+} as any).lazy(() =>
+  import('./routes/_auth.studio.index.lazy').then((d) => d.Route),
+)
 const AuthStudioProjectIdRoute = AuthStudioProjectIdRouteImport.update({
   id: '/$projectId',
   path: '/$projectId',
   getParentRoute: () => AuthStudioRoute,
-} as any)
+} as any).lazy(() =>
+  import('./routes/_auth.studio.$projectId.lazy').then((d) => d.Route),
+)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute

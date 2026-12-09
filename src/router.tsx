@@ -1,5 +1,6 @@
 import { createRouter } from '@tanstack/react-router';
 import { routeTree } from './routeTree.gen';
+import LoadingScreen from './components/LoadingScreen';
 
 export interface MyRouterContext {
   auth: {
@@ -10,6 +11,10 @@ export interface MyRouterContext {
 
 export const router = createRouter({
   routeTree,
+  // Leaf routes are lazy-loaded (see src/routes/*.lazy.tsx); show the same
+  // loading screen used at boot while a route chunk is in flight instead of
+  // a blank content area.
+  defaultPendingComponent: LoadingScreen,
   context: {
     auth: {
       user: null,

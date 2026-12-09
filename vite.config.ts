@@ -74,7 +74,6 @@ export default defineConfig(({ mode }) => {
               if (
                 id.includes('react') ||
                 id.includes('react-dom') ||
-                id.includes('recharts') ||
                 id.includes('lucide-react') ||
                 id.includes('motion')
               ) {
