@@ -1249,9 +1249,9 @@ export default function Create({
                       )}
                     >
                       {item === 'retention'
-                        ? 'Retention'
+                        ? 'Retention Lab'
                         : item === 'planner'
-                          ? 'Scene planner'
+                          ? 'Scene Planner'
                           : 'Repurpose'}
                     </button>
                   ))}

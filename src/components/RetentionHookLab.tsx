@@ -94,7 +94,7 @@ export default function RetentionHookLab({
           <div className="space-y-1">
             <div className="flex items-center gap-2 mb-1">
               <span className="text-[12px] font-extrabold uppercase tracking-widest text-[var(--accent)]">
-                Vertano Retention Lab
+                Retention Lab
               </span>
               <span className="text-[12px] text-[var(--separator)] px-1">&bull;</span>
               <span className="text-[12px] font-semibold text-[var(--label-tertiary)] flex items-center gap-1">

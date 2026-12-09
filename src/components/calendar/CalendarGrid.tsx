@@ -150,7 +150,7 @@ export default function CalendarGrid({
                       <div className="flex items-center justify-between gap-1 mt-1 border-t border-[var(--separator)]/20 pt-1 text-[8px] font-bold">
                         {isPublished ? (
                           <span className="text-emerald-500 flex items-center gap-0.5">
-                            <CheckCircle size={8} /> Recorded Published
+                            <CheckCircle size={8} /> Published
                           </span>
                         ) : (
                           <span className="text-[var(--label-tertiary)] flex items-center gap-0.5">

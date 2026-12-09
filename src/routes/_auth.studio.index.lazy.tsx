@@ -117,7 +117,7 @@ function StudioHome() {
         >
           Choose a project to open{' '}
           {inspector === 'retention'
-            ? 'Hook & Retention'
+            ? 'Retention Lab'
             : inspector === 'repurpose'
               ? 'Repurpose'
               : 'Scene Planner'}

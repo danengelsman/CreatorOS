@@ -160,7 +160,7 @@ test.describe('CreatorOS End-to-End System Smoke Tests', () => {
     await expect(studioNavItem).toBeVisible();
     await studioNavItem.click();
     await expect(page).toHaveURL(/\/studio\/?$/);
-    await expect(page.getByRole('heading', { name: 'In Ideation' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ideas' })).toBeVisible();
     await page.getByRole('button', { name: 'New project', exact: true }).click();
     await page.getByRole('button', { name: 'Create blank project', exact: true }).click();
     await expect(page).toHaveURL(/\/studio\/[^/?]+/);

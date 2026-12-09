@@ -805,7 +805,7 @@ try {
     await page.getByRole('button', { name: 'Diagnose & Optimize' }).click();
     await page.getByRole('button', { name: 'Apply to Editor' }).click();
     assert.equal(await editor.inputValue(), 'NEW HOOK\n\nUnsaved current script');
-    await page.getByRole('button', { name: 'Scene planner', exact: true }).click();
+    await page.getByRole('button', { name: 'Scene Planner', exact: true }).click();
     await page
       .locator('#studio-inspector')
       .getByRole('button', { name: 'Segment Script into Visual Beats' })
@@ -921,7 +921,7 @@ try {
     assert.equal(await editor.inputValue(), 'Typed while saving');
     assert.equal(
       await page
-        .getByRole('button', { name: 'Scene planner', exact: true })
+        .getByRole('button', { name: 'Scene Planner', exact: true })
         .getAttribute('aria-pressed'),
       'true',
     );

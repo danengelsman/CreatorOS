@@ -189,9 +189,9 @@ describe('StudioHub single-stage rendering', () => {
 
   it('renders all three columns when no stage is selected', () => {
     const html = renderToStaticMarkup(React.createElement(StudioHub, hubProps));
-    expect(html).toContain('In Ideation');
-    expect(html).toContain('In Production');
-    expect(html).toContain('Recorded Published');
+    expect(html).toContain('Ideas');
+    expect(html).toContain('Drafts');
+    expect(html).toContain('Published');
     expect(html).toContain('Oil change basics');
     expect(html).toContain('Launch video');
   });
@@ -200,10 +200,12 @@ describe('StudioHub single-stage rendering', () => {
     const html = renderToStaticMarkup(
       React.createElement(StudioHub, { ...hubProps, visibleColumn: 'ideation' as const }),
     );
-    expect(html).toContain('In Ideation');
+    expect(html).toContain('Ideas');
     expect(html).toContain('Oil change basics');
-    expect(html).not.toContain('In Production');
-    expect(html).not.toContain('Recorded Published');
+    // Column absence is asserted on the section ids: the bare stage names
+    // also appear in the visible column's "Move to …" action buttons.
+    expect(html).not.toContain('pipeline-production');
+    expect(html).not.toContain('pipeline-published');
     expect(html).not.toContain('Launch video');
   });
 
@@ -211,11 +213,11 @@ describe('StudioHub single-stage rendering', () => {
     const html = renderToStaticMarkup(
       React.createElement(StudioHub, { ...hubProps, visibleColumn: 'production' as const }),
     );
-    expect(html).toContain('In Production');
+    expect(html).toContain('Drafts');
     expect(html).toContain(
       'Projects in progress, scheduled content, and ready projects appear here.',
     );
-    expect(html).not.toContain('In Ideation');
+    expect(html).not.toContain('pipeline-ideation');
     expect(html).not.toContain('Oil change basics');
   });
 });
