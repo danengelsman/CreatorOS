@@ -1,47 +1,71 @@
 # CreatorOS
 
-**CreatorOS** (also featuring internal tools like the _Vertano Scene Planner_ & _Retention Lab_) is the ultimate operating system for modern content creators. It provides an end-to-end suite of tools designed to help you go from zero subscribers to your first dollar by streamlining branding, ideation, content creation, audience retention, and monetization.
+**From your first idea to your first dollar.**
 
-## 🚀 Features
+CreatorOS is a workspace for day-zero YouTube creators — people starting a channel from zero who need one place to go from an idea to a finished video.
 
-CreatorOS acts as a complete full-stack environment tailored for YouTube, TikTok, and cross-platform creators.
+The creation pipeline is built and working today:
 
-### 🎬 Studio & Content Creation
+**Idea → Script → Scene Planner & Storyboard → Per-scene AI clips → Assembled, downloadable MP4**
 
-- **Content Studio & Editor:** A rich text editor integrated with AI-powered quick polish, script formatting, and voiceover generation.
+"First dollar" is the destination the product is built around. The roadmap guidance that gets you there lives in Home and the Roadmap. Publishing, billing, and revenue tracking are not shipped yet — see [Roadmap / Not yet shipped](#-roadmap--not-yet-shipped) for the honest list.
+
+> Status: beta. YouTube is the supported platform today.
+
+## 🚀 What it is
+
+- **Who it's for:** first-time / day-zero YouTube creators, starting from zero subscribers
+- **What it does today:** branding, ideation, scripting, scene planning, retention checks, and real video generation and assembly, with YouTube analytics for connected channels
+- **What it does not do yet:** publish videos for you, charge subscriptions, track revenue, or provide a working creator community — those are on the roadmap, not in the product
+
+## 🎬 Shipped features
+
+### Studio & Content Creation
+
+- **Content Studio & Editor:** A rich text editor with AI quick polish, script formatting, and voiceover generation. Projects are organised as Ideas / Drafts / Published.
 - **Scene Planner:** Segments your scripts into timed visual beats, assigns camera shot lists, estimates video lengths, and generates Plan A (Stock Query) and Plan B (AI Image Prompt) visual ideas.
-- **Retention Lab:** An algorithmic First 5s Optimizer that diagnoses retention risks for your video hooks, offering second-by-second attention heatmaps and high-converting viral hook rewrites.
-- **Video Studio:** Generates AI-driven imagery, applies panning effects, synchronizes text-to-speech narration, and provides playback controls for a fully functional video prototype.
-- **Content Repurposer:** Automatically adapts existing content (e.g., YouTube scripts) into Twitter threads, LinkedIn posts, or blog articles with context-aware Gemini AI.
+- **Storyboard Panel:** Plan your scenes visually alongside the Scene Planner in Studio.
+- **Video Studio:** Generates a video clip for each scene using AI (via Replicate), then assembles the clips into one finished, downloadable MP4, re-hosted in Firebase Storage. This is a real finished video — not a mockup or prototype.
+- **Retention Lab:** A First 5 Seconds optimizer that diagnoses retention risks in your video hooks, offering second-by-second attention heatmaps and hook rewrites.
+- **Content Repurposer:** Adapts existing content (e.g. YouTube scripts) into Twitter threads, LinkedIn posts, or blog articles with Gemini AI.
+- **Video Analyzer:** Review and analyse video content for improvement opportunities.
+- **Content Calendar:** Plan and schedule your content work.
 
 ### 🎨 Brand & Ideation
 
-- **Branding Engine:** Generates brand guidelines, custom color palettes, brand voice parameters, and logos tailored to your specific niche.
-- **Video Ideas Pipeline:** Suggests high-performing video concepts based on your audience, niche, and trends, giving you a continuous pipeline of ideas.
+- **Brand Kit / Branding Engine:** Generates brand guidelines, custom colour palettes, brand voice parameters, and logos tailored to your niche. Brand identity: Copper Glacier.
+- **Video Ideas Pipeline:** Suggests video concepts based on your audience, niche, and trends, giving you a continuous pipeline of ideas.
+- **AI Coach:** Guidance inside the ideation flow to help refine ideas and pick a direction.
 - **Perfect Prompt Co-Pilot:** An AI prompt builder to help you communicate effectively with AI tools for maximum creative output.
+- **Viral Templates:** Reusable templates modelled on proven video formats.
+- **Signal Scanner:** Surfaces trend and topic signals to feed your next ideas.
+- **Avatar Generator:** Generate avatar imagery for your channel and content.
 
 ### 📈 Growth & Analytics
 
-- **First Dollar Dashboard:** Tracks your monetization journey, giving actionable product and strategy recommendations scaled to your current follower count (0-1K, 1K-10K, etc.).
-- **Dashboard & Reports:** A unified view of your projects, analytics (YouTube/TikTok sync), and overall content performance.
-- **Roadmap:** A visualized path from starting out to hitting major revenue milestones, keeping you focused on the right growth levers.
-- **Creator Hub & Community:** Connect, chat, and view leaderboards of fellow creators scaling their channels.
+- **Home & Roadmap:** A visualised path from starting out to major milestones, with monetization-readiness guidance scaled to where you are (0–1K, 1K–10K, etc.). This is guidance, not revenue tracking — CreatorOS does not yet see or record money you earn.
+- **Dashboard & Reports:** A unified view of your projects and content performance, with **YouTube** analytics for connected channels. TikTok analytics are **not** shipped (see Roadmap).
 
 ### ⚙️ System & Settings
 
-- **Profile Management:** Set up your creator profile, link platform accounts, and manage subscriptions.
-- **Help Center & Support Hub:** Built-in guidance, tutorials, and developer/support access for account troubleshooting.
-- **Firebase Integration:** Secure authentication, real-time Firestore database sync, and robust session management.
+- **Profile Management:** Set up your creator profile and link platform accounts via OAuth. Connected account tokens are stored encrypted.
+- **Help Center & Support Hub:** Built-in guidance, tutorials, and support access for account troubleshooting.
+- **Firebase Integration:** Secure authentication (Firebase Auth), real-time Firestore database sync, and robust session management.
+- **Usage controls:** Per-user AI quota ledger and rate limiting on AI features.
 
 ## 🛠️ Tech Stack
 
 - **Frontend Framework:** React 19 + Vite
 - **Language:** TypeScript
-- **Styling:** Tailwind CSS + Phosphor Icons
-- **Animations:** Motion (framer-motion)
-- **Backend/API:** Node.js + Express (serving as an API proxy for Gemini services and internal routing)
-- **Database & Auth:** Firebase (Firestore & Authentication)
-- **AI Integration:** Google GenAI SDK (Gemini 2.5 Flash / Pro) for text, image, and data generation tasks.
+- **Routing / State:** TanStack Router, Zustand, TanStack Query
+- **Styling:** Tailwind CSS 4 + Phosphor Icons (Lucide also present)
+- **Animations:** Motion
+- **Backend / API:** Node.js + Express (API proxy for AI services, OAuth, and video generation/assembly)
+- **Database & Auth:** Firebase (Firestore & Authentication), Firebase Storage for generated video
+- **AI — text, image, and data:** Google GenAI SDK (Gemini 3 family)
+- **AI — video:** Replicate (per-scene clip generation and FFmpeg assembly)
+- **Hosting:** Vercel
+- **Testing:** Vitest unit tests (~476 tests) and Playwright end-to-end tests; routes are lazy-loaded / code-split
 
 ## 🔧 Installation & Setup
 
@@ -55,9 +79,31 @@ CreatorOS acts as a complete full-stack environment tailored for YouTube, TikTok
    Create a `.env` file based on `.env.example` and add your keys:
 
    ```env
-   GEMINI_API_KEY=your_gemini_api_key
-   # Firebase configuration variables
+   # AI — required for text, image, and data generation
+   GEMINI_API_KEY=
+
+   # AI video — required for Video Studio clip generation and assembly
+   # ⚠️ Used by the server but NOT yet listed in .env.example — add it manually
+   REPLICATE_API_TOKEN=
+
+   # YouTube / Google OAuth
+   GOOGLE_CLIENT_ID=
+   GOOGLE_CLIENT_SECRET=
+
+   # TikTok OAuth (scaffolding only — TikTok analytics are not shipped yet)
+   TIKTOK_CLIENT_KEY=
+   TIKTOK_CLIENT_SECRET=
+
+   # HMAC secret for OAuth state (any strong random string, e.g. `openssl rand -base64 32`)
+   OAUTH_STATE_SECRET=
+
+   # 32-byte key for AES-256-GCM token encryption at rest (64-char hex, e.g. `openssl rand -hex 32`)
+   TOKEN_ENCRYPTION_KEY=
+
+   APP_URL=
    ```
+
+   Without `REPLICATE_API_TOKEN`, the app runs but Video Studio clip generation and final assembly will fail. Without the Google OAuth variables, YouTube account linking will not work.
 
 3. **Start Development Server:**
 
@@ -68,18 +114,41 @@ CreatorOS acts as a complete full-stack environment tailored for YouTube, TikTok
    The application will start on `http://localhost:3000`.
 
 4. **Production Build:**
+
    ```bash
    npm run build
    npm start
    ```
 
+## 🧪 Testing
+
+```bash
+npm run test:unit   # Vitest unit tests
+npm run test:e2e    # Playwright end-to-end tests
+npm run lint        # TypeScript type check + ESLint
+```
+
 ## 🧠 AI Capabilities
 
-CreatorOS leverages the **Gemini 2.5 Flash** model for highly responsive generative tasks:
+CreatorOS uses the **Gemini 3** family for responsive generative tasks, and **Replicate** for video:
 
 - **Text & Script Generation:** Writing, polishing, and adapting video scripts.
-- **Structural Analysis:** The _Retention Lab_ and _Scene Planner_ parse complex creative text and output strict JSON structures for visual beat mapping and retention scoring.
-- **Asset Generation:** Generates voiceovers (TTS) and dynamic images for video mockups.
+- **Structural Analysis:** The Retention Lab and Scene Planner parse creative text and output strict JSON structures for visual beat mapping and retention scoring.
+- **Asset Generation:** Voiceovers (TTS) and dynamic images for scenes.
+- **Video Generation & Assembly:** Per-scene AI clips generated via Replicate, assembled with FFmpeg into a single MP4.
+
+## 🗺️ Roadmap / Not yet shipped
+
+These are planned or in progress. They are **not** in the product today, and nothing in this README should be read as claiming they are:
+
+- **One-click publishing to YouTube** — today you download the finished MP4 and upload it yourself. Background one-click integrations with major platforms, with verified (not self-reported) metrics, are the planned direction.
+- **Billing & subscriptions** — there is no payment system in the product today and no way to manage a subscription. The planned model is $19/mo, starting when a creator reaches YouTube monetization eligibility (1,000 subscribers + 4,000 watch hours), after a 30-day gift window.
+- **Revenue / monetization tracking** — Home and the Roadmap give monetization guidance only; CreatorOS does not yet track earnings.
+- **A real creator community** — the Community screen currently shows sample data (a placeholder leaderboard and feed). There is no chat and no live community backend yet.
+- **TikTok analytics** — TikTok OAuth scaffolding exists, but no real TikTok data flows into reports yet. CreatorOS is YouTube-only in practice today.
+- **Google app verification** — verification is still pending, which currently limits YouTube channel connections for creators other than the app owner.
+- **Voice cloning** — planned as a self-hosted, open-source addition; not shipped.
+- **A metrics page based on real past-posting performance**, with improvement recommendations — planned, building on the YouTube analytics already connected.
 
 ## 📄 License
 
