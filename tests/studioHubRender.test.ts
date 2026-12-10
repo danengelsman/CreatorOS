@@ -87,6 +87,66 @@ describe('StudioHub rendering', () => {
     expect(html).not.toContain('Change stage for Legacy live');
   });
 
+  it('offers mark-as-published on a Drafts-column project that is not schedule-managed', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(StudioHub, {
+        ...props,
+        projects: [
+          {
+            id: 'ready',
+            userId: 'owner',
+            type: 'content',
+            name: 'Ready draft',
+            status: 'Draft',
+            studioStage: 'production',
+          },
+        ],
+      }),
+    );
+    expect(html.indexOf('Ready draft')).toBeGreaterThan(html.indexOf('pipeline-production'));
+    expect(html.indexOf('Ready draft')).toBeLessThan(html.indexOf('pipeline-published'));
+    expect(html).toContain('Mark as published');
+    expect(html).toContain('Mark ready');
+  });
+
+  it('does not offer mark-as-published on an Ideas-column project', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(StudioHub, {
+        ...props,
+        projects: [
+          { id: 'early', userId: 'owner', type: 'content', name: 'Early idea', status: 'Draft' },
+        ],
+      }),
+    );
+    expect(html.indexOf('Early idea')).toBeGreaterThan(html.indexOf('pipeline-ideation'));
+    expect(html.indexOf('Early idea')).toBeLessThan(html.indexOf('pipeline-production'));
+    expect(html).not.toContain('Mark as published');
+  });
+
+  it('shows the saved YouTube link and marked date on a published project', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(StudioHub, {
+        ...props,
+        projects: [
+          {
+            id: 'live',
+            userId: 'owner',
+            type: 'content',
+            name: 'Live video',
+            status: 'Published',
+            published: true,
+            publishedUrl: 'https://www.youtube.com/watch?v=abc123',
+            publishedAt: new Date(2026, 11, 1),
+          },
+        ],
+      }),
+    );
+    expect(html.indexOf('Live video')).toBeGreaterThan(html.indexOf('pipeline-published'));
+    expect(html).toContain('href="https://www.youtube.com/watch?v=abc123"');
+    expect(html).toContain('Watch on YouTube');
+    expect(html).toContain('You marked this published on');
+  });
+
   it('places only content projects into the mapped columns without hiding legacy statuses', () => {
     const html = renderToStaticMarkup(
       React.createElement(StudioHub, {

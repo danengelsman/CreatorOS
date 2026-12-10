@@ -80,6 +80,29 @@ it('corrects recorded publication explicitly without touching content or schedul
   });
 });
 
+it('correction clears the saved publication link and date along with the claim', async () => {
+  current = {
+    userId: 'owner',
+    type: 'content',
+    status: 'Published',
+    published: true,
+    publishedUrl: 'https://www.youtube.com/watch?v=abc123',
+    publishedAt: new Date(123),
+    data: { body: 'keep' },
+  };
+  tx.update.mockClear();
+  fence.mockClear();
+  await correctRecordedPublication(db, ref, 'owner', current);
+  expect(fence).toHaveBeenCalled();
+  expect(tx.update).toHaveBeenCalledWith(ref, {
+    status: 'Draft',
+    published: false,
+    publishedUrl: null,
+    publishedAt: null,
+    updatedAt: 'timestamp',
+  });
+});
+
 it('rejects clearing when an absent publication field changed after confirmation', async () => {
   current = {
     userId: 'owner',

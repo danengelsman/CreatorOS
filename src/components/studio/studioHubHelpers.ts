@@ -9,6 +9,46 @@ export function isPublished(project: any): boolean {
   return project?.published === true || normalizedStatus(project?.status) === 'published';
 }
 
+// The link a user saved when they marked a project published themselves.
+// Only http(s) links are ever rendered or stored, so a saved value can be
+// used as an href as-is. Anything else is rejected with a plain-language
+// error in the form rather than silently dropped.
+export type PublishedUrlParse = { ok: true; url: string | null } | { ok: false };
+
+export function parsePublishedUrl(raw: unknown): PublishedUrlParse {
+  if (typeof raw !== 'string') return { ok: false };
+  const trimmed = raw.trim();
+  if (!trimmed) return { ok: true, url: null };
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { ok: false };
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return { ok: false };
+  return { ok: true, url: trimmed };
+}
+
+export function savedPublishedUrl(project: any): string | null {
+  const parsed = parsePublishedUrl(project?.publishedUrl);
+  return parsed.ok ? parsed.url : null;
+}
+
+// The date the user marked the project published, from the stored
+// publishedAt value (Firestore Timestamp, Date, or date string).
+export function publishedDate(project: any): Date | null {
+  const value = project?.publishedAt;
+  const date =
+    typeof value?.toDate === 'function'
+      ? value.toDate()
+      : value instanceof Date
+        ? value
+        : typeof value === 'string' || typeof value === 'number'
+          ? new Date(value)
+          : null;
+  return date && !Number.isNaN(date.getTime()) ? date : null;
+}
+
 export function isScheduleManaged(project: any): boolean {
   return (
     !!project?.autoPublish ||

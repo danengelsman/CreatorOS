@@ -56,6 +56,9 @@ export default function PublicationNotice({
         ? 'change the recorded Published status to Draft'
         : 'keep the current status',
       project.published === true ? 'clear the recorded published flag' : 'keep other flags',
+      ...(typeof project.publishedUrl === 'string' && project.publishedUrl
+        ? ['remove the saved YouTube link and date']
+        : []),
     ];
     if (
       !window.confirm(
