@@ -84,9 +84,7 @@ const AuthFirstDollarRoute = AuthFirstDollarRouteImport.update({
   id: '/first-dollar',
   path: '/first-dollar',
   getParentRoute: () => AuthRoute,
-} as any).lazy(() =>
-  import('./routes/_auth.first-dollar.lazy').then((d) => d.Route),
-)
+} as any)
 const AuthHelpRoute = AuthHelpRouteImport.update({
   id: '/help',
   path: '/help',

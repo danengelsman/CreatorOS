@@ -41,7 +41,6 @@ const kept = new Set([
   '_auth.community',
   '_auth.profile',
   '_auth.dashboard',
-  '_auth.first-dollar',
 ]);
 console.log('Building harness');
 const bundle = await build({
@@ -68,7 +67,7 @@ const bundle = await build({
           path: 'shell',
           namespace: 'mock',
         }));
-        b.onResolve({ filter: /^@\/components\/(Dashboard|FirstDollarDashboard)$/ }, () => ({
+        b.onResolve({ filter: /^@\/components\/Dashboard$/ }, () => ({
           path: 'dashboard',
           namespace: 'mock',
         }));
@@ -126,7 +125,7 @@ try {
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
   };
   if (!process.env.TEST_CASE || process.env.TEST_CASE === 'pre-effect') {
-    for (const route of ['/dashboard', '/first-dollar']) {
+    for (const route of ['/dashboard']) {
       for (const switches of [['B'], ['B', 'A']]) {
         await page.goto('https://local.test' + route);
         await page.evaluate((switches) => {
@@ -187,7 +186,7 @@ try {
     console.log('PASS navigation keyboard, reload, back and profile');
   }
   if (process.env.TEST_CASE !== 'navigation' && process.env.TEST_CASE !== 'pre-effect') {
-    for (const route of ['/dashboard', '/first-dollar']) {
+    for (const route of ['/dashboard']) {
       await open(route);
       const answer = page.locator('#today-answer');
       await answer.waitFor();

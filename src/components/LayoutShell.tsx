@@ -158,8 +158,8 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
 
   const handleStepClick = (stepId: string) => {
     if (stepId === 'brand') void navigate({ to: '/brand' });
-    else if (stepId === 'first_content') void navigate({ to: '/create' });
-    else if (stepId === 'offer') void navigate({ to: '/create' });
+    else if (stepId === 'first_content') void navigate({ to: '/studio' });
+    else if (stepId === 'offer') void navigate({ to: '/studio' });
     else void navigate({ to: '/roadmap' });
   };
 
