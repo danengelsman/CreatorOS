@@ -70,3 +70,41 @@ export async function updateStudioStage(
     tx.update(ref, { studioStage: stage, updatedAt: serverTimestamp() });
   });
 }
+
+// Records the user's own claim that they published this project on the
+// destination platform themselves. CreatorOS does not upload anything; this
+// only saves the claim, the optional link the user pasted, and the date.
+export async function markProjectPublished(
+  db: Firestore,
+  ref: DocumentReference,
+  userId: string,
+  publishedUrl: string | null,
+  isCurrent: () => boolean = () => true,
+): Promise<void> {
+  if (!isCurrent()) throw new Error('Account changed');
+  await runTransaction(db, async (tx) => {
+    const snapshot = await tx.get(ref);
+    if (!isCurrent()) throw new Error('Account changed');
+    if (!snapshot.exists())
+      throw new Error('This project no longer exists. Refresh and try again.');
+    const project = snapshot.data();
+    if (project.userId !== userId || project.type !== 'content')
+      throw new Error('This project is no longer available. Refresh and try again.');
+    if (isPublished(project)) {
+      throw new Error('This project is already marked as published.');
+    }
+    if (isScheduleManaged(project))
+      throw new Error(
+        'This project has saved scheduling metadata. Clear it explicitly in Calendar before marking it published.',
+      );
+    const stageFence = await prepareStudioOwnerFence(tx, db, userId, isCurrent);
+    stageFence();
+    tx.update(ref, {
+      status: 'Published',
+      published: true,
+      publishedUrl,
+      publishedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  });
+}

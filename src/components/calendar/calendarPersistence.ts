@@ -121,6 +121,11 @@ export async function correctRecordedPublication(
     tx.update(ref, {
       ...(status === 'published' ? { status: 'Draft' } : {}),
       ...(project.published === true ? { published: false } : {}),
+      // A corrected record no longer claims a publication, so the link and
+      // date saved with the claim are cleared with it. Legacy records that
+      // never had them are left byte-for-byte alone.
+      ...(project.publishedUrl != null ? { publishedUrl: null } : {}),
+      ...(project.publishedAt != null ? { publishedAt: null } : {}),
       updatedAt: serverTimestamp(),
     });
   });

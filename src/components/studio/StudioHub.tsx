@@ -11,11 +11,18 @@ import {
   getPipelineColumn,
   isScheduleManaged,
   makeProjectDraft,
+  parsePublishedUrl,
+  publishedDate,
+  savedPublishedUrl,
   type PipelineColumn,
   type StarterKind,
   type StudioStage,
 } from './studioHubHelpers';
-import { createProjectIfAbsent, updateStudioStage } from './studioHubPersistence';
+import {
+  createProjectIfAbsent,
+  markProjectPublished,
+  updateStudioStage,
+} from './studioHubPersistence';
 import { clearPending, readPending, writePending, type PendingCreate } from './studioHubRecovery';
 import type { selectSelectedIdeaReceipt } from '../../store/ownedWorkspaceStore';
 
@@ -144,6 +151,9 @@ export function StudioHubContent({
   const [savedId, setSavedId] = useState<string | null>(null);
   const [statusErrors, setStatusErrors] = useState<Record<string, string>>({});
   const [updating, setUpdating] = useState<Record<string, boolean>>({});
+  const [publishFormId, setPublishFormId] = useState<string | null>(null);
+  const [publishUrlDraft, setPublishUrlDraft] = useState('');
+  const [publishUrlError, setPublishUrlError] = useState('');
   const createLock = useRef(false);
   const openedSaved = useRef(false);
   const statusLocks = useRef(new Set<string>());
@@ -327,6 +337,59 @@ export function StudioHubContent({
     }
   };
 
+  const openPublishForm = (project: any) => {
+    setPublishFormId(project.id);
+    setPublishUrlDraft('');
+    setPublishUrlError('');
+  };
+
+  const closePublishForm = () => {
+    setPublishFormId(null);
+    setPublishUrlDraft('');
+    setPublishUrlError('');
+  };
+
+  // Saves the user's own claim that they published this project on YouTube
+  // themselves. CreatorOS uploads nothing; see markProjectPublished.
+  const markPublished = async (project: any) => {
+    if (statusLocks.current.has(project.id) || !user?.uid || project.userId !== user.uid) return;
+    const parsed = parsePublishedUrl(publishUrlDraft);
+    if (!parsed.ok) {
+      setPublishUrlError(
+        'That does not look like a web link. Check the link, or clear the box and save without one.',
+      );
+      return;
+    }
+    setPublishUrlError('');
+    statusLocks.current.add(project.id);
+    setUpdating((current) => ({ ...current, [project.id]: true }));
+    setStatusErrors((current) => ({ ...current, [project.id]: '' }));
+    try {
+      await markProjectPublished(
+        db,
+        doc(db, 'projects', project.id),
+        user.uid,
+        parsed.url,
+        isCurrentOwner,
+      );
+      if (isCurrentOwner?.() ?? true) closePublishForm();
+    } catch (error) {
+      if (!(isCurrentOwner?.() ?? true)) return;
+      console.error('Could not mark project as published:', error);
+      setStatusErrors((current) => ({
+        ...current,
+        [project.id]:
+          error instanceof Error && !('code' in error)
+            ? error.message
+            : 'The change could not be saved. Check your connection and try again.',
+      }));
+    } finally {
+      statusLocks.current.delete(project.id);
+      if (isCurrentOwner?.() ?? true)
+        setUpdating((current) => ({ ...current, [project.id]: false }));
+    }
+  };
+
   const visibleProjects = contentProjects(projects);
   const visibleColumns = visibleColumn
     ? columns.filter((column) => column.id === visibleColumn)
@@ -436,10 +499,33 @@ export function StudioHubContent({
                           </span>
                         )}
                         {column.id === 'published' ? (
-                          <p className="mt-3 text-xs text-[var(--label-secondary)]">
-                            This saved publication claim is not verified. Check the destination
-                            platform or explicitly correct the record below.
-                          </p>
+                          <div className="mt-3 space-y-2">
+                            <p className="text-xs text-[var(--label-secondary)]">
+                              This saved publication claim is not verified. Check the destination
+                              platform or explicitly correct the record below.
+                            </p>
+                            {savedPublishedUrl(project) && (
+                              <p className="text-xs">
+                                <a
+                                  href={savedPublishedUrl(project) ?? undefined}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className={`font-semibold text-[var(--accent)] underline ${focus}`}
+                                >
+                                  Watch on YouTube
+                                </a>{' '}
+                                <span className="text-[var(--label-secondary)]">
+                                  (the link you saved)
+                                </span>
+                              </p>
+                            )}
+                            {publishedDate(project) && (
+                              <p className="text-xs text-[var(--label-secondary)]">
+                                You marked this published on{' '}
+                                {publishedDate(project)?.toLocaleDateString()}.
+                              </p>
+                            )}
+                          </div>
                         ) : isScheduleManaged(project) ? (
                           <div className="mt-3 flex flex-wrap items-center gap-2">
                             <p className="w-full text-xs text-[var(--label-secondary)]">
@@ -489,41 +575,103 @@ export function StudioHubContent({
                             </button>
                           </div>
                         ) : (
-                          <div
-                            className="mt-3 flex flex-wrap gap-2"
-                            aria-label={`Change stage for ${project.name || 'Untitled Content'}`}
-                          >
-                            {project.studioStage !== 'ideation' && (
-                              <button
-                                type="button"
-                                disabled={updating[project.id]}
-                                onClick={() => void changeStatus(project, 'ideation')}
-                                className={`${button} border border-[var(--separator)] disabled:opacity-50`}
-                              >
-                                Move to Ideas
-                              </button>
-                            )}
-                            {project.studioStage !== 'production' && (
-                              <button
-                                type="button"
-                                disabled={updating[project.id]}
-                                onClick={() => void changeStatus(project, 'production')}
-                                className={`${button} border border-[var(--separator)] disabled:opacity-50`}
-                              >
-                                Move to Drafts
-                              </button>
-                            )}
-                            {project.studioStage !== 'complete' && (
-                              <button
-                                type="button"
-                                disabled={updating[project.id]}
-                                onClick={() => void changeStatus(project, 'complete')}
-                                className={`${button} border border-[var(--separator)] disabled:opacity-50`}
-                              >
-                                Mark ready
-                              </button>
-                            )}
-                          </div>
+                          <>
+                            <div
+                              className="mt-3 flex flex-wrap gap-2"
+                              aria-label={`Change stage for ${project.name || 'Untitled Content'}`}
+                            >
+                              {project.studioStage !== 'ideation' && (
+                                <button
+                                  type="button"
+                                  disabled={updating[project.id]}
+                                  onClick={() => void changeStatus(project, 'ideation')}
+                                  className={`${button} border border-[var(--separator)] disabled:opacity-50`}
+                                >
+                                  Move to Ideas
+                                </button>
+                              )}
+                              {project.studioStage !== 'production' && (
+                                <button
+                                  type="button"
+                                  disabled={updating[project.id]}
+                                  onClick={() => void changeStatus(project, 'production')}
+                                  className={`${button} border border-[var(--separator)] disabled:opacity-50`}
+                                >
+                                  Move to Drafts
+                                </button>
+                              )}
+                              {project.studioStage !== 'complete' && (
+                                <button
+                                  type="button"
+                                  disabled={updating[project.id]}
+                                  onClick={() => void changeStatus(project, 'complete')}
+                                  className={`${button} border border-[var(--separator)] disabled:opacity-50`}
+                                >
+                                  Mark ready
+                                </button>
+                              )}
+                            </div>
+                            {column.id === 'production' &&
+                              (publishFormId === project.id ? (
+                                <div className="mt-3 space-y-2 rounded-xl border border-[var(--separator)] p-3">
+                                  <p className="text-xs leading-5 text-[var(--label-secondary)]">
+                                    CreatorOS cannot post to YouTube for you. If you already
+                                    uploaded this video on YouTube yourself, save that here — the
+                                    project moves to Published and your link is kept with it.
+                                  </p>
+                                  <label
+                                    htmlFor={`publish-url-${project.id}`}
+                                    className="block text-xs font-semibold"
+                                  >
+                                    YouTube link (optional)
+                                  </label>
+                                  <input
+                                    id={`publish-url-${project.id}`}
+                                    type="url"
+                                    inputMode="url"
+                                    value={publishUrlDraft}
+                                    disabled={updating[project.id]}
+                                    onChange={(event) => setPublishUrlDraft(event.target.value)}
+                                    placeholder="https://www.youtube.com/watch?v=…"
+                                    className={`w-full rounded-lg border border-[var(--separator)] bg-[var(--bg-primary)] px-3 py-2 text-sm ${focus}`}
+                                  />
+                                  {publishUrlError && (
+                                    <p role="alert" className="text-xs text-red-500">
+                                      {publishUrlError}
+                                    </p>
+                                  )}
+                                  <div className="flex flex-wrap gap-2">
+                                    <button
+                                      type="button"
+                                      disabled={updating[project.id]}
+                                      onClick={() => void markPublished(project)}
+                                      className={`${button} bg-[var(--accent)] text-[var(--brand-on-accent)] disabled:opacity-50`}
+                                    >
+                                      Save as published
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={updating[project.id]}
+                                      onClick={closePublishForm}
+                                      className={`${button} border border-[var(--separator)] disabled:opacity-50`}
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="mt-3">
+                                  <button
+                                    type="button"
+                                    disabled={updating[project.id]}
+                                    onClick={() => openPublishForm(project)}
+                                    className={`${button} border border-[var(--separator)] disabled:opacity-50`}
+                                  >
+                                    Mark as published
+                                  </button>
+                                </div>
+                              ))}
+                          </>
                         )}
                         <PublicationNotice
                           project={project}
@@ -551,7 +699,8 @@ export function StudioHubContent({
       )}
       <p className="mt-5 text-xs text-[var(--label-secondary)]">
         Studio stages organize work only; marking a project ready does not publish content or change
-        its publication status.
+        its publication status. Marking a project as published only records that you published it
+        yourself — CreatorOS does not post content for you.
       </p>
       <dialog
         ref={dialogRef}
