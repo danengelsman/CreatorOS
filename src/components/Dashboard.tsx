@@ -38,7 +38,11 @@ export default function Dashboard({
   onOpenProject?: (project: any) => void;
 }) {
   const [summary, setSummary] = useState<any>(null);
-  const [summaryLoaded, setSummaryLoaded] = useState(false);
+  // Whether a YouTube channel is connected: true/false once the accounts
+  // check settles, null while it is loading or if it failed. Only a
+  // confirmed false swaps the stat tiles for the connect line below — a
+  // failed check must never tell a possibly-connected user to connect.
+  const [youtubeConnected, setYoutubeConnected] = useState<boolean | null>(null);
   const [journey, setJourney] = useState<CreatorJourney | null>(null);
   const [isJourneyLoading, setIsJourneyLoading] = useState(true);
   const [loadKey] = useState(0);
@@ -75,8 +79,6 @@ export default function Dashboard({
         }
       } catch (err) {
         console.warn('Analytics summary note:', err);
-      } finally {
-        if (isMounted) setSummaryLoaded(true);
       }
     };
 
@@ -86,6 +88,26 @@ export default function Dashboard({
       isMounted = false;
     };
   }, [user, loadKey]);
+
+  // Connection state comes from the accounts list — the same
+  // /api/accounts source the Integrations page uses — not from the
+  // summary: the summary reports numeric zeros for unconnected users,
+  // which are indistinguishable from a connected channel's real zeros.
+  useEffect(() => {
+    if (!user?.uid) return;
+    let isMounted = true;
+    authorizedFetch('/api/accounts')
+      .then((accounts) => {
+        if (!isMounted || !Array.isArray(accounts)) return;
+        setYoutubeConnected(accounts.some((account: any) => account?.platform === 'youtube'));
+      })
+      .catch((err) => {
+        console.warn('Connected accounts note:', err);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [user?.uid]);
 
   const hasSignal =
     (summary?.totalFollowers || 0) > 0 ||
@@ -242,10 +264,11 @@ export default function Dashboard({
 
   // Stat tiles (redesign mockup row). Values come from the analytics summary
   // already loaded above. A tile renders a dash when the summary has no real
-  // figure for it; when every tile is a dash (no channel connected yet), the
-  // row is replaced by a plain connect line below instead of unexplained
-  // dashes. There is no Impressions tile: the summary reports views, not
-  // impressions, and a permanently empty tile helps no one.
+  // figure for it. When the accounts check confirms no YouTube channel is
+  // connected, the row is replaced by a plain connect line below instead of
+  // tiles that can only ever show placeholder zeros. There is no Impressions
+  // tile: the summary reports views, not impressions, and a permanently
+  // empty tile helps no one.
   const formatStatNumber = (num: number) => {
     if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
     if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
@@ -270,8 +293,6 @@ export default function Dashboard({
       value: statValue(summary?.totalRevenue, (n) => `$${formatStatNumber(n)}`),
     },
   ];
-  const allStatsEmpty = statTiles.every((tile) => tile.value === '—');
-
   return (
     <div className="relative isolate pb-20 pt-4 lg:pt-6 custom-scrollbar overflow-x-clip">
       {/* Ambient studio lighting: warm amber and graphite. The glow bleeds
@@ -289,9 +310,11 @@ export default function Dashboard({
       {/* Primary: Today Hero */}
       <Today user={user} setActiveTab={setActiveTab} />
 
-      {/* Stat Tiles — or, when no channel is connected yet and every value
-          would be a dash, one plain line saying what to do about it. */}
-      {summaryLoaded && allStatsEmpty ? (
+      {/* Stat Tiles — or, when the accounts check confirms no YouTube
+          channel is connected yet, one plain line saying what to do
+          about it. While the check is pending or if it failed, the tiles
+          render as before. */}
+      {youtubeConnected === false ? (
         <section aria-label="Creator stats" className="my-6">
           <div className="card-glass p-5 flex flex-wrap items-center justify-between gap-3">
             <p className="text-[15px] text-[var(--label-secondary)]">
