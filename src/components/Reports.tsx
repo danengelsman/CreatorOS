@@ -178,7 +178,7 @@ export default function Intelligence({ user }: { user: any }) {
   return (
     <div className="space-y-8 pb-20">
       <h1 className="font-serif text-[36px] font-semibold tracking-[-0.015em] text-[var(--label-primary)] px-1 pt-4">
-        Intelligence
+        Reports
       </h1>
 
       {/* YouTube Overview Analytics Card */}
@@ -395,9 +395,8 @@ export default function Intelligence({ user }: { user: any }) {
                 </p>
                 <p className="text-[11px] text-[var(--label-secondary)] leading-relaxed">
                   You haven't scheduled or created any content items in your workspace yet. Head
-                  over to the <span className="font-semibold text-[var(--accent)]">Calendar</span>{' '}
-                  or <span className="font-semibold text-[var(--accent)]">Create</span> tab to start
-                  mapping out your production plan and build your growth velocity!
+                  over to <span className="font-semibold text-[var(--accent)]">Studio</span> to
+                  start planning your videos and building your production habit.
                 </p>
               </div>
             </div>

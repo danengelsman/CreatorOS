@@ -7,7 +7,7 @@ import {
   type MentorMessage,
 } from '../src/components/premium/mentorChat';
 
-describe('AI Mentor chat prompt construction', () => {
+describe('AI Coach chat prompt construction', () => {
   it('uses the same model as the existing AI features', () => {
     expect(MENTOR_MODEL).toBe('gemini-3.8-flash');
   });
@@ -23,9 +23,9 @@ describe('AI Mentor chat prompt construction', () => {
     );
   });
 
-  it('frames the request as the CreatorOS AI Mentor', () => {
+  it('frames the request as the CreatorOS AI Coach', () => {
     const contents = buildMentorContents([{ role: 'user', text: 'Help me choose a topic' }]);
-    expect(contents).toContain('You are the CreatorOS AI Mentor');
+    expect(contents).toContain('You are the CreatorOS AI Coach');
     expect(contents).toContain('first dollar');
   });
 

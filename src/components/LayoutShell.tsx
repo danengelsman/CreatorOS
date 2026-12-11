@@ -41,7 +41,7 @@ import { RoadmapStepper, ROADMAP_STEPS, roadmapCurrentStepId } from '@/component
 const NAV_ITEMS = [
   { id: 'home', label: 'Home', icon: House, path: '/dashboard' },
   { id: 'studio', label: 'Studio', icon: PenNib, path: '/studio' },
-  { id: 'brand', label: 'Brand', icon: Hexagon, path: '/brand' },
+  { id: 'brand', label: 'Brand Kit', icon: Hexagon, path: '/brand' },
   { id: 'roadmap', label: 'Roadmap', icon: Path, path: '/roadmap' },
   { id: 'hub', label: 'Creator Hub', icon: UsersThree, path: '/hub' },
   { id: 'reports', label: 'Reports', icon: ChartLineUp, path: '/reports' },

@@ -21,7 +21,7 @@ export default function AINicheCoach({ summary, brand }: { summary: any; brand: 
         : 'Ads: 10% to unlock, Affiliates: Planning, Sponsorships: 5% to unlock, Digital Products: Planning';
       const brandNiche = brand?.name || 'Content Creator';
 
-      const prompt = `You are the AI Niche Coach for a content creator. Analyze their current stats:
+      const prompt = `You are the AI Coach for a content creator, focused on their niche. Analyze their current stats:
 Followers: ${followers}
 Engagement Rate: ${engagement}%
 Brand/Niche: ${brandNiche}
@@ -112,10 +112,10 @@ Return the response as JSON matching this schema:
           </div>
           <div>
             <h2 className="text-xl font-bold tracking-tight text-[var(--label-primary)]">
-              AI Niche Coach
+              AI Coach
             </h2>
             <p className="text-sm font-medium text-[var(--label-secondary)]">
-              Personalized Monetization Strategy
+              For your niche — personalized monetization strategy
             </p>
           </div>
         </div>

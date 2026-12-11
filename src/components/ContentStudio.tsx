@@ -1022,7 +1022,7 @@ export default function Create({
               weight="fill"
               className={studioTab === 'ideas' ? 'text-amber-200' : 'text-amber-400'}
             />
-            <span>AI Ideas</span>
+            <span>Ideas from your coach</span>
           </button>
           <button
             onClick={() => setStudioTab('templates')}

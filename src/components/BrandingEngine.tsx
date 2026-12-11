@@ -497,10 +497,10 @@ export default function Brand({ brand, setBrand, user }: { brand: any; setBrand:
           {isLoading ? (
             <>
               <RefreshCw size={24} className="animate-spin" />
-              Creating Style...
+              Creating Brand Kit...
             </>
           ) : (
-            'Create My Channel Style'
+            'Create My Brand Kit'
           )}
         </button>
       </div>

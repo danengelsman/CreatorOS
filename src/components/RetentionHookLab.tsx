@@ -92,22 +92,9 @@ export default function RetentionHookLab({
       <div className="bg-gradient-to-r from-[var(--accent)]/15 via-[var(--bg-tertiary)] to-[var(--bg-tertiary)] p-6 rounded-3xl border border-[var(--accent)]/20 shadow-sm relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[12px] font-extrabold uppercase tracking-widest text-[var(--accent)]">
-                Retention Lab
-              </span>
-              <span className="text-[12px] text-[var(--separator)] px-1">&bull;</span>
-              <span className="text-[12px] font-semibold text-[var(--label-tertiary)] flex items-center gap-1">
-                <Lightning size={14} className="text-amber-400" weight="fill" /> Algorithmic First
-                5s Optimizer
-              </span>
-            </div>
-            <h2 className="text-2xl font-bold text-[var(--label-primary)]">
-              Viral Hook & Viewer Retention Engine
-            </h2>
+            <h2 className="text-2xl font-bold text-[var(--label-primary)]">Retention Lab</h2>
             <p className="text-[13px] text-[var(--label-secondary)] max-w-2xl">
-              80% of video drop-off occurs in seconds 1–5. Test your intro, diagnose retention risk,
-              and instantly unlock 5 high-converting pattern-disrupt hooks.
+              See if your opening 5 seconds will hold people — and get stronger openings to try.
             </p>
           </div>
 
@@ -323,11 +310,11 @@ export default function RetentionHookLab({
                 <div>
                   <h3 className="font-bold text-[18px] text-[var(--label-primary)] flex items-center gap-2">
                     <Lightning size={20} className="text-amber-400" weight="fill" />
-                    <span>5 High-Converting Viral Hook Rewrites</span>
+                    <span>5 stronger hook rewrites</span>
                   </h3>
                   <p className="text-[12px] text-[var(--label-tertiary)]">
-                    Tested pattern disrupt hooks designed to double your first-5-second retention
-                    hold
+                    Stronger openings written from your intro, aimed at holding viewers past the
+                    first 5 seconds
                   </p>
                 </div>
               </div>

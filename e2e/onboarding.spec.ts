@@ -9,10 +9,10 @@ import { TEST_USER_PASSWORD, createEmulatorUser, uniqueEmulatorEmail } from './t
  * onboarding modal (Phase 1: onboarding is keyed to profile creation, not to
  * branding — a brand kit is optional). It then walks the real interview
  * (niche → audience → vibe, /api/onboarding/chat mocked), builds the brand kit
- * via "Build my channel style first" (/api/onboarding/generate-brand mocked),
+ * via "Build my Brand Kit first" (/api/onboarding/generate-brand mocked),
  * and asserts:
  *   1. the handoff to the logged-in Home view (Today hero primary, with the
- *      AI Mentor entry),
+ *      AI Coach entry),
  *   2. users/{uid}.onboardingAnswers landed in the EMULATOR Firestore
  *      (REST read with the user's ID token, same pattern as global-setup.ts),
  *   3. a reload does NOT remount onboarding (users/<uid> now exists).
@@ -131,7 +131,7 @@ test.describe('CreatorOS Onboarding → Dashboard handoff', () => {
       });
     });
 
-    // The AI Brand Architect interview: reply per question; the third answer
+    // The AI Coach interview: reply per question; the third answer
     // completes the interview and hands back the summary the app persists.
     let chatCallCount = 0;
     await page.route('**/api/onboarding/chat', async (route) => {
@@ -177,7 +177,7 @@ test.describe('CreatorOS Onboarding → Dashboard handoff', () => {
     await page.locator('button[type="submit"]').click();
 
     // --- Onboarding must mount (fresh account → no users/<uid> profile doc). ---
-    const onboardingHeading = page.getByRole('heading', { name: "Let's Build Your Channel Style" });
+    const onboardingHeading = page.getByRole('heading', { name: "Let's Build Your Brand Kit" });
     await expect(onboardingHeading).toBeVisible();
 
     // --- Walk the real interview steps. ---
@@ -204,22 +204,22 @@ test.describe('CreatorOS Onboarding → Dashboard handoff', () => {
     await expect(page.getByText(MOCK_ANSWERS.niche)).toBeVisible();
     await expect(page.getByText(MOCK_ANSWERS.audience)).toBeVisible();
     await expect(page.getByText(MOCK_ANSWERS.vibe)).toBeVisible();
-    await page.locator('button:has-text("Build my channel style first")').click();
+    await page.locator('button:has-text("Build my Brand Kit first")').click();
 
     // --- Handoff: onboarding closes, the logged-in Home view mounts. ---
     await expect(onboardingHeading).toHaveCount(0);
     const menuButton = page.locator('header button').first();
     await expect(menuButton).toBeVisible();
-    // Home leads with Today: the First Dollar hero and the AI Mentor entry.
+    // Home leads with Today: the First Dollar hero and the AI Coach entry.
     // (Navigation PR 2 removed the in-page Creator Roadmap stepper and
     // Content Studio workflow sections from Home; the roadmap lives on the
     // Roadmap route / shell panel and the workflow on the Studio page.)
     await expect(page.getByRole('heading', { name: 'Make your next move.' })).toBeVisible();
-    // The AI Mentor entry's region is aria-label="AI Mentor" exactly; the
+    // The AI Coach entry's region is aria-label="AI Coach" exactly; the
     // Dashboard also wraps it in a section labelled "AI mentor and
     // contextual insights", which a substring name match would also catch,
     // so the exact match is required for a unique locator.
-    await expect(page.getByRole('region', { name: 'AI Mentor', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'AI Coach', exact: true })).toBeVisible();
 
     // --- users/{uid}.onboardingAnswers landed in the EMULATOR Firestore. ---
     // handleBuildBrandKit awaits both setDocs before calling onComplete, so the
