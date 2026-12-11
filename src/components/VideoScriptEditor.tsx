@@ -11,6 +11,7 @@ import {
   Lightning,
 } from '@phosphor-icons/react';
 import { cn } from '../lib/utils';
+import { AVATAR_STYLES, getAvatarStyle } from '../lib/avatarStyles';
 
 export interface VideoScriptEditorProps {
   showSettings: boolean;
@@ -24,6 +25,8 @@ export interface VideoScriptEditorProps {
   setAvatarGender: (s: string) => void;
   avatarClothing: string;
   setAvatarClothing: (s: string) => void;
+  avatarStyle: string;
+  setAvatarStyle: (s: string) => void;
   backgroundStyle: string;
   setBackgroundStyle: (s: string) => void;
   textOverlay: string;
@@ -48,6 +51,8 @@ export default function VideoScriptEditor({
   setAvatarGender,
   avatarClothing,
   setAvatarClothing,
+  avatarStyle,
+  setAvatarStyle,
   backgroundStyle,
   setBackgroundStyle,
   textOverlay,
@@ -59,6 +64,7 @@ export default function VideoScriptEditor({
   isPromptCustomized,
   setIsPromptCustomized,
 }: VideoScriptEditorProps) {
+  const selectedAvatarStyle = getAvatarStyle(avatarStyle);
   return (
     <>
       <AnimatePresence>
@@ -178,6 +184,27 @@ export default function VideoScriptEditor({
                               <option>Robot/Mascot</option>
                             </select>
                           </div>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[13px] font-semibold text-[var(--label-secondary)] flex items-center gap-2">
+                            <Sparkle size={16} /> Avatar Style
+                          </label>
+                          <div className="flex gap-2">
+                            <select
+                              value={avatarStyle}
+                              onChange={(e) => setAvatarStyle(e.target.value)}
+                              className="flex-1 bg-[var(--bg-secondary)] border-none rounded-xl text-[13px] font-medium p-2 outline-none"
+                            >
+                              {AVATAR_STYLES.map((style) => (
+                                <option key={style.label} value={style.label}>
+                                  {style.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <p className="text-[11px] text-[var(--label-tertiary)]">
+                            {selectedAvatarStyle.uiDescription}
+                          </p>
                         </div>
                         <div className="space-y-2">
                           <input

@@ -117,6 +117,8 @@ export default function VideoStudio({
           setAvatarGender={videoGen.setAvatarGender}
           avatarClothing={videoGen.avatarClothing}
           setAvatarClothing={videoGen.setAvatarClothing}
+          avatarStyle={videoGen.avatarStyle}
+          setAvatarStyle={videoGen.setAvatarStyle}
           backgroundStyle={videoGen.backgroundStyle}
           setBackgroundStyle={videoGen.setBackgroundStyle}
           textOverlay={videoGen.textOverlay}
