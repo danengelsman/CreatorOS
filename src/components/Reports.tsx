@@ -1,15 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import {
   DownloadSimple as Download,
-  CaretRight as ChevronRight,
-  Pulse as Activity,
   TrendUp as TrendingUp,
-  Brain,
   CalendarCheck,
   WarningCircle,
 } from '@phosphor-icons/react';
 import {
-  BarChart,
   Bar,
   XAxis,
   YAxis,
@@ -198,7 +194,7 @@ export default function Intelligence({ user }: { user: any }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <div className="flex flex-col gap-1">
               <span className="text-[13px] text-[var(--label-secondary)] font-semibold uppercase tracking-wider">
                 Total Views
@@ -230,60 +226,6 @@ export default function Intelligence({ user }: { user: any }) {
                   {youtubeStats ? youtubeStats.videos.toLocaleString() : '---'}
                 </span>
               </div>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <div className="h-[200px] w-full bg-[var(--bg-secondary)] rounded-xl p-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={
-                    youtubeStats
-                      ? [
-                          { name: 'Views', value: youtubeStats.views },
-                          { name: 'Subscribers', value: youtubeStats.subscribers },
-                          { name: 'Videos', value: youtubeStats.videos * 10 },
-                        ]
-                      : [
-                          { name: 'M', value: 0 },
-                          { name: 'T', value: 0 },
-                          { name: 'W', value: 0 },
-                          { name: 'T', value: 0 },
-                          { name: 'F', value: 0 },
-                          { name: 'S', value: 0 },
-                          { name: 'S', value: 0 },
-                        ]
-                  }
-                  barGap={8}
-                  barCategoryGap="20%"
-                >
-                  <defs>
-                    <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--accent)" stopOpacity={1} />
-                      <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.6} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke="var(--label-tertiary)"
-                    strokeOpacity={0.08}
-                  />
-                  <XAxis
-                    dataKey="name"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: 'var(--label-secondary)' }}
-                    dy={10}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: 'var(--label-secondary)' }}
-                    dx={-10}
-                  />
-                  <Bar dataKey="value" fill="url(#barGradient)" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
             </div>
           </div>
         </div>
@@ -467,48 +409,11 @@ export default function Intelligence({ user }: { user: any }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <section>
           <span className="ios-label">AI Insights</span>
-          <div className="bg-[var(--bg-tertiary)] ios-card overflow-hidden divide-y divide-[var(--separator)]">
-            <div className="p-4 flex items-center justify-between active:bg-[var(--separator)] transition-colors cursor-pointer">
-              <div className="flex items-center gap-3">
-                <div
-                  className="w-8 h-8 rounded-lg flex items-center justify-center"
-                  style={{
-                    background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
-                    color: 'var(--accent)',
-                  }}
-                >
-                  <Brain size={18} strokeWidth={1.5} />
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-semibold text-[17px]">Engagement Optimization</span>
-                  <span className="text-[13px] text-[var(--label-secondary)]">
-                    Create more short-form videos to scale.
-                  </span>
-                </div>
-              </div>
-              <ChevronRight size={18} strokeWidth={1.5} className="text-[var(--label-tertiary)]" />
-            </div>
-
-            <div className="p-4 flex items-center justify-between active:bg-[var(--separator)] transition-colors cursor-pointer">
-              <div className="flex items-center gap-3">
-                <div
-                  className="w-8 h-8 rounded-lg flex items-center justify-center"
-                  style={{
-                    background: 'color-mix(in srgb, var(--system-green) 12%, transparent)',
-                    color: 'var(--system-green)',
-                  }}
-                >
-                  <Activity size={18} strokeWidth={1.5} />
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-semibold text-[17px]">Optimal Timing</span>
-                  <span className="text-[13px] text-[var(--label-secondary)]">
-                    Your audience peaks at 7PM EST.
-                  </span>
-                </div>
-              </div>
-              <ChevronRight size={18} strokeWidth={1.5} className="text-[var(--label-tertiary)]" />
-            </div>
+          <div className="bg-[var(--bg-tertiary)] ios-card overflow-hidden p-4">
+            <p className="text-[13px] text-[var(--label-secondary)] leading-relaxed">
+              No insights yet. When insights appear here, they will be based on your real channel
+              data.
+            </p>
           </div>
         </section>
 

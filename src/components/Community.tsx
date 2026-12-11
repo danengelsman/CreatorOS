@@ -4,6 +4,7 @@ import {
   ChatsCircle as MessageCircle,
   Lightning as Zap,
   Globe,
+  Info,
 } from '@phosphor-icons/react';
 
 import BrandIcon from './BrandIcon';
@@ -13,11 +14,7 @@ const LEADERBOARD = [
   { name: 'Creator Two', niche: 'Digital Art', streak: 31, score: 95, avatar: '' },
   { name: 'Creator Three', niche: 'Solo Entrepreneurship', streak: 28, score: 92, avatar: '' },
   { name: 'Creator Four', niche: 'Sustainable Living', streak: 25, score: 90, avatar: '' },
-].map((entry) => ({
-  ...entry,
-  name: `${entry.name} — sample data`,
-  niche: `${entry.niche} — sample data`,
-}));
+];
 
 export default function Community({
   user,
@@ -34,28 +31,45 @@ export default function Community({
         Community
       </h1>
 
+      <div
+        role="note"
+        className="p-4 bg-[var(--bg-secondary)] rounded-xl border border-[var(--separator)] flex items-start gap-2.5"
+      >
+        <Info size={16} className="text-[var(--label-secondary)] flex-shrink-0 mt-0.5" />
+        <p className="text-[13px] text-[var(--label-secondary)] leading-relaxed">
+          <span className="font-semibold text-[var(--label-primary)]">Sample posts.</span> The real
+          community is coming — the posts and creators on this page are examples, not real people.
+        </p>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Feed */}
         <div className="lg:col-span-8 space-y-8">
-          <section className="bg-[var(--bg-tertiary)] ios-card p-4 flex items-center gap-4">
-            <div className="w-10 h-10 rounded-full bg-[var(--bg-secondary)] overflow-hidden flex-shrink-0">
-              {userData?.photoURL || user?.photoURL ? (
-                <img
-                  loading="lazy"
-                  src={userData?.photoURL || user?.photoURL}
-                  alt={userData?.displayName || user?.displayName || undefined}
-                  className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <Users className="w-5 h-5 text-[var(--label-tertiary)] m-2.5" strokeWidth={1.5} />
-              )}
+          <section className="bg-[var(--bg-tertiary)] ios-card p-4 space-y-2">
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 rounded-full bg-[var(--bg-secondary)] overflow-hidden flex-shrink-0">
+                {userData?.photoURL || user?.photoURL ? (
+                  <img
+                    loading="lazy"
+                    src={userData?.photoURL || user?.photoURL}
+                    alt={userData?.displayName || user?.displayName || undefined}
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <Users className="w-5 h-5 text-[var(--label-tertiary)] m-2.5" strokeWidth={1.5} />
+                )}
+              </div>
+              <input
+                type="text"
+                disabled
+                placeholder={`Share your progress, ${user?.displayName?.split(' ')[0] || 'Creator'}...`}
+                className="flex-1 bg-transparent outline-none text-[17px] font-medium placeholder:text-[var(--label-tertiary)] disabled:cursor-not-allowed disabled:opacity-60"
+              />
             </div>
-            <input
-              type="text"
-              placeholder={`Share your progress, ${user?.displayName?.split(' ')[0] || 'Creator'}...`}
-              className="flex-1 bg-transparent outline-none text-[17px] font-medium placeholder:text-[var(--label-tertiary)]"
-            />
+            <p className="text-[12px] text-[var(--label-secondary)] pl-14">
+              Posting is not available yet — the real community is coming.
+            </p>
           </section>
 
           <section className="space-y-4">
@@ -127,11 +141,11 @@ export default function Community({
                   <p className="text-[17px] leading-snug font-medium mb-6">{item.content}</p>
 
                   <div className="flex items-center gap-6 pt-4 border-t border-[var(--separator)]">
-                    <div className="flex items-center gap-2 text-[14px] font-bold text-[var(--label-secondary)] active:text-[var(--accent)] cursor-pointer">
+                    <div className="flex items-center gap-2 text-[14px] font-bold text-[var(--label-secondary)]">
                       <Zap size={18} strokeWidth={1.5} />
                       {item.boosts}
                     </div>
-                    <div className="flex items-center gap-2 text-[14px] font-bold text-[var(--label-secondary)] active:text-[var(--accent)] cursor-pointer">
+                    <div className="flex items-center gap-2 text-[14px] font-bold text-[var(--label-secondary)]">
                       <MessageCircle size={18} strokeWidth={1.5} />
                       {item.comments}
                     </div>
@@ -145,7 +159,7 @@ export default function Community({
         {/* Community Sidebar */}
         <div className="lg:col-span-4 space-y-8">
           <section>
-            <span className="ios-label uppercase">Elite Creators</span>
+            <span className="ios-label uppercase">Top creators (sample)</span>
             <div className="bg-[var(--bg-tertiary)] ios-card overflow-hidden divide-y divide-[var(--separator)]">
               {LEADERBOARD.map((user, i) => (
                 <div
