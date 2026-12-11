@@ -3,7 +3,6 @@ import {
   ArrowRight,
   CaretRight as ChevronRight,
   CurrencyDollar,
-  Eye,
   PenNib as PenTool,
   Target,
   TrendUp,
@@ -39,6 +38,7 @@ export default function Dashboard({
   onOpenProject?: (project: any) => void;
 }) {
   const [summary, setSummary] = useState<any>(null);
+  const [summaryLoaded, setSummaryLoaded] = useState(false);
   const [journey, setJourney] = useState<CreatorJourney | null>(null);
   const [isJourneyLoading, setIsJourneyLoading] = useState(true);
   const [loadKey] = useState(0);
@@ -75,6 +75,8 @@ export default function Dashboard({
         }
       } catch (err) {
         console.warn('Analytics summary note:', err);
+      } finally {
+        if (isMounted) setSummaryLoaded(true);
       }
     };
 
@@ -239,10 +241,11 @@ export default function Dashboard({
     .slice(0, 3);
 
   // Stat tiles (redesign mockup row). Values come from the analytics summary
-  // already loaded above. A tile
-  // renders the mockup's empty state (a dash) when the codebase has no real
-  // figure for it: the summary reports views, not impressions, so Impressions
-  // stays a dash rather than relabeling views as impressions.
+  // already loaded above. A tile renders a dash when the summary has no real
+  // figure for it; when every tile is a dash (no channel connected yet), the
+  // row is replaced by a plain connect line below instead of unexplained
+  // dashes. There is no Impressions tile: the summary reports views, not
+  // impressions, and a permanently empty tile helps no one.
   const formatStatNumber = (num: number) => {
     if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
     if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
@@ -256,7 +259,6 @@ export default function Dashboard({
       icon: Users,
       value: statValue(summary?.totalFollowers, formatStatNumber),
     },
-    { label: 'Impressions', icon: Eye, value: '—' },
     {
       label: 'Engagement',
       icon: TrendUp,
@@ -268,6 +270,7 @@ export default function Dashboard({
       value: statValue(summary?.totalRevenue, (n) => `$${formatStatNumber(n)}`),
     },
   ];
+  const allStatsEmpty = statTiles.every((tile) => tile.value === '—');
 
   return (
     <div className="relative isolate pb-20 pt-4 lg:pt-6 custom-scrollbar overflow-x-clip">
@@ -286,23 +289,42 @@ export default function Dashboard({
       {/* Primary: Today Hero */}
       <Today user={user} setActiveTab={setActiveTab} />
 
-      {/* Stat Tiles */}
-      <section
-        aria-label="Creator stats"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 my-6"
-      >
-        {statTiles.map((tile) => (
-          <div key={tile.label} className="card-glass p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/20 text-[var(--accent)] mb-3">
-              <tile.icon size={20} weight="duotone" />
-            </div>
-            <div className="text-headline font-semibold text-[var(--label-primary)]">
-              {tile.value}
-            </div>
-            <p className="mt-1 text-caption text-[var(--label-secondary)]">{tile.label}</p>
+      {/* Stat Tiles — or, when no channel is connected yet and every value
+          would be a dash, one plain line saying what to do about it. */}
+      {summaryLoaded && allStatsEmpty ? (
+        <section aria-label="Creator stats" className="my-6">
+          <div className="card-glass p-5 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[15px] text-[var(--label-secondary)]">
+              Connect YouTube to see your real numbers.
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveTab('profile')}
+              className="inline-flex items-center gap-1 font-semibold text-[var(--accent)]"
+            >
+              Connect YouTube
+              <ArrowRight size={16} />
+            </button>
           </div>
-        ))}
-      </section>
+        </section>
+      ) : (
+        <section
+          aria-label="Creator stats"
+          className="grid grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 my-6"
+        >
+          {statTiles.map((tile) => (
+            <div key={tile.label} className="card-glass p-5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/20 text-[var(--accent)] mb-3">
+                <tile.icon size={20} weight="duotone" />
+              </div>
+              <div className="text-headline font-semibold text-[var(--label-primary)]">
+                {tile.value}
+              </div>
+              <p className="mt-1 text-caption text-[var(--label-secondary)]">{tile.label}</p>
+            </div>
+          ))}
+        </section>
+      )}
 
       {/* Pick up where you left off — open a project from Home */}
       {(firstDraft || recentProjects.length > 0) && (
