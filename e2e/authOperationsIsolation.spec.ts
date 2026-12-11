@@ -353,7 +353,7 @@ for (const kind of ['kit', 'logo', 'style', 'ideas'] as const) {
           'Describe your channel. Who is it for? What kind of videos do you want to make? What should the vibe be?',
         )
         .fill('My channel');
-      await page.getByRole('button', { name: 'Create My Channel Style' }).click();
+      await page.getByRole('button', { name: 'Create My Brand Kit' }).click();
     } else {
       await page
         .getByRole('button', {

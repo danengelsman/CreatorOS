@@ -59,7 +59,7 @@ const columns: { id: PipelineColumn; title: string; empty: string }[] = [
     id: 'published',
     title: 'Published',
     empty:
-      'Items with a saved Published claim appear here; destination publication is not verified.',
+      "Videos you mark as published will appear here. CreatorOS can't check YouTube itself, so this list is based on what you tell it.",
   },
 ];
 const focus =

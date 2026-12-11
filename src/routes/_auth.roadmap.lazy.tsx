@@ -318,7 +318,7 @@ function RoadmapPage() {
                 weight="bold"
                 style={{ color: 'var(--accent)' }}
               />{' '}
-              Content Studio, Brand Kit, and AI Mentor support each phase
+              Content Studio, Brand Kit, and AI Coach support each phase
             </li>
           </ul>
         </motion.section>

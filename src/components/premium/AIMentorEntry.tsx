@@ -96,7 +96,7 @@ export function AIMentorEntry({ className }: AIMentorEntryProps) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.25 }}
       role="region"
-      aria-label="AI Mentor"
+      aria-label="AI Coach"
     >
       <div
         className="pointer-events-none absolute right-0 top-0 h-32 w-32 bg-[var(--accent-soft)] rounded-full blur-2xl"
@@ -112,7 +112,7 @@ export function AIMentorEntry({ className }: AIMentorEntryProps) {
             <Sparkle size={16} weight="fill" />
           </div>
           <span className="text-micro font-semibold uppercase tracking-wider text-[var(--accent)]">
-            AI Mentor
+            AI Coach
           </span>
         </div>
         <span
@@ -159,7 +159,7 @@ export function AIMentorEntry({ className }: AIMentorEntryProps) {
           ref={scrollRef}
           className="custom-scrollbar mb-4 max-h-80 space-y-3 overflow-y-auto pr-1"
           aria-live="polite"
-          aria-label="Conversation with the AI Mentor"
+          aria-label="Conversation with the AI Coach"
         >
           {messages.map((message, idx) =>
             message.role === 'user' ? (
@@ -224,7 +224,7 @@ export function AIMentorEntry({ className }: AIMentorEntryProps) {
         className="flex items-end gap-2"
       >
         <label htmlFor={inputId} className="sr-only">
-          Ask the AI Mentor
+          Ask the AI Coach
         </label>
         <textarea
           id={inputId}

@@ -67,7 +67,7 @@ test.describe('CreatorOS auth harness (emulator only)', () => {
     //   await expect(page.locator('header button').first()).toBeVisible();
     //   // A brand-new account has no brand doc → onboarding must mount.
     //   await expect(
-    //     page.getByRole('heading', { name: "Let's Build Your Channel Style" }),
+    //     page.getByRole('heading', { name: "Let's Build Your Brand Kit" }),
     //   ).toBeVisible();
     //
     // (createEmulatorUser() in e2e/test-user.ts already proves the emulator

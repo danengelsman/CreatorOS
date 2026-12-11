@@ -139,14 +139,14 @@ try {
     await expect(
       page.getByRole('button', { name: /Sync to Platforms|Synchronizing|Publishing unavailable/ }),
     ).toHaveCount(0);
-    await page.getByRole('button', { name: 'AI Ideas', exact: true }).click();
+    await page.getByRole('button', { name: 'Ideas from your coach', exact: true }).click();
     await calendar();
     await open('a-recorded');
     await page.evaluate(() => window.switchOwner('b'));
     await expect(page.locator('h3').filter({ hasText: 'a-recorded' })).toHaveCount(0);
     await page.evaluate(() => window.switchOwner('a'));
     await page.getByText('a-recorded', { exact: true }).first().waitFor();
-    await page.getByRole('button', { name: 'AI Ideas', exact: true }).click();
+    await page.getByRole('button', { name: 'Ideas from your coach', exact: true }).click();
     await calendar();
     await open('a-recorded');
     await noPublishing();

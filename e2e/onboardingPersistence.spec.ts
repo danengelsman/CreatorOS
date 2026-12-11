@@ -259,7 +259,7 @@ test('stale brand completion cannot replace another tab profile', async ({ page,
   await interview(other);
   await page.getByRole('button', { name: 'Continue to Today' }).click();
   await expect(page.getByText('Router ready')).toBeVisible();
-  await other.getByRole('button', { name: 'Build my channel style first' }).click();
+  await other.getByRole('button', { name: 'Build my Brand Kit first' }).click();
   await expect(other.getByRole('alert')).toContainText(/another tab/i);
   expect(await answers(other)).toEqual({
     niche: 'Gardening',
@@ -276,7 +276,7 @@ test('failed brand completion can continue with the exact generated kit', async 
   await page.evaluate(() => {
     (window as any).test.failCompletion = true;
   });
-  await page.getByRole('button', { name: 'Build my channel style first' }).click();
+  await page.getByRole('button', { name: 'Build my Brand Kit first' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('projects/brand_A'))).toBeNull();
   expect(await answers(page)).toEqual({ summary: '__onboarding_in_progress__' });
@@ -302,7 +302,7 @@ test('account switch during journey prevents stale completion writes', async ({ 
   await page.evaluate(() => {
     (window as any).test.holdJourney = true;
   });
-  await page.getByRole('button', { name: 'Build my channel style first' }).click();
+  await page.getByRole('button', { name: 'Build my Brand Kit first' }).click();
   await expect
     .poll(() => page.evaluate(() => typeof (window as any).test.releaseJourney))
     .toBe('function');
@@ -310,7 +310,7 @@ test('account switch during journey prevents stale completion writes', async ({ 
     await (window as any).test.auth({ uid: 'B', email: 'b@example.test' });
   });
   await page.evaluate(() => (window as any).test.releaseJourney());
-  await expect(page.getByRole('heading', { name: "Let's Build Your Channel Style" })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "Let's Build Your Brand Kit" })).toBeVisible();
   expect(await answers(page)).toEqual({ summary: '__onboarding_in_progress__' });
   expect(await page.evaluate(() => localStorage.getItem('projects/brand_A'))).toBeNull();
 });
@@ -321,7 +321,7 @@ test('journey failure preserves the generated kit for Continue', async ({ page }
   await page.evaluate(() => {
     (window as any).test.failJourney = true;
   });
-  await page.getByRole('button', { name: 'Build my channel style first' }).click();
+  await page.getByRole('button', { name: 'Build my Brand Kit first' }).click();
   await expect(page.getByRole('alert')).toContainText('journey failed');
   expect(await page.evaluate(() => localStorage.getItem('projects/brand_A'))).toBeNull();
   await page.evaluate(() => {
@@ -373,9 +373,9 @@ test('a completed kit and its answers survive a stale conflicting tab', async ({
   });
   await interview(page);
   await interview(other);
-  await page.getByRole('button', { name: 'Build my channel style first' }).click();
+  await page.getByRole('button', { name: 'Build my Brand Kit first' }).click();
   await expect(page.getByText('Router ready')).toBeVisible();
-  await other.getByRole('button', { name: 'Build my channel style first' }).click();
+  await other.getByRole('button', { name: 'Build my Brand Kit first' }).click();
   await expect(other.getByRole('alert')).toContainText('another tab');
   await other.getByRole('button', { name: 'Continue to Today' }).click();
   await expect(other.getByText('Router ready')).toBeVisible();
@@ -518,14 +518,14 @@ test('offline final chat keeps user replies rather than assistant prompts', asyn
 
 async function switchAwayAndBack(page: Page, expectDraft = false, recoveredSuccess = false) {
   await page.evaluate(async () => (window as any).test.auth({ uid: 'B', email: 'b@example.test' }));
-  await expect(page.getByRole('heading', { name: "Let's Build Your Channel Style" })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "Let's Build Your Brand Kit" })).toBeVisible();
   await page.evaluate(async () => (window as any).test.auth({ uid: 'A', email: 'a@example.test' }));
   if (expectDraft) await expect(page.getByText(/New draft/).first()).toBeVisible();
   else if (recoveredSuccess)
     await expect(page.getByRole('heading', { name: 'Your Profile is Ready!' })).toBeVisible();
   else
     await expect(
-      page.getByRole('heading', { name: "Let's Build Your Channel Style" }),
+      page.getByRole('heading', { name: "Let's Build Your Brand Kit" }),
     ).toBeVisible();
   await page.evaluate(() => {
     (window as any).test.reads = [];
@@ -546,7 +546,7 @@ for (const scenario of ['skip profile', 'kit profile', 'kit brand', 'retry'] as 
     await page
       .getByRole('button', {
         name: scenario.startsWith('kit')
-          ? 'Build my channel style first'
+          ? 'Build my Brand Kit first'
           : 'Go to Today without a brand kit',
       })
       .click();
@@ -567,7 +567,7 @@ for (const scenario of ['skip profile', 'kit profile', 'kit brand', 'retry'] as 
       page.getByRole('heading', {
         name: scenario.startsWith('kit')
           ? 'Your Profile is Ready!'
-          : "Let's Build Your Channel Style",
+          : "Let's Build Your Brand Kit",
       }),
     ).toBeVisible();
   });
@@ -698,7 +698,7 @@ for (const mode of ['skip', 'kit'] as const) {
     if (mode === 'kit') await interview(page);
     await page
       .getByRole('button', {
-        name: mode === 'kit' ? 'Build my channel style first' : 'Go to Today without a brand kit',
+        name: mode === 'kit' ? 'Build my Brand Kit first' : 'Go to Today without a brand kit',
       })
       .click();
     await expect(page.getByText('Router ready')).toBeVisible();
@@ -747,7 +747,7 @@ test('niche cache retains unknown fields and reports real read errors', async ({
 test('building the brand saves the interview and generated tagline', async ({ page }) => {
   await mount(page);
   await interview(page);
-  await page.getByRole('button', { name: 'Build my channel style first' }).click();
+  await page.getByRole('button', { name: 'Build my Brand Kit first' }).click();
   await expect(page.getByText('Router ready')).toBeVisible();
   expect(await answers(page)).toEqual({
     niche: 'Gardening',
@@ -776,7 +776,7 @@ test('real SDK refresh expiration returns to login and recovers only the same UI
     ),
   ).toBe(true);
   await page.evaluate(() => (window as any).test.signInSDK('B'));
-  await expect(page.getByRole('heading', { name: "Let's Build Your Channel Style" })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "Let's Build Your Brand Kit" })).toBeVisible();
   await expect(page.getByText('My private gardening answer', { exact: true })).toHaveCount(0);
   await page.evaluate(() => (window as any).test.signInSDK('A'));
   await expect(input).toHaveValue('My private gardening answer');
@@ -805,7 +805,7 @@ test('same UID reload preserves a generated kit for exact completion retry', asy
   await page.evaluate(() => {
     (window as any).test.failCompletion = true;
   });
-  await page.getByRole('button', { name: 'Build my channel style first' }).click();
+  await page.getByRole('button', { name: 'Build my Brand Kit first' }).click();
   await expect(page.getByRole('alert')).toContainText('completion failed');
   await mount(page);
   await expect(page.getByRole('heading', { name: 'Your Profile is Ready!' })).toBeVisible();

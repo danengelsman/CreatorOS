@@ -709,11 +709,11 @@ export default function Onboarding({ onComplete, isCurrent, user }: OnboardingPr
               >
                 <div className="space-y-4">
                   <h1 className="font-serif text-[42px] sm:text-[48px] font-semibold tracking-[-0.025em] leading-[1.1] text-balance">
-                    Let's Build Your Channel Style
+                    Let's Build Your Brand Kit
                   </h1>
                   <p className="text-[18px] sm:text-[20px] text-[var(--label-secondary)] leading-relaxed font-medium">
-                    Skip the blank-page paralysis. Speak with our AI Brand Architect to discover
-                    your ideal niche, audience, and creative style in seconds.
+                    Skip the blank-page paralysis. Speak with our AI Coach to discover your ideal
+                    niche, audience, and creative style in seconds.
                   </p>
                 </div>
 
@@ -759,9 +759,9 @@ export default function Onboarding({ onComplete, isCurrent, user }: OnboardingPr
                       <Robot size={22} weight="duotone" />
                     </div>
                     <div>
-                      <h4 className="text-[15px] font-semibold">AI Brand Architect</h4>
+                      <h4 className="text-[15px] font-semibold">AI Coach</h4>
                       <span className="text-[11px] font-medium text-[var(--label-secondary)] block">
-                        Online • Creator Interview
+                        For your brand • Creator Interview
                       </span>
                     </div>
                   </div>
@@ -981,7 +981,7 @@ export default function Onboarding({ onComplete, isCurrent, user }: OnboardingPr
                     disabled={transitionBusy || useExistingProfile.current}
                     className="ios-button ios-button-tinted w-full h-12 mt-3 text-sm font-semibold"
                   >
-                    Build my channel style first
+                    Build my Brand Kit first
                     <Sparkles size={17} weight="fill" className="ml-2" />
                   </button>
                   {transitionError && (
@@ -1008,7 +1008,7 @@ export default function Onboarding({ onComplete, isCurrent, user }: OnboardingPr
 
                 <div className="text-center space-y-2">
                   <h3 className="font-serif text-2xl font-semibold tracking-tight text-[var(--label-primary)]">
-                    Architecting Your Channel Style
+                    Building Your Brand Kit
                   </h3>
                   <p className="text-[15px] text-[var(--label-secondary)] max-w-sm mx-auto font-medium leading-relaxed">
                     Analyzing niche patterns, compiling target palettes, drafting custom script

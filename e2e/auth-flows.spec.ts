@@ -63,7 +63,7 @@ test.describe.serial('Phase A email/password auth flows', () => {
     await page.locator('button[type="submit"]').click();
 
     // Workspace parity: the same onboarding modal Google users see.
-    await expect(page.locator('text=Build Your Channel Style').first()).toBeVisible();
+    await expect(page.locator('text=Build Your Brand Kit').first()).toBeVisible();
 
     // Soft email-verification nudge (present, dismissible, non-blocking).
     await expect(page.locator('[data-testid="email-verification-banner"]')).toBeVisible();
@@ -108,10 +108,10 @@ test.describe.serial('Phase A email/password auth flows', () => {
     // onboarding, so re-sign-in resumes the onboarding modal (sentinel
     // profile) — the same modal a Google user would see. Complete it, then
     // verify the workspace.
-    await expect(page.locator('text=Build Your Channel Style').first()).toBeVisible();
+    await expect(page.locator('text=Build Your Brand Kit').first()).toBeVisible();
     await page.getByRole('button', { name: 'Go to Today without a brand kit' }).click();
     await expect(page.locator('header button').first()).toBeVisible();
-    await expect(page.locator('text=Build Your Channel Style')).toHaveCount(0);
+    await expect(page.locator('text=Build Your Brand Kit')).toHaveCount(0);
 
     // Firestore parity: users/{uid} exists with accountProvider 'password',
     // written through the SAME rules path as Google sign-ins.
@@ -147,7 +147,7 @@ test.describe.serial('Phase A email/password auth flows', () => {
     // Profile doc exists from the register test → workspace mounts directly,
     // no onboarding modal to dismiss (Phase 1: onboarding is one-time).
     await expect(page.locator('header button').first()).toBeVisible();
-    await expect(page.locator('text=Build Your Channel Style')).toHaveCount(0);
+    await expect(page.locator('text=Build Your Brand Kit')).toHaveCount(0);
 
     // The local dev server revokes against the emulator. The UI does not
     // explicitly call signOut; an eventual SDK refresh may still sign it out.
