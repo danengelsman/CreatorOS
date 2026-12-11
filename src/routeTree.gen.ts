@@ -22,6 +22,7 @@ import { Route as AuthFirstDollarRouteImport } from './routes/_auth.first-dollar
 import { Route as AuthHelpRouteImport } from './routes/_auth.help'
 import { Route as AuthHubRouteImport } from './routes/_auth.hub'
 import { Route as AuthIdeasRouteImport } from './routes/_auth.ideas'
+import { Route as AuthMetricsRouteImport } from './routes/_auth.metrics'
 import { Route as AuthProfileRouteImport } from './routes/_auth.profile'
 import { Route as AuthPromptsRouteImport } from './routes/_auth.prompts'
 import { Route as AuthReportsRouteImport } from './routes/_auth.reports'
@@ -100,6 +101,11 @@ const AuthIdeasRoute = AuthIdeasRouteImport.update({
   path: '/ideas',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthMetricsRoute = AuthMetricsRouteImport.update({
+  id: '/metrics',
+  path: '/metrics',
+  getParentRoute: () => AuthRoute,
+} as any).lazy(() => import('./routes/_auth.metrics.lazy').then((d) => d.Route))
 const AuthProfileRoute = AuthProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -175,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/help': typeof AuthHelpRoute
   '/hub': typeof AuthHubRoute
   '/ideas': typeof AuthIdeasRoute
+  '/metrics': typeof AuthMetricsRoute
   '/profile': typeof AuthProfileRoute
   '/prompts': typeof AuthPromptsRoute
   '/reports': typeof AuthReportsRoute
@@ -200,6 +207,7 @@ export interface FileRoutesByTo {
   '/help': typeof AuthHelpRoute
   '/hub': typeof AuthHubRoute
   '/ideas': typeof AuthIdeasRoute
+  '/metrics': typeof AuthMetricsRoute
   '/profile': typeof AuthProfileRoute
   '/prompts': typeof AuthPromptsRoute
   '/reports': typeof AuthReportsRoute
@@ -226,6 +234,7 @@ export interface FileRoutesById {
   '/_auth/help': typeof AuthHelpRoute
   '/_auth/hub': typeof AuthHubRoute
   '/_auth/ideas': typeof AuthIdeasRoute
+  '/_auth/metrics': typeof AuthMetricsRoute
   '/_auth/profile': typeof AuthProfileRoute
   '/_auth/prompts': typeof AuthPromptsRoute
   '/_auth/reports': typeof AuthReportsRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/help'
     | '/hub'
     | '/ideas'
+    | '/metrics'
     | '/profile'
     | '/prompts'
     | '/reports'
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
     | '/help'
     | '/hub'
     | '/ideas'
+    | '/metrics'
     | '/profile'
     | '/prompts'
     | '/reports'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/_auth/help'
     | '/_auth/hub'
     | '/_auth/ideas'
+    | '/_auth/metrics'
     | '/_auth/profile'
     | '/_auth/prompts'
     | '/_auth/reports'
@@ -416,6 +428,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIdeasRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/metrics': {
+      id: '/_auth/metrics'
+      path: '/metrics'
+      fullPath: '/metrics'
+      preLoaderRoute: typeof AuthMetricsRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/profile': {
       id: '/_auth/profile'
       path: '/profile'
@@ -520,6 +539,7 @@ interface AuthRouteChildren {
   AuthHelpRoute: typeof AuthHelpRoute
   AuthHubRoute: typeof AuthHubRoute
   AuthIdeasRoute: typeof AuthIdeasRoute
+  AuthMetricsRoute: typeof AuthMetricsRoute
   AuthProfileRoute: typeof AuthProfileRoute
   AuthPromptsRoute: typeof AuthPromptsRoute
   AuthReportsRoute: typeof AuthReportsRoute
@@ -541,6 +561,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthHelpRoute: AuthHelpRoute,
   AuthHubRoute: AuthHubRoute,
   AuthIdeasRoute: AuthIdeasRoute,
+  AuthMetricsRoute: AuthMetricsRoute,
   AuthProfileRoute: AuthProfileRoute,
   AuthPromptsRoute: AuthPromptsRoute,
   AuthReportsRoute: AuthReportsRoute,

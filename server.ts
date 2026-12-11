@@ -1,6 +1,7 @@
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { PUBLISH_UNAVAILABLE_MESSAGE } from './src/lib/publishing';
+import { parseIso8601DurationSeconds } from './src/lib/metrics';
 // vite is imported lazily — only in local dev. A static import here would
 // pull rollup native binaries into the serverless bundle and crash on boot.
 let createViteServer: any = null;
@@ -1629,6 +1630,163 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
     } catch (error) {
       console.error('YouTube Analytics Error:', error);
       res.json({ views: 0, subscribers: 0, videos: 0 });
+    }
+  });
+
+  // Metrics page (publishing track PR B): last-28-days numbers from the
+  // YouTube Analytics API — channel totals plus per-video numbers for the
+  // videos the client links from Published projects. Honesty rule, same as
+  // the TikTok endpoint below: a metric YouTube does not return is null in
+  // the response and the page says "No data yet"; nothing is estimated.
+  app.get('/api/analytics/youtube/metrics', authenticateUser, async (req: any, res) => {
+    const account = await getIntegration(req.user.uid, 'youtube');
+    if (!account) return res.json({ connected: false });
+
+    const rawIds = typeof req.query.videoIds === 'string' ? req.query.videoIds : '';
+    const requestedIds: string[] = rawIds
+      .split(',')
+      .map((id) => String(id).trim())
+      .filter((id) => /^[A-Za-z0-9_-]{11}$/.test(id));
+    const videoIds: string[] = [...new Set(requestedIds)].slice(0, 50);
+
+    try {
+      const auth = new google.auth.OAuth2(
+        process.env.GOOGLE_CLIENT_ID,
+        process.env.GOOGLE_CLIENT_SECRET,
+      );
+      auth.setCredentials({
+        access_token: decryptToken(account.access_token, {
+          update: (enc) => {
+            void updateIntegrationFields(req.user.uid, 'youtube', { access_token: enc }).catch(
+              (err: unknown) => console.error('[f1.4] lazy token upgrade failed:', err),
+            );
+          },
+        }),
+        refresh_token: decryptToken(account.refresh_token, {
+          update: (enc) => {
+            void updateIntegrationFields(req.user.uid, 'youtube', { refresh_token: enc }).catch(
+              (err: unknown) => console.error('[f1.4] lazy token upgrade failed:', err),
+            );
+          },
+        }),
+        expiry_date: account.expiry_date ?? undefined,
+      });
+
+      const analytics = google.youtubeAnalytics({ version: 'v2', auth });
+      const youtube = google.youtube({ version: 'v3', auth });
+
+      // YouTube Analytics dates are YYYY-MM-DD; the window is the last 28
+      // days including today.
+      const end = new Date();
+      const start = new Date(end);
+      start.setDate(start.getDate() - 27);
+      const toDate = (d: Date) => d.toISOString().slice(0, 10);
+      const startDate = toDate(start);
+      const endDate = toDate(end);
+
+      // Analytics rows arrive positionally; map them by column header name
+      // so a missing metric reads as null, never as a made-up zero.
+      const rowsByHeader = (data: any): Record<string, any>[] => {
+        const headers: string[] = (data?.columnHeaders ?? []).map((h: any) => h.name);
+        return (data?.rows ?? []).map((row: any[]) => {
+          const record: Record<string, any> = {};
+          headers.forEach((name, index) => {
+            record[name] = row[index] ?? null;
+          });
+          return record;
+        });
+      };
+      const numberOrNull = (value: any): number | null =>
+        typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+      const channelRows = rowsByHeader(
+        (
+          await analytics.reports.query({
+            ids: 'channel==MINE',
+            startDate,
+            endDate,
+            metrics: 'views,estimatedMinutesWatched,subscribersGained,averageViewDuration',
+          })
+        ).data,
+      );
+      const channelRow = channelRows[0];
+      const channel = channelRow
+        ? {
+            views: numberOrNull(channelRow.views) ?? 0,
+            watchTimeHours:
+              Math.round(((numberOrNull(channelRow.estimatedMinutesWatched) ?? 0) / 60) * 10) / 10,
+            subscribersGained: numberOrNull(channelRow.subscribersGained) ?? 0,
+            averageViewDurationSeconds: numberOrNull(channelRow.averageViewDuration) ?? 0,
+          }
+        : null;
+
+      const videos: any[] = [];
+      if (videoIds.length > 0) {
+        const filter = `video==${videoIds.join(',')}`;
+
+        const engagementRows = rowsByHeader(
+          (
+            await analytics.reports.query({
+              ids: 'channel==MINE',
+              startDate,
+              endDate,
+              metrics: 'views,averageViewDuration',
+              dimensions: 'video',
+              filters: filter,
+            })
+          ).data,
+        );
+
+        // Titles and lengths come from the Data API — the same client the
+        // existing /api/analytics/youtube endpoint uses.
+        const detailsById = new Map<
+          string,
+          { title: string | null; durationSeconds: number | null }
+        >();
+        try {
+          const details = await youtube.videos.list({
+            part: ['snippet', 'contentDetails'],
+            id: videoIds,
+          });
+          for (const item of details.data.items ?? []) {
+            if (!item.id) continue;
+            detailsById.set(item.id, {
+              title: item.snippet?.title ?? null,
+              durationSeconds: parseIso8601DurationSeconds(item.contentDetails?.duration),
+            });
+          }
+        } catch (detailsError) {
+          console.error('YouTube Metrics video details failed:', detailsError);
+        }
+
+        const engagementById = new Map(engagementRows.map((row) => [row.video, row]));
+        for (const videoId of videoIds) {
+          const engagement = engagementById.get(videoId);
+          const details = detailsById.get(videoId);
+          videos.push({
+            videoId,
+            title: details?.title ?? null,
+            durationSeconds: details?.durationSeconds ?? null,
+            views: engagement ? numberOrNull(engagement.views) : null,
+            averageViewDurationSeconds: engagement
+              ? numberOrNull(engagement.averageViewDuration)
+              : null,
+          });
+        }
+      }
+
+      res.json({
+        connected: true,
+        range: { startDate, endDate, days: 28 },
+        channel,
+        videos,
+      });
+    } catch (error) {
+      console.error('YouTube Metrics Error:', error);
+      res.status(502).json({
+        connected: true,
+        error: 'YouTube did not return your numbers just now. Please try again in a bit.',
+      });
     }
   });
 

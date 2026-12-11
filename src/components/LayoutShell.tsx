@@ -11,6 +11,7 @@ import {
   Hexagon,
   Path,
   ChartLineUp,
+  Gauge,
   BookOpen,
   ShieldCheck,
   GridFour,
@@ -44,6 +45,7 @@ const NAV_ITEMS = [
   { id: 'roadmap', label: 'Roadmap', icon: Path, path: '/roadmap' },
   { id: 'hub', label: 'Creator Hub', icon: UsersThree, path: '/hub' },
   { id: 'reports', label: 'Reports', icon: ChartLineUp, path: '/reports' },
+  { id: 'metrics', label: 'Metrics', icon: Gauge, path: '/metrics' },
   { id: 'profile', label: 'Profile', icon: UserCircle, path: '/profile' },
   { id: 'help', label: 'Help', icon: BookOpen, path: '/help' },
   { id: 'support', label: 'Support', icon: ShieldCheck, path: '/support' },
@@ -51,7 +53,7 @@ const NAV_ITEMS = [
 
 const NAV_GROUPS = [
   { title: 'Workspace', items: ['home', 'studio', 'brand'] },
-  { title: 'Growth', items: ['roadmap', 'hub', 'reports'] },
+  { title: 'Growth', items: ['roadmap', 'hub', 'reports', 'metrics'] },
   { title: 'Settings', items: ['profile', 'help', 'support'] },
 ];
 
