@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildRecommendations,
+  chunkVideoIds,
+  fetchMetricsForVideos,
   formatDurationSeconds,
   mergeVideoMetrics,
   parseIso8601DurationSeconds,
   parseYouTubeVideoId,
+  VIDEO_IDS_PER_REQUEST,
   type VideoMetricRow,
+  type YoutubeMetricsResponse,
 } from '../src/lib/metrics';
 
 const ID = 'dQw4w9WgXcQ';
@@ -84,8 +88,6 @@ const row = (overrides: Partial<VideoMetricRow>): VideoMetricRow => ({
   durationSeconds: null,
   views: null,
   averageViewDurationSeconds: null,
-  impressions: null,
-  ctrPercent: null,
   hasData: false,
   ...overrides,
 });
@@ -114,37 +116,20 @@ describe('mergeVideoMetrics', () => {
           durationSeconds: 300,
           views: 120,
           averageViewDurationSeconds: 90,
-          impressions: 900,
-          ctrPercent: 5.2,
         },
       ],
     );
-    expect(rows[0]).toMatchObject({ views: 120, ctrPercent: 5.2, hasData: true });
+    expect(rows[0]).toMatchObject({ views: 120, averageViewDurationSeconds: 90, hasData: true });
     // The second video got nothing back from the API: nulls, not zeros.
-    expect(rows[1]).toMatchObject({ views: null, ctrPercent: null, hasData: false });
+    expect(rows[1]).toMatchObject({
+      views: null,
+      averageViewDurationSeconds: null,
+      hasData: false,
+    });
   });
 });
 
 describe('buildRecommendations', () => {
-  it('fires the low-CTR rule only with enough impressions and a low rate', () => {
-    const recs = buildRecommendations([
-      row({ views: 40, impressions: 800, ctrPercent: 2.5, hasData: true }),
-    ]);
-    expect(recs.map((r) => r.id)).toEqual([`low-ctr:${ID}`]);
-    expect(recs[0].retentionLab).toBe(true);
-
-    // Same low rate, barely shown to anyone: not enough evidence.
-    expect(
-      buildRecommendations([row({ views: 3, impressions: 20, ctrPercent: 2.5, hasData: true })]),
-    ).toEqual([]);
-    // Healthy rate: no recommendation.
-    expect(
-      buildRecommendations([row({ views: 90, impressions: 800, ctrPercent: 6.1, hasData: true })]),
-    ).toEqual([]);
-    // CTR missing entirely: the rule cannot fire on absent data.
-    expect(buildRecommendations([row({ views: 90, impressions: 800, hasData: true })])).toEqual([]);
-  });
-
   it('fires the short-watch rule when people leave in the first third', () => {
     const recs = buildRecommendations([
       row({
@@ -205,5 +190,81 @@ describe('buildRecommendations', () => {
   it('returns an empty list when there is no data at all', () => {
     expect(buildRecommendations([])).toEqual([]);
     expect(buildRecommendations([row({})])).toEqual([]);
+  });
+});
+
+const fakeId = (n: number) => `vid${String(n).padStart(8, '0')}`;
+
+describe('chunkVideoIds', () => {
+  it('splits more than one request worth of IDs into 50-sized chunks', () => {
+    const ids = Array.from({ length: 120 }, (_, i) => fakeId(i));
+    const chunks = chunkVideoIds(ids);
+    expect(chunks.map((chunk) => chunk.length)).toEqual([50, 50, 20]);
+    // Order is preserved and nothing is lost or duplicated.
+    expect(chunks.flat()).toEqual(ids);
+    expect(VIDEO_IDS_PER_REQUEST).toBe(50);
+  });
+
+  it('keeps a small list in a single chunk and an empty list empty', () => {
+    expect(chunkVideoIds([ID, ID2])).toEqual([[ID, ID2]]);
+    expect(chunkVideoIds([])).toEqual([]);
+  });
+});
+
+describe('fetchMetricsForVideos', () => {
+  it('requests every chunk and merges the per-video results', async () => {
+    const ids = Array.from({ length: 120 }, (_, i) => fakeId(i));
+    const requestedChunks: string[][] = [];
+    const fetchChunk = async (chunk: string[]): Promise<YoutubeMetricsResponse> => {
+      requestedChunks.push(chunk);
+      return {
+        connected: true,
+        channel: {
+          views: 1000,
+          watchTimeHours: 12.5,
+          subscribersGained: 3,
+          averageViewDurationSeconds: 95,
+        },
+        videos: chunk.map((videoId) => ({
+          videoId,
+          title: null,
+          durationSeconds: null,
+          views: 10,
+          averageViewDurationSeconds: 30,
+        })),
+      };
+    };
+
+    const merged = await fetchMetricsForVideos(ids, fetchChunk);
+    expect(requestedChunks.map((chunk) => chunk.length)).toEqual([50, 50, 20]);
+    // Every one of the 120 videos is in the merged result — none dropped
+    // past the endpoint's 50-per-request cap.
+    expect(merged.videos).toHaveLength(120);
+    expect(new Set(merged.videos?.map((video) => video.videoId))).toEqual(new Set(ids));
+    // Channel totals come from the (first) response, not summed per chunk.
+    expect(merged.channel?.views).toBe(1000);
+  });
+
+  it('asks once with no IDs when nothing is linked', async () => {
+    const calls: string[][] = [];
+    const result = await fetchMetricsForVideos([], async (chunk) => {
+      calls.push(chunk);
+      return { connected: true, channel: null, videos: [] };
+    });
+    expect(calls).toEqual([[]]);
+    expect(result.videos).toEqual([]);
+  });
+
+  it('returns a not-connected response without asking for more chunks', async () => {
+    let calls = 0;
+    const result = await fetchMetricsForVideos(
+      Array.from({ length: 120 }, (_, i) => fakeId(i)),
+      async () => {
+        calls += 1;
+        return { connected: false };
+      },
+    );
+    expect(result).toEqual({ connected: false });
+    expect(calls).toBe(1);
   });
 });

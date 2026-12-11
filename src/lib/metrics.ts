@@ -22,9 +22,6 @@ export interface VideoMetrics {
   durationSeconds: number | null;
   views: number | null;
   averageViewDurationSeconds: number | null;
-  impressions: number | null;
-  /** impressionsCtr from the Analytics API — already a percent (0–100). */
-  ctrPercent: number | null;
 }
 
 export interface YoutubeMetricsResponse {
@@ -126,10 +123,47 @@ export interface VideoMetricRow extends PublishedVideoLink {
   durationSeconds: number | null;
   views: number | null;
   averageViewDurationSeconds: number | null;
-  impressions: number | null;
-  ctrPercent: number | null;
   /** True when YouTube returned at least one real number for this video. */
   hasData: boolean;
+}
+
+/** The metrics endpoint accepts at most this many video IDs per request. */
+export const VIDEO_IDS_PER_REQUEST = 50;
+
+/** Split video IDs into request-sized groups, preserving order. */
+export function chunkVideoIds(
+  videoIds: string[],
+  size: number = VIDEO_IDS_PER_REQUEST,
+): string[][] {
+  const chunks: string[][] = [];
+  for (let index = 0; index < videoIds.length; index += size) {
+    chunks.push(videoIds.slice(index, index + size));
+  }
+  return chunks;
+}
+
+/**
+ * Load metrics for any number of linked videos: ask the endpoint one
+ * chunk of IDs at a time and merge the per-video results, so a creator
+ * with more than VIDEO_IDS_PER_REQUEST linked videos still gets numbers
+ * for every one. Channel totals and the date range come from the first
+ * response; a not-connected response short-circuits and is returned as-is.
+ */
+export async function fetchMetricsForVideos(
+  videoIds: string[],
+  fetchChunk: (ids: string[]) => Promise<YoutubeMetricsResponse>,
+): Promise<YoutubeMetricsResponse> {
+  const chunks = chunkVideoIds(videoIds);
+  if (chunks.length === 0) return fetchChunk([]);
+  let first: YoutubeMetricsResponse | null = null;
+  const videos: VideoMetrics[] = [];
+  for (const chunk of chunks) {
+    const response = await fetchChunk(chunk);
+    if (!response?.connected) return response;
+    if (!first) first = response;
+    videos.push(...(response.videos ?? []));
+  }
+  return { ...(first as YoutubeMetricsResponse), videos };
 }
 
 /**
@@ -150,8 +184,6 @@ export function mergeVideoMetrics(
       durationSeconds: null,
       views: null,
       averageViewDurationSeconds: null,
-      impressions: null,
-      ctrPercent: null,
     };
     return {
       ...link,
@@ -159,12 +191,7 @@ export function mergeVideoMetrics(
       durationSeconds: metrics.durationSeconds,
       views: metrics.views,
       averageViewDurationSeconds: metrics.averageViewDurationSeconds,
-      impressions: metrics.impressions,
-      ctrPercent: metrics.ctrPercent,
-      hasData:
-        metrics.views != null ||
-        metrics.averageViewDurationSeconds != null ||
-        metrics.ctrPercent != null,
+      hasData: metrics.views != null || metrics.averageViewDurationSeconds != null,
     };
   });
 }
@@ -181,8 +208,6 @@ export interface MetricRecommendation {
 
 // Rule thresholds. These are the page's own working rules, stated in the
 // copy as "on the low side" — they are not presented as industry averages.
-const LOW_CTR_PERCENT = 4;
-const LOW_CTR_MIN_IMPRESSIONS = 50;
 const SHORT_WATCH_RATIO = 0.3;
 const SHORT_WATCH_MIN_VIEWS = 10;
 const STANDOUT_VIEW_MULTIPLE = 2;
@@ -200,22 +225,6 @@ export function buildRecommendations(rows: VideoMetricRow[]): MetricRecommendati
   const viewsOf = rows.filter((row) => row.views != null).map((row) => row.views as number);
 
   for (const row of rows) {
-    if (
-      row.ctrPercent != null &&
-      row.impressions != null &&
-      row.impressions >= LOW_CTR_MIN_IMPRESSIONS &&
-      row.ctrPercent < LOW_CTR_PERCENT
-    ) {
-      recommendations.push({
-        id: `low-ctr:${row.videoId}`,
-        videoId: row.videoId,
-        projectName: row.projectName,
-        headline: `“${row.projectName}” is not getting tapped`,
-        body: `Only ${row.ctrPercent.toFixed(1)}% of the ${row.impressions.toLocaleString()} people who saw this video on their screen tapped it — that is on the low side. A clearer title or a simpler, bolder thumbnail usually helps. You can try new angles in the Retention Lab.`,
-        retentionLab: true,
-      });
-    }
-
     if (
       row.durationSeconds != null &&
       row.durationSeconds > 0 &&

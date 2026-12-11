@@ -1737,27 +1737,6 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
           ).data,
         );
 
-        // Impressions and CTR live behind a separate traffic-source report
-        // for some channels; if YouTube refuses it, the videos simply have
-        // no CTR instead of failing the whole page.
-        let ctrRows: Record<string, any>[] = [];
-        try {
-          ctrRows = rowsByHeader(
-            (
-              await analytics.reports.query({
-                ids: 'channel==MINE',
-                startDate,
-                endDate,
-                metrics: 'impressions,impressionsCtr',
-                dimensions: 'video',
-                filters: filter,
-              })
-            ).data,
-          );
-        } catch (ctrError) {
-          console.error('YouTube Metrics CTR query failed:', ctrError);
-        }
-
         // Titles and lengths come from the Data API — the same client the
         // existing /api/analytics/youtube endpoint uses.
         const detailsById = new Map<
@@ -1781,10 +1760,8 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
         }
 
         const engagementById = new Map(engagementRows.map((row) => [row.video, row]));
-        const ctrById = new Map(ctrRows.map((row) => [row.video, row]));
         for (const videoId of videoIds) {
           const engagement = engagementById.get(videoId);
-          const ctr = ctrById.get(videoId);
           const details = detailsById.get(videoId);
           videos.push({
             videoId,
@@ -1794,8 +1771,6 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
             averageViewDurationSeconds: engagement
               ? numberOrNull(engagement.averageViewDuration)
               : null,
-            impressions: ctr ? numberOrNull(ctr.impressions) : null,
-            ctrPercent: ctr ? numberOrNull(ctr.impressionsCtr) : null,
           });
         }
       }

@@ -15,6 +15,7 @@ import { authorizedFetch, db } from '../firebase';
 import { isPublished, savedPublishedUrl } from './studio/studioHubHelpers';
 import {
   buildRecommendations,
+  fetchMetricsForVideos,
   formatDurationSeconds,
   mergeVideoMetrics,
   parseYouTubeVideoId,
@@ -73,11 +74,16 @@ export default function Metrics({ user }: { user: any }) {
         }
       }
 
-      const params = links.length
-        ? `?videoIds=${encodeURIComponent(links.map((link) => link.videoId).join(','))}`
-        : '';
-      const data: YoutubeMetricsResponse = await authorizedFetch(
-        `/api/analytics/youtube/metrics${params}`,
+      // The endpoint takes at most 50 video IDs per request, so the IDs go
+      // in chunks and the per-video results are merged before rendering —
+      // every linked video gets its numbers, not just the first 50.
+      const uniqueIds = [...new Set(links.map((link) => link.videoId))];
+      const data = await fetchMetricsForVideos(uniqueIds, (ids) =>
+        authorizedFetch(
+          ids.length
+            ? `/api/analytics/youtube/metrics?videoIds=${encodeURIComponent(ids.join(','))}`
+            : '/api/analytics/youtube/metrics',
+        ),
       );
       if (!data?.connected) {
         setState({ kind: 'not-connected' });
@@ -254,8 +260,8 @@ export default function Metrics({ user }: { user: any }) {
                 <Link to="/studio" className="font-semibold text-[var(--accent)]">
                   Studio
                 </Link>
-                , choose “Mark as published” and paste the link — then its views, click-through rate
-                and watch time show up on this page.
+                , choose “Mark as published” and paste the link — then its views and watch time show
+                up on this page.
               </p>
               {state.publishedWithoutLink > 0 && (
                 <p className="text-[13px] text-[var(--label-secondary)] leading-relaxed">
@@ -275,12 +281,6 @@ export default function Metrics({ user }: { user: any }) {
                       <tr className="border-b border-[var(--separator)] text-[12px] uppercase tracking-wider text-[var(--label-secondary)]">
                         <th className="font-semibold px-5 py-3">Video</th>
                         <th className="font-semibold px-3 py-3">Views</th>
-                        <th className="font-semibold px-3 py-3">
-                          Click-through rate
-                          <span className="block normal-case tracking-normal font-normal text-[11px]">
-                            How often people tapped after seeing it
-                          </span>
-                        </th>
                         <th className="font-semibold px-3 py-3">Average view length</th>
                         <th className="font-semibold px-3 py-3" aria-label="Open on YouTube" />
                       </tr>
@@ -304,18 +304,13 @@ export default function Metrics({ user }: { user: any }) {
                                 {row.views != null ? row.views.toLocaleString() : 'No data yet'}
                               </td>
                               <td className="px-3 py-3">
-                                {row.ctrPercent != null
-                                  ? `${row.ctrPercent.toFixed(1)}%`
-                                  : 'No data yet'}
-                              </td>
-                              <td className="px-3 py-3">
                                 {row.averageViewDurationSeconds != null
                                   ? formatDurationSeconds(row.averageViewDurationSeconds)
                                   : 'No data yet'}
                               </td>
                             </>
                           ) : (
-                            <td className="px-3 py-3 text-[var(--label-secondary)]" colSpan={3}>
+                            <td className="px-3 py-3 text-[var(--label-secondary)]" colSpan={2}>
                               No data yet — YouTube has not reported numbers for this video in the
                               last 28 days.
                             </td>

@@ -1840,21 +1840,6 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
             filters: filter
           })).data
         );
-        let ctrRows = [];
-        try {
-          ctrRows = rowsByHeader(
-            (await analytics.reports.query({
-              ids: "channel==MINE",
-              startDate,
-              endDate,
-              metrics: "impressions,impressionsCtr",
-              dimensions: "video",
-              filters: filter
-            })).data
-          );
-        } catch (ctrError) {
-          console.error("YouTube Metrics CTR query failed:", ctrError);
-        }
         const detailsById = /* @__PURE__ */ new Map();
         try {
           const details = await youtube.videos.list({
@@ -1872,19 +1857,15 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
           console.error("YouTube Metrics video details failed:", detailsError);
         }
         const engagementById = new Map(engagementRows.map((row) => [row.video, row]));
-        const ctrById = new Map(ctrRows.map((row) => [row.video, row]));
         for (const videoId of videoIds) {
           const engagement = engagementById.get(videoId);
-          const ctr = ctrById.get(videoId);
           const details = detailsById.get(videoId);
           videos.push({
             videoId,
             title: details?.title ?? null,
             durationSeconds: details?.durationSeconds ?? null,
             views: engagement ? numberOrNull(engagement.views) : null,
-            averageViewDurationSeconds: engagement ? numberOrNull(engagement.averageViewDuration) : null,
-            impressions: ctr ? numberOrNull(ctr.impressions) : null,
-            ctrPercent: ctr ? numberOrNull(ctr.impressionsCtr) : null
+            averageViewDurationSeconds: engagement ? numberOrNull(engagement.averageViewDuration) : null
           });
         }
       }
