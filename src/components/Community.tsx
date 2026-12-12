@@ -113,10 +113,7 @@ export default function Community({
                   comments: 12,
                 },
               ].map((item, i) => (
-                <div
-                  key={i}
-                  className="bg-[var(--bg-tertiary)] ios-card p-6 transition-all active:scale-[0.99]"
-                >
+                <div key={i} className="bg-[var(--bg-tertiary)] ios-card p-6">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-[var(--bg-secondary)] flex-shrink-0" />
