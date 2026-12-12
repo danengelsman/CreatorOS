@@ -151,8 +151,9 @@ test.describe.serial('Phase A email/password auth flows', () => {
 
     // The local dev server revokes against the emulator. The UI does not
     // explicitly call signOut; an eventual SDK refresh may still sign it out.
-    await page.locator('header button').first().click();
-    await page.getByRole('link', { name: 'Profile', exact: true }).first().click();
+    // Profile no longer sits in the nav groups (audit AE-13: it duplicated
+    // the header avatar and the sidebar user card) — the avatar is the way in.
+    await page.locator('header a[href="/profile"]').click();
     await expect(page.locator('[data-testid="sign-out-all-devices"]')).toBeVisible();
     await page.locator('[data-testid="sign-out-all-devices"]').click();
 

@@ -8,7 +8,7 @@ import LayoutShell from '@/components/LayoutShell';
 import { RoadmapStepper, ROADMAP_STEPS, roadmapCurrentStepId } from '@/components/RoadmapStepper';
 import { countProjectsByWorkflowStage } from '@/components/studio/studioHubHelpers';
 import { motion } from 'motion/react';
-import { ArrowRight, Sparkle, PenNib, ArrowUpRight, Check } from '@phosphor-icons/react';
+import { ArrowRight, Sparkle, Check } from '@phosphor-icons/react';
 
 export const Route = createLazyFileRoute('/_auth/roadmap')({
   component: RoadmapPage,
@@ -76,41 +76,6 @@ function RoadmapPage() {
     if (hasDrafts) currentStepId = 'first_content';
     else if (hasBrand) currentStepId = 'brand';
   }
-
-  // Stage counts from the shared stageCounts above — the Studio page's
-  // own helper — never hand-rolled per page.
-  const studioStages = [
-    {
-      id: 'ideas',
-      label: 'Ideas',
-      singular: 'idea',
-      plural: 'ideas',
-      count: stageCounts.ideas,
-      icon: <Sparkle className="h-5 w-5" weight="bold" />,
-      color: 'var(--accent)',
-      description: 'Capture & refine concepts',
-    },
-    {
-      id: 'drafts',
-      label: 'Drafts',
-      singular: 'draft',
-      plural: 'drafts',
-      count: stageCounts.drafts,
-      icon: <PenNib className="h-5 w-5" weight="bold" />,
-      color: '#8faa6e',
-      description: 'Write & polish content',
-    },
-    {
-      id: 'published',
-      label: 'Published',
-      singular: 'published',
-      plural: 'published',
-      count: stageCounts.published,
-      icon: <ArrowUpRight className="h-5 w-5" weight="bold" />,
-      color: '#d89b5c',
-      description: 'Live & performing',
-    },
-  ];
 
   const handleStepClick = (stepId: string) => {
     if (stepId === 'brand') void navigate({ to: '/brand' });
@@ -215,67 +180,20 @@ function RoadmapPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
         >
+          {/* Only the steps that leave this page render as buttons:
+              brand, first_content and offer navigate somewhere real.
+              The rest used to "navigate" to /roadmap itself — on this
+              page they are plain cards instead of fake buttons (AE-15).
+              The page's old Content Studio quick-access card went with
+              them: it duplicated the Studio stage counts that live in
+              Studio itself. */}
           <RoadmapStepper
             steps={journeySteps}
             currentStepId={currentStepId}
             onStepClick={handleStepClick}
+            clickableStepIds={['brand', 'first_content', 'offer']}
           />
         </motion.div>
-
-        {/* Content Studio Quick Access */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="card-glass p-6"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-headline">Content Studio</h2>
-            <Link to="/studio" className="ios-button ios-button-filled gap-2">
-              Open Studio <ArrowRight size={16} weight="bold" />
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {studioStages.map((stage, idx) => (
-              <motion.div
-                key={stage.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 + idx * 0.1 }}
-                className="card-base p-4 relative"
-              >
-                <div className="flex items-center gap-3 mb-3">
-                  <div
-                    className="flex h-10 w-10 items-center justify-center rounded-xl"
-                    style={{
-                      background: `color-mix(in srgb, ${stage.color} 15%, transparent)`,
-                      color: stage.color,
-                    }}
-                  >
-                    {stage.icon}
-                  </div>
-                  <div>
-                    <h3 className="text-title font-semibold text-[var(--label-primary)]">
-                      {stage.label}
-                    </h3>
-                    <p className="text-micro text-[var(--label-tertiary)]">{stage.description}</p>
-                  </div>
-                </div>
-                {stage.count > 0 && (
-                  <div
-                    className="absolute top-4 right-4 flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-xs font-bold"
-                    style={{ background: stage.color, color: 'var(--surface-1)' }}
-                  >
-                    {stage.count > 9 ? '9+' : stage.count}
-                  </div>
-                )}
-                <p className="text-caption text-[var(--label-secondary)] mt-4">
-                  {stage.count} {stage.count === 1 ? stage.singular : stage.plural}
-                </p>
-              </motion.div>
-            ))}
-          </div>
-        </motion.section>
 
         {/* Journey Context */}
         <motion.section

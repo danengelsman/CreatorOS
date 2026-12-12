@@ -275,7 +275,7 @@ export default function Metrics({ user }: { user: any }) {
             <section>
               <span className="ios-label">Your published videos — last 28 days</span>
               <div className="bg-[var(--bg-tertiary)] ios-card overflow-hidden">
-                <div className="overflow-x-auto">
+                <div className="hidden sm:block overflow-x-auto">
                   <table className="w-full text-left text-sm min-w-[640px]">
                     <thead>
                       <tr className="border-b border-[var(--separator)] text-[12px] uppercase tracking-wider text-[var(--label-secondary)]">
@@ -331,6 +331,63 @@ export default function Metrics({ user }: { user: any }) {
                       ))}
                     </tbody>
                   </table>
+                </div>
+                {/* Below sm the table becomes stacked cards: at phone
+                    width the 640px table pushed the Average view length
+                    column off-screen (AE-19). Same rows, same formatting
+                    helpers — only the layout changes. */}
+                <div className="sm:hidden divide-y divide-[var(--separator)]">
+                  {rows.map((row) => (
+                    <div key={row.videoId} className="p-5 space-y-2">
+                      <div>
+                        <span className="font-semibold text-[var(--label-primary)]">
+                          {row.projectName}
+                        </span>
+                        {row.title && row.title !== row.projectName && (
+                          <span className="block text-[12px] text-[var(--label-secondary)]">
+                            {row.title}
+                          </span>
+                        )}
+                      </div>
+                      {row.hasData ? (
+                        <div className="flex gap-8 text-sm">
+                          <div>
+                            <span className="block text-[12px] uppercase tracking-wider text-[var(--label-secondary)] font-semibold">
+                              Views
+                            </span>
+                            <span className="font-semibold">
+                              {row.views != null ? row.views.toLocaleString() : 'No data yet'}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[12px] uppercase tracking-wider text-[var(--label-secondary)] font-semibold">
+                              Average view length
+                            </span>
+                            <span>
+                              {row.averageViewDurationSeconds != null
+                                ? formatDurationSeconds(row.averageViewDurationSeconds)
+                                : 'No data yet'}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-[var(--label-secondary)]">
+                          No data yet — YouTube has not reported numbers for this video in the last
+                          28 days.
+                        </p>
+                      )}
+                      <a
+                        href={row.publishedUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-sm text-[var(--accent)] font-semibold"
+                        aria-label={`Watch ${row.projectName} on YouTube`}
+                      >
+                        Watch
+                        <ArrowUpRight size={14} />
+                      </a>
+                    </div>
+                  ))}
                 </div>
               </div>
               {state.publishedWithoutLink > 0 && (

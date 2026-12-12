@@ -104,6 +104,11 @@ interface RoadmapStepperProps {
   currentStepId: string;
   onStepClick: (stepId: string) => void;
   className?: string;
+  // When given, only these steps render as buttons; the rest render as
+  // plain cards with no click affordance. The Roadmap page uses this for
+  // the steps whose only "destination" is the page itself (AE-15);
+  // surfaces where every step navigates somewhere real omit it.
+  clickableStepIds?: string[];
 }
 
 const phaseColors = {
@@ -129,6 +134,7 @@ export function RoadmapStepper({
   currentStepId,
   onStepClick,
   className,
+  clickableStepIds,
 }: RoadmapStepperProps) {
   const currentIndex = steps.findIndex((s) => s.id === currentStepId);
 
@@ -141,27 +147,24 @@ export function RoadmapStepper({
         const color = phaseColors[step.phase];
         const colorClasses = phaseColorClasses[step.phase];
 
-        return (
-          <motion.button
-            key={step.id}
-            onClick={() => onStepClick(step.id)}
-            disabled={isFuture}
-            className={`
-              relative group flex items-start gap-4 p-4 card-glass 
+        const isClickable = !clickableStepIds || clickableStepIds.includes(step.id);
+        const cardClassName = `
+              relative group flex items-start gap-4 p-4 card-glass
               transition-all duration-300
               ${isCurrent ? 'accent-edge ring-1 ring-[var(--accent)]/30' : ''}
               ${isCompleted ? 'opacity-80' : ''}
-              ${isFuture ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer hover:ring-1 hover:ring-white/10'}
-              focus-ring
-            `}
-            role="listitem"
-            aria-current={isCurrent ? 'step' : undefined}
-            aria-disabled={isFuture}
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: index * 0.08 }}
-            whileTap={{ scale: 0.98 }}
-          >
+              ${
+                isClickable
+                  ? isFuture
+                    ? 'opacity-75 cursor-not-allowed'
+                    : 'cursor-pointer hover:ring-1 hover:ring-white/10 focus-ring'
+                  : isFuture
+                    ? 'opacity-75'
+                    : ''
+              }
+            `;
+        const cardContent = (
+          <>
             {/* Connection line + step indicator. The column is exactly as
                 wide as the badge (w-10): it used to be w-1, so the 40px
                 badge bled 36px into the text column and covered the start
@@ -282,7 +285,7 @@ export function RoadmapStepper({
             <div className="flex-shrink-0 flex items-center pt-1">
               {isCompleted ? (
                 <Check className="h-6 w-6" weight="bold" style={{ color }} />
-              ) : !isFuture ? (
+              ) : !isFuture && isClickable ? (
                 <CaretRight
                   className="h-5 w-5 text-[var(--label-tertiary)] transition-transform group-hover:translate-x-1"
                   weight="bold"
@@ -291,7 +294,37 @@ export function RoadmapStepper({
                 <div className="h-5 w-5" />
               )}
             </div>
+          </>
+        );
+
+        return isClickable ? (
+          <motion.button
+            key={step.id}
+            onClick={() => onStepClick(step.id)}
+            disabled={isFuture}
+            className={cardClassName}
+            role="listitem"
+            aria-current={isCurrent ? 'step' : undefined}
+            aria-disabled={isFuture}
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: index * 0.08 }}
+            whileTap={{ scale: 0.98 }}
+          >
+            {cardContent}
           </motion.button>
+        ) : (
+          <motion.div
+            key={step.id}
+            className={cardClassName}
+            role="listitem"
+            aria-current={isCurrent ? 'step' : undefined}
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: index * 0.08 }}
+          >
+            {cardContent}
+          </motion.div>
         );
       })}
     </div>
