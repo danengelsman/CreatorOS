@@ -5,6 +5,10 @@ import type { ApiRequestOwner } from '../lib/apiClient';
 import { collection, addDoc } from 'firebase/firestore';
 import localforage from 'localforage';
 import { getFriendlyError } from '../lib/friendlyError';
+import { avatarStylePromptSegment, DEFAULT_AVATAR_STYLE } from '../lib/avatarStyles';
+
+export { AVATAR_STYLES, DEFAULT_AVATAR_STYLE, getAvatarStyle } from '../lib/avatarStyles';
+export type { AvatarStyleOption } from '../lib/avatarStyles';
 
 export interface UseVideoGenerationProps {
   body: string;
@@ -49,6 +53,7 @@ export function useVideoGeneration({
   const [avatarClothing, setAvatarClothing] = useState(
     brand?.avatar?.clothing || 'Professional business attire',
   );
+  const [avatarStyle, setAvatarStyle] = useState(DEFAULT_AVATAR_STYLE);
   const [backgroundStyle, setBackgroundStyle] = useState(
     brand?.avatar?.background || 'Modern office with soft lighting',
   );
@@ -65,6 +70,7 @@ export function useVideoGeneration({
 
     if (videoStyle === 'avatar') {
       promptStr += `Subject details: A ${avatarGender} avatar wearing ${avatarClothing}. `;
+      promptStr += avatarStylePromptSegment(videoStyle, avatarStyle);
     }
     if (backgroundStyle) promptStr += `Background: ${backgroundStyle}. `;
     if (textOverlay) promptStr += `Overlay text or subtitles should include: "${textOverlay}". `;
@@ -86,6 +92,7 @@ export function useVideoGeneration({
     brand?.visual_style,
     avatarGender,
     avatarClothing,
+    avatarStyle,
     backgroundStyle,
     textOverlay,
     ttsScript,
@@ -303,6 +310,8 @@ export function useVideoGeneration({
     setAvatarGender,
     avatarClothing,
     setAvatarClothing,
+    avatarStyle,
+    setAvatarStyle,
     backgroundStyle,
     setBackgroundStyle,
     textOverlay,
