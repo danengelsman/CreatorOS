@@ -371,6 +371,7 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
           <div className="flex justify-end items-center gap-3">
             <Link
               to="/profile"
+              aria-label="Profile"
               className="cursor-pointer active:scale-95 transition-transform flex items-center justify-center w-8 h-8 rounded-full border border-white/10 overflow-hidden bg-[var(--surface-2)] shadow-sm relative"
             >
               {userPhoto ? (
