@@ -996,7 +996,12 @@ export default function Create({
         </div>
       )}
       <div className="flex flex-col md:flex-row md:items-center px-1 pt-4 pb-4 gap-4">
-        <div className="flex bg-[var(--bg-secondary)]/50 p-1.5 rounded-[24px] w-full max-w-[850px] shadow-inner border border-[var(--separator)]/30 backdrop-blur-md overflow-x-auto no-scrollbar">
+        {/* On phones the seven tabs wrap onto two rows instead of
+            scrolling sideways with the scrollbar hidden — tabs past the
+            edge were invisible with no hint they existed (AE-14). From
+            md up the single-row scroll returns. Wrapping is pure CSS:
+            no scroll listeners or hint state to keep in sync. */}
+        <div className="flex flex-wrap md:flex-nowrap bg-[var(--bg-secondary)]/50 p-1.5 rounded-[24px] w-full max-w-[850px] shadow-inner border border-[var(--separator)]/30 backdrop-blur-md md:overflow-x-auto no-scrollbar">
           <button
             onClick={() => setStudioTab('editor')}
             className={cn(
@@ -1172,6 +1177,15 @@ export default function Create({
         />
       ) : null}
       <div hidden={studioTab !== 'editor'}>
+        {/* One-line stage hint (AE-14): the Editor is where a project
+            starts, but nothing used to say so — the later tabs only make
+            sense once a script exists. The wording follows the script's
+            actual state (body is this project's script text). */}
+        <p className="px-1 pb-4 text-[13px] leading-relaxed text-[var(--label-secondary)]">
+          {body.trim()
+            ? 'Your script is started — next, plan your scenes in Scene Planner, then make the video in Video Studio.'
+            : 'Write your script here first — then plan scenes and make the video from the tabs above.'}
+        </p>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div
             className={cn(

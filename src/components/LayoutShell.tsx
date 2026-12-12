@@ -51,14 +51,19 @@ const NAV_ITEMS = [
   { id: 'support', label: 'Support', icon: ShieldCheck, path: '/support' },
 ];
 
+// Profile is deliberately not a nav item: it lives on the sidebar footer
+// user card and the header avatar (AE-13 — it used to appear three times
+// in one shell).
 const NAV_GROUPS = [
   { title: 'Workspace', items: ['home', 'studio', 'brand'] },
   { title: 'Growth', items: ['roadmap', 'hub', 'reports', 'metrics'] },
-  { title: 'Settings', items: ['profile', 'help', 'support'] },
+  { title: 'Settings', items: ['help', 'support'] },
 ];
 
-// Three-panel layout routes
-const THREE_PANEL_ROUTES = ['/dashboard', '/studio', '/roadmap'];
+// Home is the only three-panel route: the Studio canvas and the Roadmap
+// page are destinations with their own full content, so the side panels
+// no longer squeeze them at wide viewports (AE-16).
+const THREE_PANEL_ROUTES = ['/dashboard'];
 
 export default function LayoutShell({ children, user }: { children: React.ReactNode; user: any }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -105,15 +110,20 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
 
   const isThreePanelRoute = THREE_PANEL_ROUTES.some((route) => location.pathname.startsWith(route));
 
-  // Each side panel renders once, in one slot. The Studio route already
-  // renders its own ContentStudioWorkflow and the Roadmap route already
-  // renders its own steppers, so on those pages the matching aside is
-  // dropped instead of showing the same panel twice (the squeezed second
-  // copy is what read as empty/faded on the live site). Dashboard keeps
-  // both asides: there Today is the primary content and the panels are
-  // persistent navigation, not the page itself.
-  const showStudioPanel = isThreePanelRoute && location.pathname !== '/studio';
-  const showRoadmapPanel = isThreePanelRoute && location.pathname !== '/roadmap';
+  // The side panels render on Home only (AE-16): there Today is the
+  // primary content and the panels are persistent navigation. The Studio
+  // and Roadmap pages already contain the panels' content in fuller form,
+  // so they get the full width instead.
+  const showStudioPanel = isThreePanelRoute;
+  const showRoadmapPanel = isThreePanelRoute;
+
+  // The header names the current screen, using the nav's own labels
+  // (AE-12): the longest nav path that prefixes the current pathname
+  // wins, so nested routes still name their section.
+  const currentScreenName =
+    NAV_ITEMS.filter((item) => location.pathname.startsWith(item.path)).sort(
+      (a, b) => b.path.length - a.path.length,
+    )[0]?.label ?? 'CreatorOS';
 
   // Same pipeline-column counts the Studio page and hub lists use, so the
   // side panel's stepper agrees with the columns it labels. The panel's
@@ -347,16 +357,15 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
 
             <div className="hidden lg:flex items-center gap-3">
               <span className="font-semibold text-[16px] text-[var(--label-primary)] tracking-tight">
-                Your creator workspace
-              </span>
-              <span className="text-micro font-medium px-2 py-0.5 rounded-full border border-white/10 bg-white/5 text-[var(--label-tertiary)]">
-                Demo workspace
+                {currentScreenName}
               </span>
             </div>
           </div>
 
           <div className="flex lg:hidden flex-col items-center flex-1 justify-center h-full">
-            <span className="font-semibold text-[15px] tracking-[-0.014em]">Workspace</span>
+            <span className="font-semibold text-[15px] tracking-[-0.014em]">
+              {currentScreenName}
+            </span>
           </div>
 
           <div className="flex justify-end items-center gap-3">
@@ -515,8 +524,10 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
         {/* Bottom Navigation - Safe Area Aware */}
         <nav className="fixed bottom-0 left-0 right-0 z-[60] lg:hidden glass-thick border-t border-white/10 px-2 pb-[env(safe-area-inset-bottom,4px)] pt-1 h-[calc(env(safe-area-inset-bottom,0px)+64px)]">
           <div className="flex items-center justify-around h-full">
+            {/* The fifth slot is Metrics, not Profile: Profile already
+                lives on the header avatar right above this bar (AE-13). */}
             {NAV_ITEMS.filter((item) =>
-              ['home', 'studio', 'brand', 'roadmap', 'profile'].includes(item.id),
+              ['home', 'studio', 'brand', 'roadmap', 'metrics'].includes(item.id),
             ).map((item) => (
               <Link
                 key={item.id}
