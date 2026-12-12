@@ -121,6 +121,12 @@ test.describe('CreatorOS Onboarding → Dashboard handoff', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
     });
 
+    // Home (Dashboard) checks connected accounts for its connect prompt;
+    // none connected in this spec.
+    await page.route('**/api/accounts', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    });
+
     // Insurance: the niche-sparks pill only appears when the user idles 60s on
     // question 1 — never reached in this spec, but never let it leak either.
     await page.route('**/api/onboarding/niche-sparks', async (route) => {

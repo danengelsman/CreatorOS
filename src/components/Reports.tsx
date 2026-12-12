@@ -1,10 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  DownloadSimple as Download,
-  TrendUp as TrendingUp,
-  CalendarCheck,
-  WarningCircle,
-} from '@phosphor-icons/react';
+import { CalendarCheck, WarningCircle } from '@phosphor-icons/react';
+import { Link } from '@tanstack/react-router';
 import {
   Bar,
   XAxis,
@@ -16,7 +12,7 @@ import {
   ComposedChart,
   Legend,
 } from 'recharts';
-import { authorizedFetch, db } from '../firebase';
+import { db } from '../firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { startOfWeek, endOfWeek, subWeeks, format, isWithinInterval } from 'date-fns';
 
@@ -94,51 +90,8 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export default function Intelligence({ user }: { user: any }) {
-  const [youtubeStats, setYoutubeStats] = useState<any>(null);
-  const [tiktokStats, setTiktokStats] = useState<any>(null);
-  const [summary, setSummary] = useState<any>(null);
-  const [_isLoading, setIsLoading] = useState(true);
-
   const [projects, setProjects] = useState<any[]>([]);
   const [isProjectsLoading, setIsProjectsLoading] = useState(true);
-
-  useEffect(() => {
-    let isMounted = true;
-    const fetchAllStats = async () => {
-      try {
-        const res = await authorizedFetch('/api/analytics/summary');
-        if (isMounted && res && res.success) {
-          setSummary(res.summary);
-          if (
-            res.summary.youtube &&
-            (res.summary.youtube.views > 0 || res.summary.youtube.subscribers > 0)
-          ) {
-            setYoutubeStats(res.summary.youtube);
-          }
-          if (
-            res.summary.tiktok &&
-            (res.summary.tiktok.views > 0 || res.summary.tiktok.followers > 0)
-          ) {
-            setTiktokStats(res.summary.tiktok);
-          }
-        }
-      } catch (error) {
-        console.warn('Analytics summary note in Reports:', error);
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    };
-
-    if (user) {
-      fetchAllStats();
-    } else {
-      setIsLoading(false);
-    }
-
-    return () => {
-      isMounted = false;
-    };
-  }, [user]);
 
   useEffect(() => {
     if (!user) return;
@@ -181,69 +134,16 @@ export default function Intelligence({ user }: { user: any }) {
         Reports
       </h1>
 
-      {/* YouTube Overview Analytics Card */}
-      <section className="bg-[var(--bg-tertiary)] ios-card overflow-hidden">
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <span className="ios-label px-0 mb-0">YouTube Performance</span>
-            <div className="bg-red-500/10 text-red-500 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
-              <svg viewBox="0 0 24 24" fill="currentColor" className="w-3 h-3">
-                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-              </svg>
-              YouTube
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <div className="flex flex-col gap-1">
-              <span className="text-[13px] text-[var(--label-secondary)] font-semibold uppercase tracking-wider">
-                Total Views
-              </span>
-              <div className="flex flex-col">
-                <span className="text-[34px] font-bold tracking-tight leading-none text-[var(--label-primary)]">
-                  {youtubeStats ? youtubeStats.views.toLocaleString() : '---'}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <span className="text-[13px] text-[var(--label-secondary)] font-semibold uppercase tracking-wider">
-                Subscribers
-              </span>
-              <div className="flex flex-col">
-                <span className="text-[34px] font-bold tracking-tight leading-none text-[var(--label-primary)]">
-                  {youtubeStats ? youtubeStats.subscribers.toLocaleString() : '---'}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <span className="text-[13px] text-[var(--label-secondary)] font-semibold uppercase tracking-wider">
-                Videos
-              </span>
-              <div className="flex flex-col">
-                <span className="text-[34px] font-bold tracking-tight leading-none text-[var(--label-primary)]">
-                  {youtubeStats ? youtubeStats.videos.toLocaleString() : '---'}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="border-t border-[var(--separator)] grid grid-cols-2 divide-x divide-[var(--separator)] bg-[var(--bg-secondary)]">
-          <div className="p-4 flex flex-col gap-1 items-center justify-center">
-            <span className="ios-label px-0">TT Views</span>
-            <span className="text-[20px] font-bold">
-              {tiktokStats?.views?.toLocaleString() || '---'}
-            </span>
-          </div>
-          <div className="p-4 flex flex-col gap-1 items-center justify-center">
-            <span className="ios-label px-0">TT Followers</span>
-            <span className="text-[20px] font-bold">
-              {tiktokStats?.followers?.toLocaleString() || '---'}
-            </span>
-          </div>
-        </div>
+      {/* Channel performance lives on Metrics now; this page tracks what you make. */}
+      <section className="bg-[var(--bg-tertiary)] ios-card p-6">
+        <p className="text-[13px] text-[var(--label-secondary)] leading-relaxed">
+          This page tracks the videos you are making. For your channel's views, watch time and
+          subscribers, see{' '}
+          <Link to="/metrics" className="font-semibold text-[var(--accent)]">
+            Metrics
+          </Link>
+          .
+        </p>
       </section>
 
       {/* Weekly Content Output Growth Graph */}
@@ -405,50 +305,14 @@ export default function Intelligence({ user }: { user: any }) {
       </section>
 
       {/* Intelligence Insights Inset Grouped List */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <section>
-          <span className="ios-label">AI Insights</span>
-          <div className="bg-[var(--bg-tertiary)] ios-card overflow-hidden p-4">
-            <p className="text-[13px] text-[var(--label-secondary)] leading-relaxed">
-              No insights yet. When insights appear here, they will be based on your real channel
-              data.
-            </p>
-          </div>
-        </section>
-
-        <section>
-          <span className="ios-label">Strategic Forecast</span>
-          <div className="bg-[var(--bg-tertiary)] ios-card overflow-hidden divide-y divide-[var(--separator)] p-6 flex flex-col items-center text-center gap-4">
-            <div
-              className="w-12 h-12 rounded-full flex items-center justify-center"
-              style={{
-                background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
-                color: 'var(--accent)',
-              }}
-            >
-              <TrendingUp size={24} strokeWidth={1.5} />
-            </div>
-            <div className="space-y-1">
-              <span className="text-[34px] font-bold tracking-tight text-[var(--accent)]">
-                ${summary ? summary.totalRevenue : 0}
-              </span>
-              <p className="text-[13px] text-[var(--label-secondary)] font-medium leading-tight">
-                Projected monthly revenue based on current actual connected channel audience
-                metrics.
-              </p>
-            </div>
-            <button className="ios-button ios-button-tinted w-full mt-4">
-              View Monetization Plan
-            </button>
-          </div>
-        </section>
-      </div>
-
-      <section className="pt-4">
-        <button className="ios-button ios-button-gray w-full mt-8">
-          <Download size={17} strokeWidth={1.5} className="mr-2" />
-          Export Intelligence PDF
-        </button>
+      <section>
+        <span className="ios-label">AI Insights</span>
+        <div className="bg-[var(--bg-tertiary)] ios-card overflow-hidden p-4">
+          <p className="text-[13px] text-[var(--label-secondary)] leading-relaxed">
+            No insights yet. When insights appear here, they will be based on your real channel
+            data.
+          </p>
+        </div>
       </section>
     </div>
   );

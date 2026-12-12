@@ -70,6 +70,11 @@ test.describe('CreatorOS End-to-End System Smoke Tests', () => {
     await page.route('**/api/analytics/summary', async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
     });
+    // Home (Dashboard) checks connected accounts for its connect prompt;
+    // none connected in this spec.
+    await page.route('**/api/accounts', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    });
     // Phase A: sign-in now fire-and-forgets the session-cookie exchange; the
     // real endpoint is unit-tested server-side, here it just must not block.
     await page.route('**/api/auth/session', async (route) => {
