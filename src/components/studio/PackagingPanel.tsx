@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { CaretDown, CaretUp, Check, Lock, LockOpen, Sparkle } from '@phosphor-icons/react';
 import { cn } from '../../lib/utils';
 import { auth } from '../../firebase';
@@ -7,6 +7,7 @@ import { useBoundRequestOwner } from '../../hooks/useBoundRequestOwner';
 import { suggestVideoTitles } from '../../services/gemini';
 import {
   applyTitleSuggestions,
+  editTitleDraft,
   MAX_TITLE_DRAFTS,
   type ProjectPackaging,
 } from './packaging';
@@ -62,9 +63,16 @@ export default function PackagingPanel({
 
   const locked = packaging.locked;
 
+  // The latest packaging, readable from async continuations. A suggestion
+  // request is in flight across many renders; when its response arrives it
+  // must merge into the state as it stands THEN — edits made while waiting
+  // (thumbnail words, the hook promise, the lock) are the creator's newest
+  // intent and are never reverted by a stale captured object.
+  const packagingRef = useRef(packaging);
+  packagingRef.current = packaging;
+
   const setDraft = (index: number, value: string) => {
-    const titleDrafts = packaging.titleDrafts.map((draft, i) => (i === index ? value : draft));
-    onChange({ ...packaging, titleDrafts });
+    onChange(editTitleDraft(packaging, index, value));
   };
 
   const handleSuggest = async () => {
@@ -81,7 +89,9 @@ export default function PackagingPanel({
     try {
       const titles = await suggestVideoTitles(ideaText, bodyOpening, brand, owner);
       if (auth.currentUser?.uid !== owner.uid || !owner.isCurrent()) return;
-      const next = applyTitleSuggestions(packaging, titles);
+      // Merge into the LATEST packaging (see packagingRef), not the object
+      // captured when the request started — intervening edits survive.
+      const next = applyTitleSuggestions(packagingRef.current, titles);
       if (!next) {
         setSuggestError(TITLE_SUGGESTIONS_ERROR);
         return;
@@ -244,8 +254,9 @@ export default function PackagingPanel({
           {locked ? (
             <button
               type="button"
+              disabled={isSuggesting}
               onClick={() => onChange({ ...packaging, locked: false })}
-              className="flex items-center gap-2 rounded-full bg-[var(--bg-secondary)] px-4 py-2 text-[13px] font-semibold text-[var(--label-primary)] transition-all hover:text-[var(--accent)]"
+              className="flex items-center gap-2 rounded-full bg-[var(--bg-secondary)] px-4 py-2 text-[13px] font-semibold text-[var(--label-primary)] transition-all hover:text-[var(--accent)] disabled:opacity-50"
             >
               <LockOpen size={14} />
               Unlock to change
@@ -253,6 +264,7 @@ export default function PackagingPanel({
           ) : (
             <button
               type="button"
+              disabled={isSuggesting}
               onClick={onLock}
               className="flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-semibold text-[var(--brand-on-accent)] transition-all disabled:opacity-50"
             >

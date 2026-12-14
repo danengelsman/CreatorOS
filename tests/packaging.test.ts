@@ -21,6 +21,7 @@ import {
   EMPTY_PACKAGING,
   MAX_TITLE_DRAFTS,
   applyTitleSuggestions,
+  editTitleDraft,
   heldPackagingAfterEdit,
   normalizePackaging,
   packagingFromProject,
@@ -180,6 +181,60 @@ describe('applyTitleSuggestions', () => {
     expect(next?.thumbnailHeadline).toBe(packaging.thumbnailHeadline);
     expect(next?.hookPromise).toBe(packaging.hookPromise);
     expect(packaging.titleDrafts).toEqual(['Draft One', 'Draft Two', 'Draft Three']);
+  });
+
+  // The panel merges a suggestion response into the LATEST packaging (the
+  // record as it stands when the response arrives), never the object
+  // captured when the request started. These two tests pin that contract:
+  // whatever the creator changed while the request was in flight wins.
+  it('preserves thumbnail and hook edits made while the request was in flight', () => {
+    const atRequestStart = filledPackaging({ chosenTitle: '' });
+    const latest = {
+      ...atRequestStart,
+      thumbnailHeadline: 'EDITED MID-FLIGHT',
+      thumbnailVisual: 'A different thumbnail, decided while waiting',
+      hookPromise: 'A sharper promise, written while waiting.',
+    };
+    const next = applyTitleSuggestions(latest, ['New A', 'New B', 'New C']);
+    expect(next?.titleDrafts).toEqual(['New A', 'New B', 'New C']);
+    expect(next?.thumbnailHeadline).toBe('EDITED MID-FLIGHT');
+    expect(next?.thumbnailVisual).toBe('A different thumbnail, decided while waiting');
+    expect(next?.hookPromise).toBe('A sharper promise, written while waiting.');
+  });
+
+  it('preserves the lock state as it stands when the response arrives', () => {
+    const latest = { ...filledPackaging({ chosenTitle: '' }), locked: true };
+    const next = applyTitleSuggestions(latest, ['New A', 'New B', 'New C']);
+    expect(next?.locked).toBe(true);
+    expect(next?.titleDrafts).toEqual(['New A', 'New B', 'New C']);
+  });
+});
+
+describe('editTitleDraft', () => {
+  it('moves the chosen title along when its draft is edited', () => {
+    const next = editTitleDraft(filledPackaging(), 1, 'Draft Two, But Better');
+    expect(next.titleDrafts).toEqual(['Draft One', 'Draft Two, But Better', 'Draft Three']);
+    expect(next.chosenTitle).toBe('Draft Two, But Better');
+  });
+
+  it('clears the chosen title when its draft is cleared', () => {
+    const next = editTitleDraft(filledPackaging(), 1, '');
+    expect(next.titleDrafts).toEqual(['Draft One', '', 'Draft Three']);
+    expect(next.chosenTitle).toBe('');
+  });
+
+  it('leaves the chosen title untouched when a different draft is edited', () => {
+    const next = editTitleDraft(filledPackaging(), 0, 'A Whole New Opener');
+    expect(next.titleDrafts).toEqual(['A Whole New Opener', 'Draft Two', 'Draft Three']);
+    expect(next.chosenTitle).toBe('Draft Two');
+  });
+
+  it('leaves an empty choice empty and does not mutate its input', () => {
+    const packaging = filledPackaging({ chosenTitle: '' });
+    const next = editTitleDraft(packaging, 2, 'Third, Revised');
+    expect(next.chosenTitle).toBe('');
+    expect(packaging.titleDrafts).toEqual(['Draft One', 'Draft Two', 'Draft Three']);
+    expect(packaging.chosenTitle).toBe('');
   });
 });
 

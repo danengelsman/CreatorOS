@@ -114,6 +114,28 @@ export function heldPackagingAfterEdit(
  * at a draft that no longer exists; a chosen title that survives (the
  * model echoed it back) is kept.
  */
+/**
+ * Apply one keystroke-level edit to a title draft. The chosen title names
+ * a draft's TEXT, not a slot — so when the edited draft is the one the
+ * creator chose, the chosen title follows the edit (and clears when the
+ * draft is cleared) instead of silently pointing at text that no longer
+ * exists in the list. Editing any other draft leaves the choice untouched.
+ */
+export function editTitleDraft(
+  packaging: ProjectPackaging,
+  index: number,
+  value: string,
+): ProjectPackaging {
+  const titleDrafts = packaging.titleDrafts.map((draft, i) => (i === index ? value : draft));
+  const editedTheChosen =
+    packaging.chosenTitle !== '' && packaging.titleDrafts[index] === packaging.chosenTitle;
+  return {
+    ...packaging,
+    titleDrafts,
+    ...(editedTheChosen ? { chosenTitle: value } : {}),
+  };
+}
+
 export function applyTitleSuggestions(
   packaging: ProjectPackaging,
   suggestions: unknown,
