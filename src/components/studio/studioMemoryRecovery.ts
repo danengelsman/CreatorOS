@@ -1,5 +1,6 @@
 import { recoveryPendingWrites, type StudioBaseline, type StudioDraft } from './studioDraft';
 import { normalizeStoryboard, type Storyboard } from './storyboard';
+import { normalizePackaging, type ProjectPackaging } from './packaging';
 
 export type StudioRecovery = {
   draft: StudioDraft;
@@ -12,6 +13,10 @@ export type StudioRecovery = {
   // distinct from a recovered storyboard of null (the editor had none), so
   // old records keep recovering exactly the project's own storyboard.
   storyboard?: Storyboard | null;
+  // The editor's packaging at persist time, under the same contract as the
+  // storyboard above: absent on records written before packaging joined
+  // recovery (reads back undefined), null when the editor had none.
+  packaging?: ProjectPackaging | null;
 };
 
 // The storyboard a saved record carries, normalized like any storyboard
@@ -21,6 +26,14 @@ export type StudioRecovery = {
 function savedStoryboard(saved: any): Storyboard | null | undefined {
   if (!saved || typeof saved !== 'object' || !('storyboard' in saved)) return undefined;
   return normalizeStoryboard(saved.storyboard);
+}
+
+// The packaging a saved record carries, under the same contract as
+// savedStoryboard: absent field → undefined; present value → normalized
+// (an unusable value degrades to null rather than poisoning the record).
+function savedPackaging(saved: any): ProjectPackaging | null | undefined {
+  if (!saved || typeof saved !== 'object' || !('packaging' in saved)) return undefined;
+  return normalizePackaging(saved.packaging);
 }
 
 type Entry = { record: StudioRecovery | null; memoryOnly: boolean };
@@ -72,6 +85,8 @@ export function readRecovery(uid: string, projectId: string): Entry | undefined 
         };
         const storyboard = savedStoryboard(saved);
         if (storyboard !== undefined) record.storyboard = storyboard;
+        const packaging = savedPackaging(saved);
+        if (packaging !== undefined) record.packaging = packaging;
         return { record, memoryOnly: true };
       }
       return { record: null, memoryOnly: true };
@@ -85,6 +100,8 @@ export function readRecovery(uid: string, projectId: string): Entry | undefined 
     };
     const storyboard = savedStoryboard(saved);
     if (storyboard !== undefined) record.storyboard = storyboard;
+    const packaging = savedPackaging(saved);
+    if (packaging !== undefined) record.packaging = packaging;
     return { record, memoryOnly: false };
   } catch {
     bucket(unreadable, uid).set(projectId, true);
