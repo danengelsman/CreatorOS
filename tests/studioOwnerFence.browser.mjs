@@ -134,7 +134,7 @@ const mocks = {
   init,
   wrapper,
   gemini:
-    'export const scoreContent=async()=>({});export const quickPolish=async x=>x;export const remixContent=async x=>x;export const generateContentIdeas=async()=>[];',
+    'export const scoreContent=async()=>({});export const quickPolish=async x=>x;export const remixContent=async x=>x;export const generateContentIdeas=async()=>[];export const suggestVideoTitles=async()=>[];',
   journey: 'export const recordJourneyEvent=async()=>{};',
   child: 'import React from "react";export default function Stub(){return null}',
   CalendarGrid:

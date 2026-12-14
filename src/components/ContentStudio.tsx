@@ -74,6 +74,14 @@ import {
   storyboardFromProject,
   type Storyboard,
 } from './studio/storyboard';
+import {
+  EMPTY_PACKAGING,
+  heldPackagingAfterEdit,
+  packagingFromProject,
+  samePackaging,
+  type ProjectPackaging,
+} from './studio/packaging';
+import PackagingPanel from './studio/PackagingPanel';
 
 export default function Create({
   brand,
@@ -129,6 +137,8 @@ export default function Create({
         // Undefined when the record predates storyboard recovery; the
         // storyboard state then falls back to the project's saved value.
         storyboard: recovery.record.storyboard,
+        // Same contract for packaging, which joined recovery later still.
+        packaging: recovery.record.packaging,
       };
     return {
       draft: baseline,
@@ -136,6 +146,7 @@ export default function Create({
       pending: [] as StudioDraft[],
       memoryOnly: !!recovery?.memoryOnly,
       storyboard: undefined as Storyboard | null | undefined,
+      packaging: undefined as ProjectPackaging | null | undefined,
     };
   });
   const [baseline, setBaseline] = useState<StudioBaseline>(initial.baseline);
@@ -164,6 +175,22 @@ export default function Create({
   const applyStoryboard = (next: Storyboard | null) => {
     storyboardOverrideRef.current = heldStoryboardAfterEdit(storyboardOverrideRef.current, next);
     setStoryboard(next);
+  };
+  // The project's saved packaging (the Packaging step: title, thumbnail
+  // concept, and hook locked before scripting). It follows the storyboard's
+  // arrangement exactly — a live value beside a saved baseline, divergence
+  // means dirty, and the same save/autosave path carries it onto the
+  // project at `data.packaging` instead of a parallel write.
+  const [packaging, setPackaging] = useState<ProjectPackaging | null>(() =>
+    initial.packaging !== undefined ? initial.packaging : packagingFromProject(selectedProject),
+  );
+  const [baselinePackaging, setBaselinePackaging] = useState<ProjectPackaging | null>(() =>
+    packagingFromProject(selectedProject),
+  );
+  const packagingOverrideRef = useRef<ProjectPackaging | null | undefined>(undefined);
+  const applyPackaging = (next: ProjectPackaging | null) => {
+    packagingOverrideRef.current = heldPackagingAfterEdit(packagingOverrideRef.current, next);
+    setPackaging(next);
   };
   const [title, setTitle] = useState(canvasMode ? initial.draft.title : '');
   const [body, setBody] = useState(canvasMode ? initial.draft.body : '');
@@ -220,10 +247,12 @@ export default function Create({
 
   const draft = { title, body, platform };
   const storyboardDirty = !sameStoryboard(storyboard, baselineStoryboard);
+  const packagingDirty = !samePackaging(packaging, baselinePackaging);
   const dirty =
     canvasMode &&
     (!sameDraft(draft, baseline) ||
       storyboardDirty ||
+      packagingDirty ||
       pendingSave.current.length > 0 ||
       baseline.name === undefined);
   const latestBody = useRef(body);
@@ -232,6 +261,8 @@ export default function Create({
   latestDraft.current = draft;
   const storyboardDirtyRef = useRef(storyboardDirty);
   storyboardDirtyRef.current = storyboardDirty;
+  const packagingDirtyRef = useRef(packagingDirty);
+  packagingDirtyRef.current = packagingDirty;
   useEffect(() => {
     if (projectUnavailable) setStudioTab('editor');
   }, [projectUnavailable]);
@@ -283,6 +314,13 @@ export default function Create({
           setStoryboard(remoteStoryboard);
           setBaselineStoryboard(remoteStoryboard);
         }
+        if (!packagingDirtyRef.current) {
+          const remotePackaging = packagingFromProject(snapshot.data());
+          // Same wholesale replacement as the storyboard above.
+          packagingOverrideRef.current = undefined;
+          setPackaging(remotePackaging);
+          setBaselinePackaging(remotePackaging);
+        }
         setVerificationError(false);
         deferredProject.current = null;
         setTitle(latest.title);
@@ -329,12 +367,14 @@ export default function Create({
             // a storyboard-only edit followed by a reload or a failed save
             // recovers here instead of being lost with the autosave delay.
             storyboard,
+            // Packaging rides along under the same reasoning.
+            packaging,
           }
         : null,
     );
     setStorageError(unavailable);
     onDirtyChange?.({ dirty, saving: isSaving, storageError: unavailable });
-  }, [storageKey, dirty, title, body, platform, baseline, storyboard, isSaving]);
+  }, [storageKey, dirty, title, body, platform, baseline, storyboard, packaging, isSaving]);
 
   // Debounced autosave (canvas only). The scheduler owns only the timing; it
   // invokes handlePublish — the exact routine the Save button calls — and the
@@ -346,7 +386,7 @@ export default function Create({
   // project name is unknown (baseline.name === undefined).
   const autosaveGate = useRef({ contentDirty: false, blocked: true });
   autosaveGate.current = {
-    contentDirty: !sameDraft(draft, baseline) || storyboardDirty,
+    contentDirty: !sameDraft(draft, baseline) || storyboardDirty || packagingDirty,
     blocked:
       !canvasMode ||
       conflict ||
@@ -381,11 +421,12 @@ export default function Create({
       title !== baseline.title ||
       body !== baseline.body ||
       platform !== baseline.platform ||
-      storyboardDirty
+      storyboardDirty ||
+      packagingDirty
     )
       scheduler.schedule();
     else scheduler.cancel();
-  }, [canvasMode, title, body, platform, baseline, storyboardDirty]);
+  }, [canvasMode, title, body, platform, baseline, storyboardDirty, packagingDirty]);
   useEffect(() => () => autosaveRef.current?.dispose(), []);
 
   const openStudioTab = (tab: any) => {
@@ -492,6 +533,10 @@ export default function Create({
     storyboardOverrideRef.current = undefined;
     setStoryboard(projectStoryboard);
     setBaselineStoryboard(projectStoryboard);
+    const projectPackaging = packagingFromProject(selectedProject);
+    packagingOverrideRef.current = undefined;
+    setPackaging(projectPackaging);
+    setBaselinePackaging(projectPackaging);
     setStudioTab('editor');
   }, [selectedProject?.id, user?.uid]);
 
@@ -501,6 +546,9 @@ export default function Create({
       storyboardOverrideRef.current = undefined;
       setStoryboard(null);
       setBaselineStoryboard(null);
+      packagingOverrideRef.current = undefined;
+      setPackaging(null);
+      setBaselinePackaging(null);
       setTitle(selectedIdea.hook || selectedIdea.title || '');
       setBody(selectedIdea.description || '');
       if (setSelectedIdea) {
@@ -547,6 +595,9 @@ export default function Create({
     // carries the same value into the next save instead.
     const storyboardOverride = storyboardOverrideRef.current;
     storyboardOverrideRef.current = undefined;
+    // Packaging edits are consumed the same way.
+    const packagingOverride = packagingOverrideRef.current;
+    packagingOverrideRef.current = undefined;
     if (
       !user ||
       (isCurrentOwner && !isCurrentOwner()) ||
@@ -583,10 +634,17 @@ export default function Create({
       // saved elsewhere is never overwritten with a stale local copy.
       const storyboardAtSave = storyboardOverride !== undefined ? storyboardOverride : storyboard;
       const storyboardChanged = !sameStoryboard(storyboardAtSave, baselineStoryboard);
+      // Packaging joins the same update under the same rule as the
+      // storyboard: written only when it differs from the saved baseline,
+      // so a newer packaging saved elsewhere is never overwritten with a
+      // stale local copy.
+      const packagingAtSave = packagingOverride !== undefined ? packagingOverride : packaging;
+      const packagingChanged = !samePackaging(packagingAtSave, baselinePackaging);
       const changes = {
         ...studioUpdate(savedDraft, scoreData?.score),
         updatedAt: serverTimestamp(),
         ...(storyboardChanged ? { 'data.storyboard': storyboardAtSave } : {}),
+        ...(packagingChanged ? { 'data.packaging': packagingAtSave } : {}),
         ...(firstDraftRevision ? { journeyDraftSavedAt: serverTimestamp() } : {}),
       };
       if (activeProjectId) {
@@ -606,6 +664,8 @@ export default function Create({
               // The storyboard this write carries, so an interrupted save
               // recovers the same draft/storyboard pair it attempted.
               storyboard: storyboardAtSave,
+              // The packaging this write carries, under the same reasoning.
+              packaging: packagingAtSave,
             })
           ) {
             setStorageError(true);
@@ -630,7 +690,10 @@ export default function Create({
               // (see `changes` above) and a newer remote storyboard is
               // left untouched, so it is not checked here.
               (storyboardChanged &&
-                !sameStoryboard(storyboardFromProject(snapshot.data()), baselineStoryboard))
+                !sameStoryboard(storyboardFromProject(snapshot.data()), baselineStoryboard)) ||
+              // The same conflict rule for a packaging write.
+              (packagingChanged &&
+                !samePackaging(packagingFromProject(snapshot.data()), baselinePackaging))
             ) {
               throw new Error('studio-conflict');
             }
@@ -690,11 +753,13 @@ export default function Create({
           transactionSaved = true;
           setBaseline(written);
           setBaselineStoryboard(storyboardAtSave);
+          setBaselinePackaging(packagingAtSave);
           setVerificationError(false);
           setConflict(false);
         } else {
           await updateOwnedContentProject(db, ref, user.uid, changes, isCurrentOwner);
           setBaselineStoryboard(storyboardAtSave);
+          setBaselinePackaging(packagingAtSave);
         }
         if (firstDraftRevision && (!canWriteProject || canWriteProject())) {
           try {
@@ -712,6 +777,7 @@ export default function Create({
             platform,
             score: scoreData?.score || 0,
             ...(storyboardAtSave ? { storyboard: storyboardAtSave } : {}),
+            ...(packagingAtSave ? { packaging: packagingAtSave } : {}),
           },
           updatedAt: serverTimestamp(),
           userId: user.uid,
@@ -721,6 +787,7 @@ export default function Create({
         });
         setActiveProjectId(projectRef.id);
         setBaselineStoryboard(storyboardAtSave);
+        setBaselinePackaging(packagingAtSave);
       }
 
       setSaveSuccess(true);
@@ -783,6 +850,16 @@ export default function Create({
           baseline.name === undefined ||
           pendingSave.current.length > 0));
     if (hasProject && !blocked) void handlePublish();
+  };
+  // Locking the packaging applies the chosen title as the project title
+  // through the same title state the editor's title field uses, so the
+  // title change and the packaging change ride the next save together.
+  // Locking is a commitment, never a gate — nothing checks `locked` to
+  // block scripting or editing.
+  const handleLockPackaging = () => {
+    const current = packaging ?? EMPTY_PACKAGING;
+    applyPackaging({ ...current, locked: true });
+    if (current.chosenTitle) setTitle(current.chosenTitle);
   };
   saveRequestRef.current = handlePublish;
 
@@ -1193,6 +1270,23 @@ export default function Create({
               canvasMode ? (inspectorOpen ? 'lg:col-span-7' : 'lg:col-span-11') : 'lg:col-span-8',
             )}
           >
+            {/* The Packaging step sits above the script editor: title,
+                thumbnail concept, and hook are decided before scripting,
+                and the collapsed panel stays as the promise reminder
+                while writing. */}
+            <PackagingPanel
+              packaging={packaging ?? EMPTY_PACKAGING}
+              ideaText={title}
+              bodyOpening={body.slice(0, 600)}
+              brand={brand}
+              owner={{
+                uid: user?.uid || '',
+                isCurrent: () => !!user?.uid && (isCurrentOwner?.() ?? false),
+              }}
+              onChange={applyPackaging}
+              onLock={handleLockPackaging}
+            />
+
             <ContentEditorView
               title={title}
               setTitle={setTitle}

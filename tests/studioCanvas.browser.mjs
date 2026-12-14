@@ -44,6 +44,7 @@ export const analyzeAndOptimizeRetention = async (text) => {window.calls.push(['
 export const generateScenePlan = async (text,title) => {window.calls.push(['planner',text,title]);return {sections:[]}};
 export const repurposeContent = async (text) => {window.calls.push(['repurpose',text]);return {platforms:[]}};
 export const scoreContent = async () => {window.calls.push(['score']);return {}}; export const quickPolish = async text => text; export const remixContent = async text => text; export const generateContentIdeas = async () => []; export const optimizeSearchTerms = async () => ''; export const generateSmartSuggestions = async () => ({}); export const transcribeAudio = async () => '';
+export const suggestVideoTitles = async (idea) => {window.calls.push(['titles',idea]);return ['TITLE ONE','TITLE TWO','TITLE THREE']};
 `;
 const replacements = {
   firebase: mockFirebase,

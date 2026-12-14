@@ -42,6 +42,12 @@ describe('markProjectPublished', () => {
       published: true,
       publishedUrl: 'https://www.youtube.com/watch?v=abc123',
       publishedAt: 'timestamp',
+      publishedPackaging: {
+        chosenTitle: null,
+        thumbnailHeadline: null,
+        thumbnailVisual: null,
+        hookPromise: null,
+      },
       updatedAt: 'timestamp',
     });
   });
@@ -55,6 +61,12 @@ describe('markProjectPublished', () => {
       published: true,
       publishedUrl: null,
       publishedAt: 'timestamp',
+      publishedPackaging: {
+        chosenTitle: null,
+        thumbnailHeadline: null,
+        thumbnailVisual: null,
+        hookPromise: null,
+      },
       updatedAt: 'timestamp',
     });
   });

@@ -1,4 +1,5 @@
 import { storyboardFromProject } from './storyboard';
+import { packagingFromProject } from './packaging';
 
 export interface StudioDraft {
   title: string;
@@ -32,16 +33,17 @@ export function savedBaseline(draft: StudioDraft): StudioBaseline {
 }
 
 // Change signature for a delivered project value: identity, the editor
-// baseline, and the saved storyboard. A storyboard-only change made
-// elsewhere must move the signature exactly like a draft change — otherwise
-// the editor never re-reads the project, and a later local save can
-// silently overwrite the newer storyboard.
+// baseline, the saved storyboard, and the saved packaging. A storyboard-
+// or packaging-only change made elsewhere must move the signature exactly
+// like a draft change — otherwise the editor never re-reads the project,
+// and a later local save can silently overwrite the newer value.
 export function projectChangeSignature(project: any): string {
   return JSON.stringify([
     project?.id,
     project?.userId,
     projectBaseline(project || {}),
     storyboardFromProject(project || {}),
+    packagingFromProject(project || {}),
   ]);
 }
 

@@ -166,6 +166,12 @@ export const retentionAnalysisSchema = z.object({
 });
 export type RetentionAnalysis = z.infer<typeof retentionAnalysisSchema>;
 
+// suggestVideoTitles — exactly three candidate titles for the Packaging step.
+export const titleSuggestionsSchema = z.object({
+  titles: z.array(z.string()),
+});
+export type TitleSuggestions = z.infer<typeof titleSuggestionsSchema>;
+
 /** Friendly-retry error thrown when model output violates its contract. */
 export const MODEL_OUTPUT_ERROR = 'The AI returned a malformed response. Please try again.';
 

@@ -9,6 +9,7 @@ import {
   retentionAnalysisSchema,
   scenePlanSchema,
   smartSuggestionsSchema,
+  titleSuggestionsSchema,
 } from './geminiSchemas';
 
 export const generateBrandKit = async (userInput: string) => {
@@ -811,6 +812,72 @@ Draft Hook / Intro Script to Analyze:
 
   const data = await response.json();
   return parseModelJson(retentionAnalysisSchema, data.text || '', 'retention analysis');
+};
+
+/**
+ * Suggest exactly three video titles for the Packaging step, from the
+ * project's current title/idea and the opening of its script. Follows the
+ * analyzeAndOptimizeRetention pattern: brand context when available, a
+ * strict JSON responseSchema, and parseModelJson contract validation — a
+ * malformed or failed response throws, and the caller leaves the user's
+ * existing title drafts untouched (no fallback suggestions are invented).
+ */
+export const suggestVideoTitles = async (
+  ideaText: string,
+  bodyOpening: string = '',
+  brand?: any,
+  owner?: ApiRequestOwner,
+) => {
+  const brandContext = brand
+    ? `\nCREATOR BRAND CONTEXT:\n- Archetype: ${brand.archetype || 'N/A'}\n- Personality: ${brand.personality || 'N/A'}\n- Preferred Hooks: ${Array.isArray(brand.content_hooks) ? brand.content_hooks.join(', ') : 'N/A'}\nMake the titles sound like this creator, not like generic clickbait.`
+    : '';
+
+  const systemPrompt = `You are the CreatorOS AI Coach for video packaging. Successful creators decide the title before they script, so the video can deliver on the title's promise. Suggest exactly 3 distinct title options for the video described below: specific, honest about what the video actually covers, and curiosity-driven without being misleading.${brandContext}
+
+Output strict raw JSON only matching the schema provided.`;
+
+  const userContent = `Video idea / working title:
+"${ideaText}"
+${bodyOpening ? `\nOpening of the current script:\n"${bodyOpening}"` : ''}`;
+
+  const response = await apiFetch(
+    '/api/gemini/generate',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'gemini-3.8-flash',
+        contents: `${systemPrompt}\n\n${userContent}`,
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              titles: {
+                type: 'ARRAY',
+                items: { type: 'STRING' },
+              },
+            },
+            required: ['titles'],
+          },
+        },
+      }),
+    },
+    owner,
+  );
+
+  if (!response.ok) {
+    const errText = await response.text();
+    try {
+      const errJson = JSON.parse(errText);
+      throw new Error(errJson.error || 'Title Suggestions Error');
+    } catch (e) {
+      throw new Error(errText);
+    }
+  }
+
+  const data = await response.json();
+  return parseModelJson(titleSuggestionsSchema, data.text || '', 'title suggestions').titles;
 };
 
 export const generateBrandLogo = async (prompt: string, aspectRatio: string = '1:1') => {

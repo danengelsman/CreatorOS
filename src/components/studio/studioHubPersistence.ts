@@ -5,6 +5,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { isPublished, isScheduleManaged, type StudioStage } from './studioHubHelpers';
+import { packagingFromProject } from './packaging';
 import { prepareStudioOwnerFence } from './studioOwnerFence';
 
 type ProjectDraft = { userId: string; type: 'content'; [key: string]: unknown };
@@ -99,11 +100,23 @@ export async function markProjectPublished(
       );
     const stageFence = await prepareStudioOwnerFence(tx, db, userId, isCurrent);
     stageFence();
+    // Snapshot the packaging the video was published under, so the promise
+    // it made (title, thumbnail concept, hook) survives later edits to the
+    // working packaging. A project that never did the Packaging step
+    // records nulls — the snapshot is still written, honestly empty.
+    const packaging = packagingFromProject(project);
+    const publishedPackaging = {
+      chosenTitle: packaging?.chosenTitle ?? null,
+      thumbnailHeadline: packaging?.thumbnailHeadline ?? null,
+      thumbnailVisual: packaging?.thumbnailVisual ?? null,
+      hookPromise: packaging?.hookPromise ?? null,
+    };
     tx.update(ref, {
       status: 'Published',
       published: true,
       publishedUrl,
       publishedAt: serverTimestamp(),
+      publishedPackaging,
       updatedAt: serverTimestamp(),
     });
   });
