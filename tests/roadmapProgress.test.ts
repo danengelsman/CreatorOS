@@ -1,0 +1,243 @@
+import { describe, expect, it } from 'vitest';
+
+import { deriveRoadmapProgress, type RoadmapProgress } from '../src/roadmapProgress';
+import {
+  countProjectsByWorkflowStage,
+  makeProjectDraft,
+} from '../src/components/studio/studioHubHelpers';
+
+// Framework item 1, PR 1: the roadmap's per-step state is derived from
+// evidence by the one progress model (src/roadmapProgress.ts) that Home,
+// the Roadmap route, and the shell panel all call. These tests pin the
+// derivation itself; roadmapSteps.test.ts pins how it supersedes the old
+// positional current-step rule on the scenarios that rule used to cover.
+const completedJourney = {
+  status: 'completed',
+  currentStep: 'small_offer',
+  completedSteps: ['direction', 'person', 'small_offer'],
+} as const;
+
+const noProjects = { ideas: 0, drafts: 0, published: 0 };
+
+function stateOf(progress: RoadmapProgress, stepId: string) {
+  return progress.steps.find((s) => s.stepId === stepId)?.state;
+}
+
+describe('deriveRoadmapProgress — the First Dollar journey steps', () => {
+  it('follows the journey while it is in progress', () => {
+    const progress = deriveRoadmapProgress({
+      journey: { status: 'in_progress', currentStep: 'person', completedSteps: ['direction'] },
+      hasBrand: false,
+      stageCounts: noProjects,
+    });
+    expect(stateOf(progress, 'direction')).toBe('completed');
+    expect(stateOf(progress, 'person')).toBe('current');
+    expect(stateOf(progress, 'small_offer')).toBe('future');
+    expect(progress.currentStepId).toBe('person');
+    expect(progress.backfilled).toBe(false);
+  });
+
+  it('starts a brand-new user at direction with nothing checked', () => {
+    const progress = deriveRoadmapProgress({
+      journey: null,
+      hasBrand: false,
+      stageCounts: noProjects,
+    });
+    expect(progress.currentStepId).toBe('direction');
+    expect(progress.completedCount).toBe(0);
+    expect(progress.backfilled).toBe(false);
+    expect(progress.steps.filter((s) => s.state === 'current')).toHaveLength(1);
+  });
+
+  it('marks all three journey steps completed once the journey is complete', () => {
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: false,
+      stageCounts: noProjects,
+    });
+    for (const stepId of ['direction', 'person', 'small_offer']) {
+      expect(stateOf(progress, stepId)).toBe('completed');
+    }
+  });
+});
+
+describe('deriveRoadmapProgress — brand completes on evidence, not position', () => {
+  it('completes brand when a brand exists and moves on to first_content', () => {
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: true,
+      stageCounts: noProjects,
+    });
+    expect(stateOf(progress, 'brand')).toBe('completed');
+    expect(progress.currentStepId).toBe('first_content');
+  });
+
+  it('does not complete brand without a brand — even when drafts exist', () => {
+    // The old positional derivation showed brand "completed" whenever the
+    // current step sat past it (a completed journey plus drafts pointed
+    // at first_content, checking brand by position alone).
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: false,
+      stageCounts: { ideas: 0, drafts: 2, published: 0 },
+    });
+    expect(stateOf(progress, 'brand')).toBe('current');
+    expect(stateOf(progress, 'first_content')).toBe('future');
+  });
+});
+
+describe('deriveRoadmapProgress — first_content completes on publish, not draft (decision 2)', () => {
+  it('holds first_content at current while drafts exist but nothing is published', () => {
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: true,
+      stageCounts: { ideas: 0, drafts: 1, published: 0 },
+    });
+    expect(stateOf(progress, 'first_content')).toBe('current');
+    expect(progress.currentStepId).toBe('first_content');
+  });
+
+  it('completes first_content on the first publish and makes audience current', () => {
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: true,
+      stageCounts: { ideas: 0, drafts: 1, published: 1 },
+    });
+    expect(stateOf(progress, 'first_content')).toBe('completed');
+    expect(progress.currentStepId).toBe('audience');
+  });
+
+  it('reads the publish evidence from publishedCount when one is passed', () => {
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: true,
+      stageCounts: noProjects,
+      publishedCount: 2,
+    });
+    expect(stateOf(progress, 'first_content')).toBe('completed');
+    expect(progress.currentStepId).toBe('audience');
+  });
+});
+
+describe('deriveRoadmapProgress — audience is reachable but not yet completable', () => {
+  it('audience can be current, and offer/launch stay future behind it', () => {
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: true,
+      stageCounts: { ideas: 0, drafts: 0, published: 3 },
+    });
+    expect(stateOf(progress, 'audience')).toBe('current');
+    expect(stateOf(progress, 'offer')).toBe('future');
+    expect(stateOf(progress, 'launch')).toBe('future');
+    // Audience has no completion evidence until PR 2 of this sequence:
+    // no input in this PR can complete it.
+    expect(progress.completedCount).toBe(5);
+  });
+});
+
+describe('deriveRoadmapProgress — backfill (decision 7)', () => {
+  it('an existing user with a brand and a publish lands mid-roadmap at audience, flagged as backfilled', () => {
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: true,
+      stageCounts: { ideas: 1, drafts: 1, published: 1 },
+    });
+    expect(progress.currentStepId).toBe('audience');
+    expect(progress.completedCount).toBe(5);
+    expect(progress.backfilled).toBe(true);
+  });
+
+  it('evidence ahead of the journey still checks the steps it proves', () => {
+    // A user who built a brand and published before ever finishing the
+    // starting plan: the checkmarks are real, and the flag is set so the
+    // Roadmap page can say the steps were filled in.
+    const progress = deriveRoadmapProgress({
+      journey: { status: 'in_progress', currentStep: 'direction', completedSteps: [] },
+      hasBrand: true,
+      stageCounts: { ideas: 0, drafts: 0, published: 1 },
+    });
+    expect(progress.currentStepId).toBe('direction');
+    expect(stateOf(progress, 'brand')).toBe('completed');
+    expect(stateOf(progress, 'first_content')).toBe('completed');
+    expect(progress.backfilled).toBe(true);
+  });
+
+  it('a no-record account is placed by the same evidence on every surface', () => {
+    // The Roadmap page used to add its own no-journey fallback (jump to
+    // first_content/brand) that Home and the shell panel lacked. The
+    // fallback is removed: with no journey record, the journey steps are
+    // simply not done yet, evidence steps still check, and all surfaces
+    // derive this identical result from the shared model.
+    const progress = deriveRoadmapProgress({
+      journey: null,
+      hasBrand: true,
+      stageCounts: { ideas: 0, drafts: 0, published: 1 },
+    });
+    expect(progress.currentStepId).toBe('direction');
+    expect(stateOf(progress, 'brand')).toBe('completed');
+    expect(stateOf(progress, 'first_content')).toBe('completed');
+    expect(progress.backfilled).toBe(true);
+  });
+});
+
+describe('deriveRoadmapProgress — one rule for all three surfaces', () => {
+  // Home, the Roadmap route, and the shell panel each build the model's
+  // input from the same workspace state (journey record, !!brand, the
+  // shared stage counts). Deriving from those shared inputs — including
+  // counts built by the shared helper from real project shapes — is what
+  // keeps the surfaces in agreement; the PR #70 drift came from one
+  // surface feeding the rule a different drafts signal than the others.
+  it('derives from stage counts built out of real projects, the way every surface builds them', () => {
+    const projects = [
+      makeProjectDraft('user-1', { title: 'Fresh idea' }, 'idea'),
+      { type: 'content', status: 'Draft', studioStage: 'production' },
+      { type: 'content', status: 'Published' },
+    ];
+    const stageCounts = countProjectsByWorkflowStage(projects);
+    expect(stageCounts).toEqual({ ideas: 1, drafts: 1, published: 1 });
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: true,
+      stageCounts,
+      publishedCount: stageCounts.published,
+    });
+    expect(progress.currentStepId).toBe('audience');
+    expect(stateOf(progress, 'first_content')).toBe('completed');
+  });
+
+  it('always yields exactly one current step, and currentStepId names it', () => {
+    const scenarios = [
+      { journey: null, hasBrand: false, stageCounts: noProjects },
+      {
+        journey: {
+          status: 'in_progress',
+          currentStep: 'small_offer',
+          completedSteps: ['direction', 'person'],
+        },
+        hasBrand: false,
+        stageCounts: noProjects,
+      },
+      { journey: completedJourney, hasBrand: false, stageCounts: noProjects },
+      { journey: completedJourney, hasBrand: true, stageCounts: noProjects },
+      {
+        journey: completedJourney,
+        hasBrand: true,
+        stageCounts: { ideas: 2, drafts: 2, published: 2 },
+      },
+      {
+        journey: { status: 'not_started', currentStep: 'direction', completedSteps: [] },
+        hasBrand: true,
+        stageCounts: { ideas: 0, drafts: 0, published: 1 },
+      },
+    ] as const;
+    for (const input of scenarios) {
+      const progress = deriveRoadmapProgress(input);
+      const currents = progress.steps.filter((s) => s.state === 'current');
+      expect(currents).toHaveLength(1);
+      expect(currents[0].stepId).toBe(progress.currentStepId);
+      expect(progress.completedCount).toBe(
+        progress.steps.filter((s) => s.state === 'completed').length,
+      );
+    }
+  });
+});
