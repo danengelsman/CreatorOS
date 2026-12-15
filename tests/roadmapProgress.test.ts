@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { deriveRoadmapProgress, type RoadmapProgress } from '../src/roadmapProgress';
+import { ROADMAP_STEPS } from '../src/components/RoadmapStepper';
 import {
   countProjectsByWorkflowStage,
   makeProjectDraft,
@@ -115,23 +116,73 @@ describe('deriveRoadmapProgress — first_content completes on publish, not draf
       publishedCount: 2,
     });
     expect(stateOf(progress, 'first_content')).toBe('completed');
-    expect(progress.currentStepId).toBe('audience');
+    // Two publishes is also the audience evidence (PR 2, below): the
+    // same publishedCount feeds both rules.
+    expect(stateOf(progress, 'audience')).toBe('completed');
+    expect(progress.currentStepId).toBe('offer');
   });
 });
 
-describe('deriveRoadmapProgress — audience is reachable but not yet completable', () => {
-  it('audience can be current, and offer/launch stay future behind it', () => {
+describe('deriveRoadmapProgress — audience completes on the second publish (PR 2, decision 4)', () => {
+  it('holds audience at current with exactly one publish — the first publish belongs to first_content', () => {
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: true,
+      stageCounts: { ideas: 0, drafts: 0, published: 1 },
+    });
+    expect(stateOf(progress, 'audience')).toBe('current');
+    expect(stateOf(progress, 'offer')).toBe('future');
+    expect(progress.completedCount).toBe(5);
+  });
+
+  it('completes audience at two published projects and makes offer current', () => {
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: true,
+      stageCounts: { ideas: 0, drafts: 1, published: 2 },
+    });
+    expect(stateOf(progress, 'audience')).toBe('completed');
+    expect(progress.currentStepId).toBe('offer');
+    expect(stateOf(progress, 'launch')).toBe('future');
+    expect(progress.completedCount).toBe(6);
+  });
+
+  it('stays completed past the target — three publishes changes nothing', () => {
     const progress = deriveRoadmapProgress({
       journey: completedJourney,
       hasBrand: true,
       stageCounts: { ideas: 0, drafts: 0, published: 3 },
     });
-    expect(stateOf(progress, 'audience')).toBe('current');
-    expect(stateOf(progress, 'offer')).toBe('future');
+    expect(stateOf(progress, 'audience')).toBe('completed');
+    expect(progress.currentStepId).toBe('offer');
+    // Offer and launch still have no completion evidence (PRs 3–4):
+    // publishing alone can never complete them.
+    expect(stateOf(progress, 'offer')).toBe('current');
     expect(stateOf(progress, 'launch')).toBe('future');
-    // Audience has no completion evidence until PR 2 of this sequence:
-    // no input in this PR can complete it.
-    expect(progress.completedCount).toBe(5);
+    expect(progress.completedCount).toBe(6);
+  });
+
+  it('counts audience evidence out of position, like every evidence step', () => {
+    // Two publishes before the journey is even finished: the audience
+    // checkmark is real evidence, and the user still works the journey
+    // step they are actually on.
+    const progress = deriveRoadmapProgress({
+      journey: { status: 'in_progress', currentStep: 'person', completedSteps: ['direction'] },
+      hasBrand: false,
+      stageCounts: { ideas: 0, drafts: 0, published: 2 },
+    });
+    expect(stateOf(progress, 'audience')).toBe('completed');
+    expect(progress.currentStepId).toBe('person');
+    expect(progress.backfilled).toBe(true);
+  });
+
+  it('the audience step carries its task in the journey shape', () => {
+    const audience = ROADMAP_STEPS.find((s) => s.id === 'audience');
+    expect(audience?.task?.mission).toBeTruthy();
+    expect(audience?.task?.why).toBeTruthy();
+    // The finish copy must say completion is automatic — the step has
+    // no form and no self-report (decision 4: evidence-only for v1).
+    expect(audience?.task?.finish).toContain('on its own');
   });
 });
 

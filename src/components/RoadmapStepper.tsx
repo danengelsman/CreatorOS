@@ -12,6 +12,17 @@ export interface RoadmapStep {
   // and falls back to the canonical title/description otherwise.
   shortTitle?: string;
   shortDescription?: string;
+  // The step's task, in the First Dollar journey's shape (mission / why /
+  // finish), for steps past the journey that have one. The journey module
+  // stays the source for steps 1–3 (they are worked in the Today hero);
+  // steps 4–8 are worked on the Roadmap page, which expands the current
+  // step with this task. `finish` says how completion is known — for
+  // evidence-based steps it is automatic, and the copy says so.
+  task?: {
+    mission: string;
+    why: string;
+    finish: string;
+  };
 }
 
 // The one roadmap step list, consumed by Home (Dashboard), the Roadmap
@@ -62,6 +73,18 @@ export const ROADMAP_STEPS: RoadmapStep[] = [
     description: 'Consistent publishing and engagement to build a following.',
     shortDescription: 'Consistent publishing and engagement.',
     phase: 'monetize',
+    // Framework item 1, PR 2 (decision 4, approved 2026-12-15): the task
+    // is consistency, and v1 proves it with publish evidence alone —
+    // the step completes automatically at the second published project
+    // (AUDIENCE_PUBLISH_TARGET in src/roadmapProgress.ts, where the
+    // completion rule lives). No answer to write, nothing to self-report.
+    task: {
+      mission:
+        'Publish your next piece in Studio and mark it published. Your first publish finished Create first content — this one starts turning a single video into a channel.',
+      why: 'One piece is a start; a second piece is a pattern. Publishing again is what gives viewers — and YouTube — something to come back for.',
+      finish:
+        'This step completes on its own when your second project is marked published. There is no form to fill in.',
+    },
   },
   {
     id: 'offer',

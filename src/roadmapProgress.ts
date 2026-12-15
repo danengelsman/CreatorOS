@@ -20,10 +20,13 @@
 // - Steps 4–8 complete from things the app can already observe:
 //   brand from a saved brand, first_content from the first project
 //   marked published (decision 2: publish, not draft — a draft only
-//   holds first_content at "current" while the user is working on it).
-//   audience, offer, and launch have no completion evidence yet; their
-//   tasks land in later PRs of this sequence, so for now they can be
-//   current but never completed.
+//   holds first_content at "current" while the user is working on it),
+//   and audience from the second project marked published (PR 2;
+//   decision 4: evidence-only for v1 — the step means "keep
+//   publishing," and the first publish is already spent completing
+//   first_content). offer and launch have no completion evidence yet;
+//   their tasks land in later PRs of this sequence, so for now they
+//   can be current but never completed.
 // - The current step is the first step, in roadmap order, that is not
 //   completed. A later step whose evidence already exists still shows
 //   completed (the evidence is real), even while an earlier step is
@@ -93,14 +96,34 @@ function journeyStepCompleted(journey: RoadmapProgressInput['journey'], stepId: 
   return currentIndex >= 0 && index >= 0 && index < currentIndex;
 }
 
+// How many published projects complete the audience step (decision 4).
+// Exported so surfaces that show progress toward the step (the Roadmap
+// page's audience task panel) count toward the same number the model
+// completes on, instead of restating it.
+export const AUDIENCE_PUBLISH_TARGET = 2;
+
+// The publish evidence, read the same way by every publish-based rule
+// below: the explicit publishedCount when a call site passes one, else
+// the shared stage count it was derived from.
+function publishedEvidence(input: RoadmapProgressInput): number {
+  return input.publishedCount ?? input.stageCounts.published;
+}
+
 // Evidence completion for the steps past the journey. Returns false for
-// audience/offer/launch until their PRs land real evidence.
+// offer/launch until their PRs land real evidence.
 function evidenceCompleted(stepId: string, input: RoadmapProgressInput): boolean {
   switch (stepId) {
     case 'brand':
       return input.hasBrand;
     case 'first_content':
-      return (input.publishedCount ?? input.stageCounts.published) > 0;
+      return publishedEvidence(input) > 0;
+    case 'audience':
+      // Decision 4 (approved 2026-12-15): audience completes on the
+      // second published project — purely from publish evidence, no
+      // self-report and no new record. The first publish completes
+      // first_content; the second is the first act of *consistent*
+      // publishing, which is what this step teaches.
+      return publishedEvidence(input) >= AUDIENCE_PUBLISH_TARGET;
     default:
       return false;
   }
@@ -114,9 +137,9 @@ export function deriveRoadmapProgress(input: RoadmapProgressInput): RoadmapProgr
   );
 
   const firstIncomplete = completed.indexOf(false);
-  // With audience/offer/launch not yet completable there is always an
-  // incomplete step in practice; if every step somehow completes, the
-  // last step stays the current one rather than none.
+  // With offer/launch not yet completable there is always an incomplete
+  // step in practice; if every step somehow completes, the last step
+  // stays the current one rather than none.
   const currentIndex = firstIncomplete === -1 ? ROADMAP_STEPS.length - 1 : firstIncomplete;
 
   const steps: RoadmapStepProgress[] = ROADMAP_STEPS.map((step, index) => {
