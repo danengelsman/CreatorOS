@@ -2,6 +2,8 @@
 
 **From your first idea to your first dollar.**
 
+> **CreatorOS is becoming Bravlo.** Same product, same beta, new name — CreatorOS was already used by several other creator platforms, and Bravlo gives us a distinctive name of our own. The repository keeps the CreatorOS name internally during the transition.
+
 CreatorOS is a workspace for day-zero YouTube creators — people starting a channel from zero who need one place to go from an idea to a finished video.
 
 The creation pipeline is built and working today:
