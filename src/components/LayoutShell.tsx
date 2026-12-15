@@ -36,7 +36,8 @@ import {
   earliestWorkflowStageWithWork,
   type WorkflowStageId,
 } from '@/components/studio/studioHubHelpers';
-import { RoadmapStepper, ROADMAP_STEPS, roadmapCurrentStepId } from '@/components/RoadmapStepper';
+import { RoadmapStepper, ROADMAP_STEPS } from '@/components/RoadmapStepper';
+import { deriveRoadmapProgress } from '@/roadmapProgress';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home', icon: House, path: '/dashboard' },
@@ -133,14 +134,19 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
   const stageCounts = countProjectsByWorkflowStage(projects);
   const studioActiveStage = earliestWorkflowStageWithWork(projects);
 
-  // Current step comes from the saved First Dollar journey — the shared
-  // roadmapCurrentStepId rule, same as Home. Draft evidence is the shared
-  // stage count above (a raw status test would call every fresh project a
-  // draft: they are created with status 'Draft' but sit in the Ideas
-  // stage, so this panel would point at first_content while Home doesn't).
-  const hasDrafts = stageCounts.drafts > 0;
-  const hasBrand = !!brand;
-  const currentStepId = roadmapCurrentStepId(firstDollar, hasDrafts, hasBrand);
+  // Per-step state comes from the one progress model (src/roadmapProgress.ts),
+  // same as Home and the Roadmap route. Evidence is the shared stage count
+  // above (a raw status test would call every fresh project a draft: they
+  // are created with status 'Draft' but sit in the Ideas stage, so this
+  // panel would point at first_content while Home doesn't).
+  const progress = deriveRoadmapProgress({
+    journey: firstDollar,
+    hasBrand: !!brand,
+    stageCounts,
+    publishedCount: stageCounts.published,
+  });
+  const currentStepId = progress.currentStepId;
+  const stepStates = Object.fromEntries(progress.steps.map((s) => [s.stepId, s.state]));
   const studioStages = [
     {
       id: 'ideas' as const,
@@ -497,6 +503,7 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
                         description: step.shortDescription ?? step.description,
                       }))}
                       currentStepId={currentStepId}
+                      stepStates={stepStates}
                       onStepClick={handleStepClick}
                     />
                   </div>

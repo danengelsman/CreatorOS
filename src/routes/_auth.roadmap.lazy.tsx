@@ -5,7 +5,8 @@ import { useWorkspaceStore, selectBrand, selectProjects } from '@/store/workspac
 import { ensureFirstDollarJourney, watchFirstDollarJourney } from '@/services/firstDollarJourney';
 import { type FirstDollarJourney } from '@/firstDollarJourney';
 import LayoutShell from '@/components/LayoutShell';
-import { RoadmapStepper, ROADMAP_STEPS, roadmapCurrentStepId } from '@/components/RoadmapStepper';
+import { RoadmapStepper, ROADMAP_STEPS } from '@/components/RoadmapStepper';
+import { deriveRoadmapProgress } from '@/roadmapProgress';
 import { countProjectsByWorkflowStage } from '@/components/studio/studioHubHelpers';
 import { motion } from 'motion/react';
 import { ArrowRight, Sparkle, Check } from '@phosphor-icons/react';
@@ -58,24 +59,29 @@ function RoadmapPage() {
   // with the same wording.
   const journeySteps = ROADMAP_STEPS;
 
-  // Determine current step from the saved journey. Once the starting plan
-  // is done, brand and draft state take over (same heuristic as Home).
-  // Draft state is read through the shared stage counts — the same helper
-  // the Studio page counts with — so this page and Home always agree
-  // about where the user is (an exact status === 'draft' test here used
-  // to miss every real project, which is created with status 'Draft').
+  // Per-step state comes from the one progress model (src/roadmapProgress.ts),
+  // shared with Home and the shell panel, so every surface agrees about
+  // where the user is. Steps past the First Dollar journey complete from
+  // evidence — a saved brand, a project marked published — read through
+  // the shared stage counts, the same helper the Studio page counts with
+  // (an exact status === 'draft' test here used to miss every real
+  // project, which is created with status 'Draft').
+  //
+  // This page used to add its own fallback on top of the shared rule for
+  // accounts with no journey record yet (place them at first_content or
+  // brand by draft/brand state). That asymmetry is removed, deliberately:
+  // the progress model already reads brand/publish evidence whether or
+  // not a journey record exists, so a no-record account sees those steps
+  // checked and starts at direction — identically on all three surfaces.
   const stageCounts = countProjectsByWorkflowStage(projects);
-  const hasBrand = !!brand;
-  const hasDrafts = stageCounts.drafts > 0;
-
-  // The shared current-step rule (same as Home and the shell panel),
-  // plus this page's fallback for accounts with no journey record yet:
-  // place them by draft/brand state instead of at the first step.
-  let currentStepId = roadmapCurrentStepId(firstDollar, hasDrafts, hasBrand);
-  if (!firstDollar) {
-    if (hasDrafts) currentStepId = 'first_content';
-    else if (hasBrand) currentStepId = 'brand';
-  }
+  const progress = deriveRoadmapProgress({
+    journey: firstDollar,
+    hasBrand: !!brand,
+    stageCounts,
+    publishedCount: stageCounts.published,
+  });
+  const currentStepId = progress.currentStepId;
+  const stepStates = Object.fromEntries(progress.steps.map((s) => [s.stepId, s.state]));
 
   const handleStepClick = (stepId: string) => {
     if (stepId === 'brand') void navigate({ to: '/brand' });
@@ -167,19 +173,29 @@ function RoadmapPage() {
 
         {/* Roadmap — ONE stepper with all 8 steps, as Home and the shell
             panel render it. This page used to render three steppers, one
-            per phase with only that phase's steps; RoadmapStepper derives
-            completed/current/future from the current step's index in the
-            list it is given, so a phase not containing the current step
-            got index -1 and rendered every step as future/disabled —
-            including phases the user had already completed. The phase
-            headings went with the split: every step card already carries
-            its phase pill (Get started / Create / First dollar), so the
-            headings only repeated what the single stepper shows. */}
+            per phase with only that phase's steps; a stepper derives
+            completed/current/future from the step list it is given, so a
+            phase not containing the current step rendered every step as
+            future/disabled — including phases the user had already
+            completed. The phase headings went with the split: every step
+            card already carries its phase pill (Get started / Create /
+            First dollar), so the headings only repeated what the single
+            stepper shows. */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
         >
+          {/* Backfill honesty (Framework item 1, decision 7): steps past
+              the First Dollar journey are checked from evidence — work
+              done in Brand Kit or Studio, possibly before this roadmap
+              could show it — so say so in one line whenever any of those
+              steps shows completed from evidence. */}
+          {progress.backfilled && (
+            <p className="mb-4 text-caption text-[var(--label-secondary)]">
+              We filled in the steps you&rsquo;ve already done.
+            </p>
+          )}
           {/* Only the steps that leave this page render as buttons:
               brand, first_content and offer navigate somewhere real.
               The rest used to "navigate" to /roadmap itself — on this
@@ -190,6 +206,7 @@ function RoadmapPage() {
           <RoadmapStepper
             steps={journeySteps}
             currentStepId={currentStepId}
+            stepStates={stepStates}
             onStepClick={handleStepClick}
             clickableStepIds={['brand', 'first_content', 'offer']}
           />

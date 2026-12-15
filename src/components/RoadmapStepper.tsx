@@ -77,33 +77,26 @@ export const ROADMAP_STEPS: RoadmapStep[] = [
   },
 ];
 
-// The one current-step rule for the roadmap, shared by Home (Dashboard),
-// the Roadmap route, and the shell's Roadmap panel — the three surfaces
-// used to each inline their own copy. The current step comes from the
-// saved First Dollar journey; once the starting plan is complete, draft
-// and brand state take over. `hasDrafts` MUST be derived from the shared
-// pipeline counts (countProjectsByWorkflowStage in studioHubHelpers),
-// never from a raw project status: a fresh project is created with status
-// 'Draft' but still sits in the Ideas stage, so a status test calls it a
-// draft and points the roadmap at first_content while the surfaces using
-// the shared counts point elsewhere.
-export function roadmapCurrentStepId(
-  firstDollar: { status: string; currentStep: string } | null | undefined,
-  hasDrafts: boolean,
-  hasBrand: boolean,
-): string {
-  if (!firstDollar) return 'direction';
-  if (firstDollar.status === 'completed') {
-    return hasDrafts ? 'first_content' : hasBrand ? 'brand' : 'direction';
-  }
-  return firstDollar.currentStep || 'direction';
-}
+export type RoadmapStepState = 'completed' | 'current' | 'future';
+
+// The current-step rule used to live here as roadmapCurrentStepId. It
+// moved to src/roadmapProgress.ts (deriveRoadmapProgress), which derives
+// per-step state for all 8 steps from evidence — the old rule could only
+// ever name the first five steps, so audience/offer/launch were
+// unreachable. Every surface now derives from that one module.
 
 interface RoadmapStepperProps {
   steps: RoadmapStep[];
   currentStepId: string;
   onStepClick: (stepId: string) => void;
   className?: string;
+  // Per-step state from deriveRoadmapProgress (src/roadmapProgress.ts),
+  // keyed by step id. When given, it wins over the positional derivation
+  // below: evidence can mark a step completed out of position, and
+  // first_content now completes on publish rather than on being passed.
+  // When omitted, state falls back to index versus currentStepId, so
+  // surfaces not yet wired to the progress model render as before.
+  stepStates?: Partial<Record<string, RoadmapStepState>>;
   // When given, only these steps render as buttons; the rest render as
   // plain cards with no click affordance. The Roadmap page uses this for
   // the steps whose only "destination" is the page itself (AE-15);
@@ -135,15 +128,17 @@ export function RoadmapStepper({
   onStepClick,
   className,
   clickableStepIds,
+  stepStates,
 }: RoadmapStepperProps) {
   const currentIndex = steps.findIndex((s) => s.id === currentStepId);
 
   return (
     <div className={`space-y-3 ${className || ''}`} role="list" aria-label="Creator roadmap">
       {steps.map((step, index) => {
-        const isCompleted = index < currentIndex;
-        const isCurrent = index === currentIndex;
-        const isFuture = index > currentIndex;
+        const derivedState = stepStates?.[step.id];
+        const isCompleted = derivedState ? derivedState === 'completed' : index < currentIndex;
+        const isCurrent = derivedState ? derivedState === 'current' : index === currentIndex;
+        const isFuture = derivedState ? derivedState === 'future' : index > currentIndex;
         const color = phaseColors[step.phase];
         const colorClasses = phaseColorClasses[step.phase];
 

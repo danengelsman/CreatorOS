@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { ROADMAP_STEPS, roadmapCurrentStepId } from '../src/components/RoadmapStepper';
+import { ROADMAP_STEPS } from '../src/components/RoadmapStepper';
+import { deriveRoadmapProgress } from '../src/roadmapProgress';
 import { JOURNEY_STEPS } from '../src/firstDollarJourney';
 import {
   countProjectsByWorkflowStage,
@@ -106,43 +107,92 @@ describe('shared stage counts — the numbers Home and Roadmap now display', () 
 // hasDrafts — a raw status test, `(p.status || 'Draft') === 'draft'` — so
 // for a completed journey plus one fresh project (status 'Draft', no
 // studioStage: an idea under the shared pipeline logic, not a draft) Home
-// and the panel derived different current steps. The fix derives the
-// shell's drafts evidence from countProjectsByWorkflowStage too, and moves
-// the current-step rule itself into the shared roadmapCurrentStepId so the
-// three surfaces (Home, Roadmap route, shell panel) cannot drift again.
-describe('roadmapCurrentStepId — the one current-step rule', () => {
-  const completed = { status: 'completed', currentStep: 'small_offer' };
+// and the panel derived different current steps. The fix derived the
+// shell's drafts evidence from countProjectsByWorkflowStage too, and moved
+// the current-step rule itself into one shared function so the three
+// surfaces (Home, Roadmap route, shell panel) cannot drift again.
+//
+// Framework item 1, PR 1 supersedes that rule: the current step is now
+// derived by deriveRoadmapProgress (src/roadmapProgress.ts) from per-step
+// evidence, and the scenarios the old roadmapCurrentStepId tests pinned
+// are re-pinned here against the model. Two expectations change
+// deliberately, both because the old rule sat the user on a step their
+// own evidence already completed:
+// - completed journey + brand used to stop AT brand; brand now completes
+//   on that evidence and the current step advances to first_content.
+// - completed journey + nothing used to fall back to direction; the
+//   journey steps are complete (their evidence is the user's answers),
+//   so the current step is brand, the first step not yet done.
+describe('deriveRoadmapProgress — the one derivation every surface shares', () => {
+  const completed = {
+    status: 'completed',
+    currentStep: 'small_offer',
+    completedSteps: ['direction', 'person', 'small_offer'],
+  } as const;
+  const noProjects = { ideas: 0, drafts: 0, published: 0 };
 
   it('follows the journey while it is in progress, and starts at direction without one', () => {
-    expect(roadmapCurrentStepId(null, false, false)).toBe('direction');
-    expect(roadmapCurrentStepId({ status: 'in_progress', currentStep: 'person' }, true, true)).toBe(
-      'person',
-    );
+    expect(
+      deriveRoadmapProgress({ journey: null, hasBrand: false, stageCounts: noProjects })
+        .currentStepId,
+    ).toBe('direction');
+    expect(
+      deriveRoadmapProgress({
+        journey: { status: 'in_progress', currentStep: 'person', completedSteps: ['direction'] },
+        hasBrand: true,
+        stageCounts: { ideas: 1, drafts: 1, published: 0 },
+      }).currentStepId,
+    ).toBe('person');
   });
 
-  it('takes over from drafts, then brand, once the journey is complete', () => {
-    expect(roadmapCurrentStepId(completed, true, true)).toBe('first_content');
-    expect(roadmapCurrentStepId(completed, false, true)).toBe('brand');
-    expect(roadmapCurrentStepId(completed, false, false)).toBe('direction');
+  it('advances past brand on brand evidence, and to brand when nothing past the journey is done', () => {
+    expect(
+      deriveRoadmapProgress({
+        journey: completed,
+        hasBrand: true,
+        stageCounts: { ideas: 0, drafts: 1, published: 0 },
+      }).currentStepId,
+    ).toBe('first_content');
+    expect(
+      deriveRoadmapProgress({ journey: completed, hasBrand: true, stageCounts: noProjects })
+        .currentStepId,
+    ).toBe('first_content');
+    expect(
+      deriveRoadmapProgress({ journey: completed, hasBrand: false, stageCounts: noProjects })
+        .currentStepId,
+    ).toBe('brand');
   });
 
-  it('regression: a lone fresh project is not draft evidence, so a completed journey does not jump to first_content', () => {
+  it('regression: a lone fresh project is an idea, not draft or publish evidence', () => {
     const projects = [makeProjectDraft('user-1', { title: 'Fresh idea' }, 'idea')];
     // The shell's old raw-status test saw a draft here; the shared counts —
-    // what Home and the shell both read now — see an idea and no drafts.
-    const hasDrafts = countProjectsByWorkflowStage(projects).drafts > 0;
-    expect(hasDrafts).toBe(false);
-    expect(roadmapCurrentStepId(completed, hasDrafts, false)).toBe('direction');
-    expect(roadmapCurrentStepId(completed, hasDrafts, true)).toBe('brand');
+    // what every surface reads now — see an idea and nothing else. Under
+    // the progress model the idea alone moves nothing past the journey:
+    // without a brand the current step is brand; with one, first_content.
+    const stageCounts = countProjectsByWorkflowStage(projects);
+    expect(stageCounts).toEqual({ ideas: 1, drafts: 0, published: 0 });
+    expect(
+      deriveRoadmapProgress({ journey: completed, hasBrand: false, stageCounts }).currentStepId,
+    ).toBe('brand');
+    expect(
+      deriveRoadmapProgress({ journey: completed, hasBrand: true, stageCounts }).currentStepId,
+    ).toBe('first_content');
   });
 
-  it('a project actually in the Drafts stage is draft evidence', () => {
+  it('a project actually in the Drafts stage holds first_content at current until it publishes', () => {
     const projects = [
       makeProjectDraft('user-1', { title: 'Fresh idea' }, 'idea'),
       { type: 'content', status: 'Draft', studioStage: 'production' },
     ];
-    const hasDrafts = countProjectsByWorkflowStage(projects).drafts > 0;
-    expect(hasDrafts).toBe(true);
-    expect(roadmapCurrentStepId(completed, hasDrafts, false)).toBe('first_content');
+    const stageCounts = countProjectsByWorkflowStage(projects);
+    expect(stageCounts.drafts).toBe(1);
+    const progress = deriveRoadmapProgress({
+      journey: completed,
+      hasBrand: true,
+      stageCounts,
+      publishedCount: stageCounts.published,
+    });
+    expect(progress.currentStepId).toBe('first_content');
+    expect(progress.steps.find((s) => s.stepId === 'first_content')?.state).toBe('current');
   });
 });
