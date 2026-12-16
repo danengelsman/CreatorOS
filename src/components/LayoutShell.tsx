@@ -177,6 +177,9 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
   const handleStepClick = (stepId: string) => {
     if (stepId === 'brand') void navigate({ to: '/brand' });
     else if (stepId === 'first_content') void navigate({ to: '/studio' });
+    // Audience's work is publishing again, which happens in Studio —
+    // same target as the Roadmap page's own step click.
+    else if (stepId === 'audience') void navigate({ to: '/studio' });
     else if (stepId === 'offer') void navigate({ to: '/studio' });
     else void navigate({ to: '/roadmap' });
   };

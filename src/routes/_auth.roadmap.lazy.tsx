@@ -6,7 +6,7 @@ import { ensureFirstDollarJourney, watchFirstDollarJourney } from '@/services/fi
 import { type FirstDollarJourney } from '@/firstDollarJourney';
 import LayoutShell from '@/components/LayoutShell';
 import { RoadmapStepper, ROADMAP_STEPS } from '@/components/RoadmapStepper';
-import { deriveRoadmapProgress } from '@/roadmapProgress';
+import { deriveRoadmapProgress, AUDIENCE_PUBLISH_TARGET } from '@/roadmapProgress';
 import { countProjectsByWorkflowStage } from '@/components/studio/studioHubHelpers';
 import { motion } from 'motion/react';
 import { ArrowRight, Sparkle, Check } from '@phosphor-icons/react';
@@ -86,9 +86,20 @@ function RoadmapPage() {
   const handleStepClick = (stepId: string) => {
     if (stepId === 'brand') void navigate({ to: '/brand' });
     else if (stepId === 'first_content') void navigate({ to: '/studio' });
+    // Audience's work happens in Studio too: the step is publishing
+    // again, and its task panel below explains what finishing it takes.
+    else if (stepId === 'audience') void navigate({ to: '/studio' });
     else if (stepId === 'offer') void navigate({ to: '/studio' });
     else void navigate({ to: '/roadmap' });
   };
+
+  // The current step's task (Framework item 1, PR 2): steps past the
+  // First Dollar journey that carry task content (today: audience) are
+  // worked here, on the Roadmap page — the Today hero stays journey-only
+  // (decision 3). Steps 1–3 have no `task` on their step objects (the
+  // journey module owns their richer fields), so this panel simply does
+  // not render while one of them is current.
+  const currentStep = journeySteps.find((s) => s.id === currentStepId);
 
   return (
     <LayoutShell user={auth.user}>
@@ -196,10 +207,47 @@ function RoadmapPage() {
               We filled in the steps you&rsquo;ve already done.
             </p>
           )}
+          {/* Current-step task panel: the expanded form of the current
+              step, in the journey's mission / why / finish shape. For
+              audience it also shows the live publish count against the
+              model's own target, so the distance to done is the same
+              number the completion rule uses. */}
+          {currentStep?.task && (
+            <section className="card-base p-5 mb-4 border-l-4 border-[var(--accent)]">
+              <p className="text-micro font-semibold uppercase tracking-wider text-[var(--accent)] mb-2">
+                Your current step
+              </p>
+              <p className="text-headline">{currentStep.title}</p>
+              <p className="mt-2 text-body text-[var(--label-primary)]">
+                {currentStep.task.mission}
+              </p>
+              <p className="mt-2 text-caption text-[var(--label-secondary)]">
+                {currentStep.task.why}
+              </p>
+              <p className="mt-2 text-caption text-[var(--label-secondary)]">
+                {currentStep.task.finish}
+              </p>
+              {currentStep.id === 'audience' && (
+                <p className="mt-3 text-caption font-medium text-[var(--label-primary)]">
+                  {Math.min(stageCounts.published, AUDIENCE_PUBLISH_TARGET)} of{' '}
+                  {AUDIENCE_PUBLISH_TARGET} pieces published
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => void navigate({ to: '/studio' })}
+                className="ios-button ios-button-tinted gap-2 mt-4"
+              >
+                Open Studio
+                <ArrowRight size={16} weight="bold" />
+              </button>
+            </section>
+          )}
           {/* Only the steps that leave this page render as buttons:
-              brand, first_content and offer navigate somewhere real.
-              The rest used to "navigate" to /roadmap itself — on this
-              page they are plain cards instead of fake buttons (AE-15).
+              brand, first_content, audience and offer navigate somewhere
+              real. The rest used to "navigate" to /roadmap itself — on
+              this page they are plain cards instead of fake buttons
+              (AE-15).
               The page's old Content Studio quick-access card went with
               them: it duplicated the Studio stage counts that live in
               Studio itself. */}
@@ -208,7 +256,7 @@ function RoadmapPage() {
             currentStepId={currentStepId}
             stepStates={stepStates}
             onStepClick={handleStepClick}
-            clickableStepIds={['brand', 'first_content', 'offer']}
+            clickableStepIds={['brand', 'first_content', 'audience', 'offer']}
           />
         </motion.div>
 
