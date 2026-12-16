@@ -43,6 +43,19 @@ export function validateOfferDescription(text: string): string {
   return description;
 }
 
+/**
+ * The record an edit save produces: the saved offer with its
+ * description replaced and re-validated. Identity carries over
+ * untouched — an edit changes the words, never whose offer it is or
+ * which shape it has — and the result still holds a valid description,
+ * so the offer step stays completed after any edit (see the completion
+ * rule above). The editor on the Roadmap page opens seeded with the
+ * saved description, so this is the only transformation a save applies.
+ */
+export function editedRoadmapOffer(current: RoadmapOffer, description: string): RoadmapOffer {
+  return { ...current, description: validateOfferDescription(description) };
+}
+
 /** Strict read validation, mirroring the journey service's parse. */
 export function parseRoadmapOffer(uid: string, value: unknown): RoadmapOffer {
   const data = value as RoadmapOffer | undefined;

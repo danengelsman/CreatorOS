@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { deriveRoadmapProgress, type RoadmapProgress } from '../src/roadmapProgress';
+import { editedRoadmapOffer, parseRoadmapOffer } from '../src/roadmapOffer';
 import { ROADMAP_STEPS } from '../src/components/RoadmapStepper';
 import {
   countProjectsByWorkflowStage,
@@ -231,6 +232,30 @@ describe('deriveRoadmapProgress — offer completes on its saved description (PR
     expect(stateOf(progress, 'offer')).toBe('completed');
     expect(progress.currentStepId).toBe('launch');
     expect(progress.completedCount).toBe(7);
+  });
+
+  it('stays completed after the description is edited (PR #88 fix)', () => {
+    // The edit flow end to end at the model level: save once, the step
+    // completes; edit the saved text (a price change), and deriving
+    // progress from the edited description must show the exact same
+    // completed state — an edit never un-completes the step.
+    const before = deriveRoadmapProgress({
+      ...upToAudience,
+      savedOffer: 'A one-page meal plan for new cooks, $9 as a download.',
+    });
+    const edited = editedRoadmapOffer(
+      parseRoadmapOffer('user-1', {
+        uid: 'user-1',
+        version: 1,
+        description: 'A one-page meal plan for new cooks, $9 as a download.',
+      }),
+      'A one-page meal plan for new cooks, now $12 as a download.',
+    );
+    const after = deriveRoadmapProgress({ ...upToAudience, savedOffer: edited.description });
+    expect(stateOf(before, 'offer')).toBe('completed');
+    expect(stateOf(after, 'offer')).toBe('completed');
+    expect(after.currentStepId).toBe('launch');
+    expect(after.completedCount).toBe(before.completedCount);
   });
 
   it('counts offer evidence out of position, like every past-journey step', () => {

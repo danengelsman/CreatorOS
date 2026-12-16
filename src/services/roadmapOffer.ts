@@ -1,6 +1,11 @@
 import { doc, onSnapshot, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
-import { parseRoadmapOffer, validateOfferDescription, type RoadmapOffer } from '../roadmapOffer';
+import {
+  editedRoadmapOffer,
+  parseRoadmapOffer,
+  validateOfferDescription,
+  type RoadmapOffer,
+} from '../roadmapOffer';
 
 const offerRef = (uid: string) => doc(db, 'roadmap_offers', uid);
 
@@ -30,8 +35,12 @@ export async function saveRoadmapOffer(
     assertCurrent();
     if (snap.exists()) {
       const current = parseRoadmapOffer(uid, snap.data());
+      // An edit touches only the description and updatedAt — createdAt
+      // and the identity fields stay exactly as the first save left
+      // them, and the step stays completed (the record still holds a
+      // valid description).
       transaction.update(ref, { description: cleaned, updatedAt: serverTimestamp() });
-      return { ...current, description: cleaned };
+      return editedRoadmapOffer(current, cleaned);
     }
     const record: RoadmapOffer = { uid, version: 1, description: cleaned };
     transaction.set(ref, {

@@ -11,7 +11,7 @@ import { RoadmapStepper, ROADMAP_STEPS } from '@/components/RoadmapStepper';
 import { deriveRoadmapProgress, AUDIENCE_PUBLISH_TARGET } from '@/roadmapProgress';
 import { countProjectsByWorkflowStage } from '@/components/studio/studioHubHelpers';
 import { motion } from 'motion/react';
-import { ArrowRight, Sparkle, Check } from '@phosphor-icons/react';
+import { ArrowRight, Sparkle, Check, PencilSimple } from '@phosphor-icons/react';
 
 export const Route = createLazyFileRoute('/_auth/roadmap')({
   component: RoadmapPage,
@@ -30,6 +30,11 @@ function RoadmapPage() {
   const [offerDraft, setOfferDraft] = useState('');
   const [offerBusy, setOfferBusy] = useState(false);
   const [offerError, setOfferError] = useState('');
+  // Editing from the saved-offer card (the state the step lands in
+  // once it completes): the card swaps its read-only text for the same
+  // editor the task panel uses, so the description stays changeable
+  // after the first save — fixing a typo or updating a price.
+  const [offerEditing, setOfferEditing] = useState(false);
 
   // Current step comes from the saved First Dollar journey — same rule as
   // Home, so the two pages never disagree about where you are.
@@ -90,7 +95,7 @@ function RoadmapPage() {
     setOfferDraft(savedOfferText);
   }, [savedOfferText]);
 
-  const saveOffer = async () => {
+  const saveOffer = async (onSaved?: () => void) => {
     if (!auth.user?.uid || offerBusy) return;
     setOfferBusy(true);
     setOfferError('');
@@ -98,6 +103,7 @@ function RoadmapPage() {
       const saved = await saveRoadmapOffer(auth.user.uid, offerDraft);
       setOfferRecord(saved);
       setOfferDraft(saved.description);
+      onSaved?.();
     } catch (error) {
       setOfferError(
         error instanceof Error ? error.message : 'Your offer could not be saved. Try again.',
@@ -157,6 +163,85 @@ function RoadmapPage() {
   // journey module owns their richer fields), so this panel simply does
   // not render while one of them is current.
   const currentStep = journeySteps.find((s) => s.id === currentStepId);
+
+  // The offer editor, shared by the two places it can appear: the
+  // current-step task panel (the first save, which completes the step)
+  // and the saved-offer card below (every later edit, once the step has
+  // completed and the panel belongs to launch). One form, one save
+  // path — the card's edit mode only adds a Cancel that puts the draft
+  // back to the saved text without saving.
+  const offerTask = journeySteps.find((s) => s.id === 'offer')?.task;
+  const startOfferEdit = () => {
+    setOfferDraft(savedOfferText);
+    setOfferError('');
+    setOfferEditing(true);
+  };
+  const cancelOfferEdit = () => {
+    setOfferDraft(savedOfferText);
+    setOfferError('');
+    setOfferEditing(false);
+  };
+  const renderOfferEditor = (options: { showSketch: boolean; onCancel?: () => void }) => (
+    <div className="mt-4 space-y-4">
+      {options.showSketch && firstDollar?.answers.small_offer && (
+        <p className="text-caption text-[var(--label-secondary)]">
+          You sketched:{' '}
+          <span className="text-[var(--label-primary)]">{firstDollar.answers.small_offer}</span>
+        </p>
+      )}
+      <label
+        htmlFor="roadmap-offer"
+        className="block text-caption font-semibold text-[var(--label-primary)]"
+      >
+        {offerTask?.question}
+      </label>
+      <textarea
+        id="roadmap-offer"
+        value={offerDraft}
+        onChange={(event) => setOfferDraft(event.target.value)}
+        maxLength={OFFER_DESCRIPTION_MAX_LENGTH}
+        rows={4}
+        placeholder={offerTask?.placeholder}
+        className="ios-input resize-y focus-ring"
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={
+            offerBusy ||
+            offerDraft.trim().length < 3 ||
+            offerDraft.trim() === (offerRecord?.description ?? '')
+          }
+          onClick={() =>
+            void saveOffer(options.onCancel ? () => setOfferEditing(false) : undefined)
+          }
+          className="ios-button ios-button-filled"
+        >
+          {offerBusy ? 'Saving…' : offerRecord ? 'Save changes' : 'Save your offer'}
+        </button>
+        {options.onCancel && (
+          <button
+            type="button"
+            disabled={offerBusy}
+            onClick={options.onCancel}
+            className="ios-button ios-button-gray"
+          >
+            Cancel
+          </button>
+        )}
+        {offerRecord && !options.onCancel && offerDraft.trim() === offerRecord.description && (
+          <span className="text-caption text-[var(--system-green)]">
+            Offer saved — step complete
+          </span>
+        )}
+      </div>
+      {offerError && (
+        <p role="alert" className="text-caption text-[var(--system-red)]">
+          {offerError}
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <LayoutShell user={auth.user}>
@@ -304,71 +389,40 @@ function RoadmapPage() {
                   </button>
                 </>
               )}
-              {currentStep.id === 'offer' && (
-                <div className="mt-4 space-y-4">
-                  {firstDollar?.answers.small_offer && (
-                    <p className="text-caption text-[var(--label-secondary)]">
-                      You sketched:{' '}
-                      <span className="text-[var(--label-primary)]">
-                        {firstDollar.answers.small_offer}
-                      </span>
-                    </p>
-                  )}
-                  <label
-                    htmlFor="roadmap-offer"
-                    className="block text-caption font-semibold text-[var(--label-primary)]"
-                  >
-                    {currentStep.task.question}
-                  </label>
-                  <textarea
-                    id="roadmap-offer"
-                    value={offerDraft}
-                    onChange={(event) => setOfferDraft(event.target.value)}
-                    maxLength={OFFER_DESCRIPTION_MAX_LENGTH}
-                    rows={4}
-                    placeholder={currentStep.task.placeholder}
-                    className="ios-input resize-y focus-ring"
-                  />
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      disabled={
-                        offerBusy ||
-                        offerDraft.trim().length < 3 ||
-                        offerDraft.trim() === (offerRecord?.description ?? '')
-                      }
-                      onClick={() => void saveOffer()}
-                      className="ios-button ios-button-filled"
-                    >
-                      {offerBusy ? 'Saving…' : offerRecord ? 'Save changes' : 'Save your offer'}
-                    </button>
-                    {offerRecord && offerDraft.trim() === offerRecord.description && (
-                      <span className="text-caption text-[var(--system-green)]">
-                        Offer saved — step complete
-                      </span>
-                    )}
-                  </div>
-                  {offerError && (
-                    <p role="alert" className="text-caption text-[var(--system-red)]">
-                      {offerError}
-                    </p>
-                  )}
-                </div>
-              )}
+              {currentStep.id === 'offer' && renderOfferEditor({ showSketch: true })}
             </section>
           )}
           {/* The saved offer stays visible after the step completes
               (PR 3's "done" state): once launch is current, the panel
               above belongs to launch, so the description the launch
-              will point at gets its own quiet card here. */}
+              will point at gets its own quiet card here. The card is
+              also where the offer stays editable: Edit swaps the
+              read-only text for the same editor the task panel used,
+              pre-filled with the saved description, and saving an edit
+              updates the record in place — the step stays completed,
+              because the record still holds a valid description. */}
           {offerRecord && currentStepId !== 'offer' && (
             <section className="card-base p-5 mb-4">
               <p className="text-micro font-semibold uppercase tracking-wider text-[var(--accent)] mb-2">
                 Your offer
               </p>
-              <p className="text-body whitespace-pre-wrap text-[var(--label-primary)]">
-                {offerRecord.description}
-              </p>
+              {offerEditing ? (
+                renderOfferEditor({ showSketch: false, onCancel: cancelOfferEdit })
+              ) : (
+                <>
+                  <p className="text-body whitespace-pre-wrap text-[var(--label-primary)]">
+                    {offerRecord.description}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={startOfferEdit}
+                    className="ios-button ios-button-tinted gap-2 mt-4"
+                  >
+                    <PencilSimple size={16} weight="bold" />
+                    Edit offer
+                  </button>
+                </>
+              )}
             </section>
           )}
           {/* Only the steps that leave this page render as buttons:
