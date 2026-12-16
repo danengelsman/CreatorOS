@@ -24,9 +24,13 @@
 //   and audience from the second project marked published (PR 2;
 //   decision 4: evidence-only for v1 — the step means "keep
 //   publishing," and the first publish is already spent completing
-//   first_content). offer and launch have no completion evidence yet;
-//   their tasks land in later PRs of this sequence, so for now they
-//   can be current but never completed.
+//   first_content). offer completes from the one written answer steps
+//   4–8 need: the saved offer description in its own small record
+//   (PR 3; src/roadmapOffer.ts) — saving the description IS completing
+//   the step, and the record always holds a valid description once one
+//   exists, so the checkmark cannot flicker off on an edit. launch
+//   still has no completion evidence; its task lands in PR 4, so for
+//   now it can be current but never completed.
 // - The current step is the first step, in roadmap order, that is not
 //   completed. A later step whose evidence already exists still shows
 //   completed (the evidence is real), even while an earlier step is
@@ -62,6 +66,12 @@ export interface RoadmapProgressInput {
   // reads as evidence in its own right (and later PRs can feed it from
   // the same count without reshaping the input).
   publishedCount?: number;
+  // The saved offer description (src/roadmapOffer.ts), or null/absent
+  // when the user has not described an offer yet. Call sites that load
+  // the offer record pass its description; the offer rule below reads
+  // the text itself, so no surface can complete the step from a flag
+  // that disagrees with the record.
+  savedOffer?: string | null;
 }
 
 export interface RoadmapStepProgress {
@@ -110,7 +120,7 @@ function publishedEvidence(input: RoadmapProgressInput): number {
 }
 
 // Evidence completion for the steps past the journey. Returns false for
-// offer/launch until their PRs land real evidence.
+// launch until PR 4 lands its evidence.
 function evidenceCompleted(stepId: string, input: RoadmapProgressInput): boolean {
   switch (stepId) {
     case 'brand':
@@ -124,6 +134,13 @@ function evidenceCompleted(stepId: string, input: RoadmapProgressInput): boolean
       // first_content; the second is the first act of *consistent*
       // publishing, which is what this step teaches.
       return publishedEvidence(input) >= AUDIENCE_PUBLISH_TARGET;
+    case 'offer':
+      // PR 3: the offer step completes from its saved record — a
+      // description exists. The record's write path validates the text
+      // (3–1,000 chars, trimmed), so any description that reaches this
+      // rule is a real described offer; publishing or brand evidence
+      // can never substitute for it.
+      return (input.savedOffer ?? '').trim().length > 0;
     default:
       return false;
   }
@@ -137,9 +154,9 @@ export function deriveRoadmapProgress(input: RoadmapProgressInput): RoadmapProgr
   );
 
   const firstIncomplete = completed.indexOf(false);
-  // With offer/launch not yet completable there is always an incomplete
-  // step in practice; if every step somehow completes, the last step
-  // stays the current one rather than none.
+  // With launch not yet completable there is always an incomplete step
+  // in practice; if every step somehow completes, the last step stays
+  // the current one rather than none.
   const currentIndex = firstIncomplete === -1 ? ROADMAP_STEPS.length - 1 : firstIncomplete;
 
   const steps: RoadmapStepProgress[] = ROADMAP_STEPS.map((step, index) => {

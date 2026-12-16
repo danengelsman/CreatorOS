@@ -155,8 +155,9 @@ describe('deriveRoadmapProgress — audience completes on the second publish (PR
     });
     expect(stateOf(progress, 'audience')).toBe('completed');
     expect(progress.currentStepId).toBe('offer');
-    // Offer and launch still have no completion evidence (PRs 3–4):
-    // publishing alone can never complete them.
+    // Publishing alone can never complete offer (PR 3: it completes
+    // only from its saved record, which this input does not carry) or
+    // launch (PR 4).
     expect(stateOf(progress, 'offer')).toBe('current');
     expect(stateOf(progress, 'launch')).toBe('future');
     expect(progress.completedCount).toBe(6);
@@ -183,6 +184,79 @@ describe('deriveRoadmapProgress — audience completes on the second publish (PR
     // The finish copy must say completion is automatic — the step has
     // no form and no self-report (decision 4: evidence-only for v1).
     expect(audience?.task?.finish).toContain('on its own');
+  });
+});
+
+describe('deriveRoadmapProgress — offer completes on its saved description (PR 3)', () => {
+  const upToAudience = {
+    journey: completedJourney,
+    hasBrand: true,
+    stageCounts: { ideas: 0, drafts: 0, published: 2 },
+  } as const;
+
+  it('is not completed before the answer exists — no record, null, empty, or whitespace', () => {
+    for (const savedOffer of [undefined, null, '', '   ']) {
+      const progress = deriveRoadmapProgress({ ...upToAudience, savedOffer });
+      expect(stateOf(progress, 'offer')).toBe('current');
+      expect(stateOf(progress, 'launch')).toBe('future');
+      expect(progress.completedCount).toBe(6);
+    }
+    // And with the field omitted entirely, as surfaces that have not
+    // loaded the record yet derive it.
+    const progress = deriveRoadmapProgress({ ...upToAudience });
+    expect(stateOf(progress, 'offer')).toBe('current');
+    expect(progress.currentStepId).toBe('offer');
+  });
+
+  it('completes when a description is saved and makes launch current', () => {
+    const progress = deriveRoadmapProgress({
+      ...upToAudience,
+      savedOffer: 'A one-page meal plan for new cooks, $9 as a download.',
+    });
+    expect(stateOf(progress, 'offer')).toBe('completed');
+    expect(progress.currentStepId).toBe('launch');
+    expect(progress.completedCount).toBe(7);
+    // Launch itself still has no completion evidence (PR 4): a saved
+    // offer alone can never finish the roadmap.
+    expect(stateOf(progress, 'launch')).toBe('current');
+  });
+
+  it('stays completed — more publishes and a longer description change nothing', () => {
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: true,
+      stageCounts: { ideas: 1, drafts: 2, published: 5 },
+      savedOffer: 'Meal plans, plus a $29 starter coaching call for new cooks.',
+    });
+    expect(stateOf(progress, 'offer')).toBe('completed');
+    expect(progress.currentStepId).toBe('launch');
+    expect(progress.completedCount).toBe(7);
+  });
+
+  it('counts offer evidence out of position, like every past-journey step', () => {
+    // A described offer saved before the starting plan is finished:
+    // the checkmark is the user's real saved work, and they still work
+    // the journey step they are actually on.
+    const progress = deriveRoadmapProgress({
+      journey: { status: 'in_progress', currentStep: 'person', completedSteps: ['direction'] },
+      hasBrand: false,
+      stageCounts: noProjects,
+      savedOffer: 'A one-page meal plan for new cooks, $9 as a download.',
+    });
+    expect(stateOf(progress, 'offer')).toBe('completed');
+    expect(progress.currentStepId).toBe('person');
+    expect(progress.backfilled).toBe(true);
+  });
+
+  it('the offer step carries its answer-in-place task in the journey shape', () => {
+    const offer = ROADMAP_STEPS.find((s) => s.id === 'offer');
+    expect(offer?.task?.mission).toBeTruthy();
+    expect(offer?.task?.why).toBeTruthy();
+    // The finish copy must say saving completes it — completion comes
+    // from the saved record, not from a separate mark-complete action.
+    expect(offer?.task?.finish).toContain('completes when you save');
+    expect(offer?.task?.question).toBeTruthy();
+    expect(offer?.task?.placeholder).toBeTruthy();
   });
 });
 
@@ -279,6 +353,12 @@ describe('deriveRoadmapProgress — one rule for all three surfaces', () => {
         journey: { status: 'not_started', currentStep: 'direction', completedSteps: [] },
         hasBrand: true,
         stageCounts: { ideas: 0, drafts: 0, published: 1 },
+      },
+      {
+        journey: completedJourney,
+        hasBrand: true,
+        stageCounts: { ideas: 0, drafts: 0, published: 2 },
+        savedOffer: 'A one-page meal plan for new cooks, $9 as a download.',
       },
     ] as const;
     for (const input of scenarios) {
