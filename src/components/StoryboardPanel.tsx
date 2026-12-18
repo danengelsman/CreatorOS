@@ -117,14 +117,13 @@ export default function StoryboardPanel({
                 >
                   Video prompt
                 </label>
-                <textarea
+                <AutoGrowTextarea
                   id={`scene-prompt-${scene.id}`}
                   value={scene.videoPrompt}
                   readOnly={!onStoryboardChange}
                   onChange={(e) =>
                     onStoryboardChange?.(updateScenePrompt(storyboard, scene.id, e.target.value))
                   }
-                  rows={2}
                   placeholder="Describe what this scene should look like on screen..."
                   className="w-full bg-[var(--bg-tertiary)] border border-[var(--separator)] rounded-xl p-2.5 text-[13px] font-medium text-[var(--label-primary)] outline-none focus:border-[var(--accent)] resize-none"
                 />
@@ -157,6 +156,43 @@ export default function StoryboardPanel({
  * reason plus a retry when assembly fails. Scenes without clips are
  * left out of the stitch — the hint says how many.
  */
+const PROMPT_MIN_ROWS = 2;
+const PROMPT_MAX_ROWS = 8;
+
+/**
+ * Scene prompt field that grows with its content instead of clipping it:
+ * a fixed rows={2} box cut longer prompts off mid-line. Height is recomputed
+ * from scrollHeight after every render (mount, typing, prompts loaded or
+ * regenerated elsewhere), clamped between PROMPT_MIN_ROWS and
+ * PROMPT_MAX_ROWS lines — past the cap the field scrolls internally.
+ */
+function AutoGrowTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const ref = React.useRef<HTMLTextAreaElement | null>(null);
+
+  const resize = React.useCallback(() => {
+    const el = ref.current;
+    if (!el || typeof window === 'undefined') return;
+    const style = window.getComputedStyle(el);
+    const lineHeight = parseFloat(style.lineHeight) || 20;
+    const paddingY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    const borderY = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+    const minHeight = lineHeight * PROMPT_MIN_ROWS + paddingY + borderY;
+    const maxHeight = lineHeight * PROMPT_MAX_ROWS + paddingY + borderY;
+    el.style.height = 'auto';
+    const fullHeight = el.scrollHeight + borderY;
+    el.style.height = `${Math.min(Math.max(fullHeight, minHeight), maxHeight)}px`;
+    el.style.overflowY = fullHeight > maxHeight ? 'auto' : 'hidden';
+  }, []);
+
+  React.useLayoutEffect(resize);
+  React.useEffect(() => {
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [resize]);
+
+  return <textarea ref={ref} rows={PROMPT_MIN_ROWS} {...props} />;
+}
+
 function FinalVideoSection({
   storyboard,
   onAssemble,

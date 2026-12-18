@@ -1288,6 +1288,39 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
     Authorization: `Bearer ${getReplicateToken()}`,
     "Content-Type": "application/json"
   });
+  const replicateVersionCache = /* @__PURE__ */ new Map();
+  async function resolveReplicateVersion(model) {
+    const pinned = model.includes(":") ? model.slice(model.indexOf(":") + 1) : "";
+    if (pinned) return pinned;
+    const cached = replicateVersionCache.get(model);
+    if (cached) return cached;
+    try {
+      const r = await fetch(`${REPLICATE_API}/models/${model}`, {
+        headers: replicateHeaders()
+      });
+      if (r.ok) {
+        const info = await r.json();
+        const version = info?.latest_version?.id;
+        if (typeof version === "string" && version) {
+          replicateVersionCache.set(model, version);
+          return version;
+        }
+      }
+    } catch {
+    }
+    return model;
+  }
+  async function createReplicatePrediction(model, input) {
+    const version = await resolveReplicateVersion(model);
+    const r = await fetch(`${REPLICATE_API}/predictions`, {
+      method: "POST",
+      headers: replicateHeaders(),
+      body: JSON.stringify({ version, input })
+    });
+    const text = await r.text();
+    if (!r.ok) throw new Error(`Render provider error (${r.status}): ${text.slice(0, 300)}`);
+    return JSON.parse(text);
+  }
   app.post("/api/gemini/generate-video", protectAIRoute, async (req, res) => {
     try {
       const { prompt, aspectRatio, durationSeconds } = req.body;
@@ -1313,14 +1346,7 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
           num_frames: seconds >= 7 ? 113 : 81,
           resolution: "480p"
         };
-        const r = await fetch(`${REPLICATE_API}/models/${VIDEO_MODEL}/predictions`, {
-          method: "POST",
-          headers: replicateHeaders(),
-          body: JSON.stringify({ input })
-        });
-        const text = await r.text();
-        if (!r.ok) throw new Error(`Render provider error (${r.status}): ${text.slice(0, 300)}`);
-        const pred = JSON.parse(text);
+        const pred = await createReplicatePrediction(VIDEO_MODEL, input);
         recordQuota(req, "/api/gemini/generate-video", null);
         return res.json({
           done: false,
@@ -1417,16 +1443,11 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       if (!repToken) {
         return res.status(500).json({ error: "The assembly provider is not configured on this server." });
       }
-      const r = await fetch(`${REPLICATE_API}/models/${ASSEMBLE_VIDEO_MODEL}/predictions`, {
-        method: "POST",
-        headers: replicateHeaders(),
-        body: JSON.stringify({
-          input: { files: clipUrls, prompt: ASSEMBLE_PROMPT, max_attempts: 3 }
-        })
+      const pred = await createReplicatePrediction(ASSEMBLE_VIDEO_MODEL, {
+        files: clipUrls,
+        prompt: ASSEMBLE_PROMPT,
+        max_attempts: 3
       });
-      const text = await r.text();
-      if (!r.ok) throw new Error(`Render provider error (${r.status}): ${text.slice(0, 300)}`);
-      const pred = JSON.parse(text);
       recordQuota(req, "/api/gemini/assemble-video", null);
       return res.json({
         done: false,
