@@ -286,7 +286,7 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
                     } catch (err) {
                       console.error('Logout failed:', err);
                     }
-                    window.location.href = '/login';
+                    window.location.href = '/';
                   }}
                   className="w-full flex items-center gap-3 px-4 py-3 text-[var(--system-red)] hover:bg-white/5 transition-colors rounded-xl mb-8 lg:mb-0 focus-ring"
                 >
@@ -362,7 +362,7 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
               } catch (err) {
                 console.error('Logout failed:', err);
               }
-              window.location.href = '/login';
+              window.location.href = '/';
             }}
             className="w-full flex items-center gap-3 px-3 py-2 text-micro font-semibold text-[var(--system-red)] hover:bg-white/5 transition-colors rounded-xl focus-ring"
           >

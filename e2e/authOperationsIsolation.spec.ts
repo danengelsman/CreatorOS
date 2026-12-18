@@ -339,7 +339,7 @@ test('profile lookup failure remains actionable without redirect or workspace', 
   await expect(page.getByText('Router ready')).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).test.navigations)).toEqual([]);
   await call('event', null);
-  expect(await page.evaluate(() => (window as any).test.navigations)).toEqual([{ to: '/login' }]);
+  expect(await page.evaluate(() => (window as any).test.navigations)).toEqual([{ to: '/' }]);
 });
 
 for (const kind of ['kit', 'logo', 'style', 'ideas'] as const) {
