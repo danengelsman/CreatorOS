@@ -31,7 +31,10 @@ function RouterWrapper() {
   // login view when onAuthStateChanged fired with null. The router's _auth
   // guard only runs on navigation, so a mid-session sign-out (e.g. "Sign out
   // of all devices" from Profile) must navigate explicitly to leave guarded
-  // routes. Only reacts to user→null transitions, never the initial null.
+  // routes. It lands on the public home page ('/'), not the login box — the
+  // landing page is the signed-out front door; the _auth guard still sends
+  // direct hits on protected pages to /login. Only reacts to user→null
+  // transitions, never the initial null.
   const hadUser = React.useRef(false);
   useEffect(() => {
     if (auth.user) {
@@ -40,7 +43,7 @@ function RouterWrapper() {
     }
     if (hadUser.current && !auth.isAuthLoading && !auth.authError) {
       hadUser.current = false;
-      router.navigate({ to: '/login' });
+      router.navigate({ to: '/' });
     }
   }, [auth.user, auth.isAuthLoading, auth.authError]);
 

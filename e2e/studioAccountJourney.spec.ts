@@ -48,11 +48,9 @@ test('account switch isolates a saved project and restores it for its owner', as
   );
 
   const login = async (email: string) => {
-    // After a logout the browser is already on /login (see logout() below);
-    // issuing a second document navigation to the same URL there can race
-    // the logout navigation and abort with net::ERR_ABORTED. Only navigate
-    // when we are not already on the login page — the fills below auto-wait
-    // for the form either way.
+    // After a logout the browser is on the public home page '/' (see
+    // logout() below), so navigate to /login explicitly — the fills below
+    // auto-wait for the form either way.
     if (new URL(page.url()).pathname !== '/login') {
       await page.goto('/login');
     }
@@ -63,14 +61,14 @@ test('account switch isolates a saved project and restores it for its owner', as
   };
   const logout = async () => {
     await page.getByRole('button', { name: 'Logout', exact: true }).last().click();
-    await expect(page).toHaveURL(/\/login/);
-    // The Logout button navigates with window.location.href = '/login' (see
+    await expect(page).toHaveURL((url) => url.pathname === '/');
+    // The Logout button navigates with window.location.href = '/' (see
     // LayoutShell) — a full document navigation that is still in flight when
-    // the URL first matches. Wait for the login form to render so that
-    // navigation has fully settled before the test issues any navigation of
-    // its own; a goto issued earlier races it and intermittently fails with
-    // page.goto: net::ERR_ABORTED at http://localhost:3000/login.
-    await expect(page.locator('input[placeholder="Email Address"]')).toBeVisible();
+    // the URL first matches. Wait for the landing page's Sign In button to
+    // render so that navigation has fully settled before the test issues
+    // any navigation of its own; a goto issued earlier races it and
+    // intermittently fails with page.goto: net::ERR_ABORTED.
+    await expect(page.getByRole('button', { name: 'Sign In' }).first()).toBeVisible();
   };
 
   await login(TEST_USER_EMAIL);

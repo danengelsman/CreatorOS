@@ -757,7 +757,7 @@ test('building the brand saves the interview and generated tagline', async ({ pa
   });
 });
 
-test('real SDK refresh expiration returns to login and recovers only the same UID interview', async ({
+test('real SDK refresh expiration returns to home and recovers only the same UID interview', async ({
   page,
 }) => {
   await mount(page, false, true);
@@ -765,7 +765,8 @@ test('real SDK refresh expiration returns to login and recovers only the same UI
   const input = page.getByPlaceholder('Type your response here...');
   await input.fill('My private gardening answer');
   await input.press('Enter');
-  await expect.poll(() => page.evaluate(() => (window as any).test.navigation)).toBe('/login');
+  // The signed-out transition in AppRoot lands on the public home page.
+  await expect.poll(() => page.evaluate(() => (window as any).test.navigation)).toBe('/');
   expect(await page.evaluate(() => (window as any).test.sdkAuth.currentUser)).toBeNull();
   // Involuntary sign-out no longer records a return path (deliberate): a
   // deep link navigated to while signed out is remembered instead.
