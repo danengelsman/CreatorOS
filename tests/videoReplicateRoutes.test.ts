@@ -1,0 +1,345 @@
+// Video routes — Replicate prediction creation (generate-video / assemble-video).
+//
+// Regression coverage for the production Generate Clip 404: the routes used
+// to create predictions through POST /v1/models/{owner}/{name}/predictions,
+// which Replicate only accepts for OFFICIAL models. They now resolve the
+// model's latest version and create through POST /v1/predictions.
+//
+// Same harness as tests/serverAuth.test.ts: the real Express app on an
+// ephemeral port, firebase-admin fully mocked, the server Firestore module
+// stubbed. The only network the handlers can reach is Replicate, and global
+// fetch is stubbed for api.replicate.com URLs — every other URL (the test
+// client talking to 127.0.0.1) passes through to the real fetch.
+import { afterEach, beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+
+// --- Hoisted mock state (vi.mock factories are hoisted above these imports) ---
+const adminState = vi.hoisted(() => ({
+  verifyIdToken: vi.fn(),
+  verifySessionCookie: vi.fn(),
+  createSessionCookie: vi.fn(),
+  revokeRefreshTokens: vi.fn(),
+}));
+
+const fsState = vi.hoisted(() => ({
+  quotaDoc: null as Record<string, unknown> | null,
+  quotaFail: false,
+  listIntegrations: vi.fn(),
+}));
+
+vi.mock('firebase-admin', () => ({
+  default: {
+    apps: [{ name: 'mock-admin-app' }],
+    initializeApp: vi.fn(),
+    credential: { cert: vi.fn(() => ({ mocked: 'credential' })) },
+    auth: () => ({
+      verifyIdToken: adminState.verifyIdToken,
+      verifySessionCookie: adminState.verifySessionCookie,
+      createSessionCookie: adminState.createSessionCookie,
+      revokeRefreshTokens: adminState.revokeRefreshTokens,
+    }),
+    firestore: () => ({}),
+  },
+}));
+
+vi.mock('../src/server/firestore.ts', () => {
+  const fakeFirestore = {
+    collection: () => ({
+      doc: () => ({
+        get: async () => {
+          if (fsState.quotaFail) throw new Error('firestore unavailable');
+          return fsState.quotaDoc
+            ? { exists: true, data: () => fsState.quotaDoc }
+            : { exists: false, data: () => null };
+        },
+      }),
+    }),
+    runTransaction: async (fn: (tx: unknown) => Promise<void>) =>
+      fn({
+        get: async () => ({ exists: false, data: () => null }),
+        set: () => {},
+        update: () => {},
+      }),
+  };
+  return {
+    serverFirestore: () => fakeFirestore,
+    projectsFirestore: () => fakeFirestore,
+    getIntegration: vi.fn(async () => null),
+    listIntegrations: fsState.listIntegrations,
+    upsertIntegration: vi.fn(async () => ({})),
+    updateIntegrationFields: vi.fn(async () => ({})),
+    firestorePing: vi.fn(async () => ({ ok: true })),
+    INTEGRATIONS_COLLECTION: 'integrations',
+  };
+});
+
+// --- Boot env BEFORE importing server.ts (fail-fast credential check) ---
+// Obviously-fake test dummies only; no real secret ever appears in this file.
+// Production parity for the video routes: a Replicate token is set, and no
+// VIDEO_PROVIDER / GOOGLE_VIDEO_MODEL / REPLICATE_VIDEO_MODEL — so
+// generate-video takes the Replicate path with its default model.
+process.env.VERCEL = '1'; // module bottom-guard skips auto startServer/listen
+process.env.GEMINI_API_KEY = 'test-only-gemini-key';
+process.env.APP_URL = 'http://localhost:3000';
+process.env.FIREBASE_SERVICE_ACCOUNT = Buffer.from(
+  JSON.stringify({ project_id: 'test-project' }),
+).toString('base64');
+process.env.TOKEN_ENCRYPTION_KEY = 'a'.repeat(64); // 32-byte hex dummy
+process.env.OAUTH_STATE_SECRET = 'test-only-oauth-secret';
+process.env.DAILY_AI_BUDGET_TOKENS = '1000';
+process.env.REPLICATE_API_TOKEN = 'test-only-replicate-token';
+delete process.env.VIDEO_PROVIDER;
+delete process.env.GOOGLE_VIDEO_MODEL;
+delete process.env.GEMINI_VIDEO_MODEL;
+delete process.env.REPLICATE_VIDEO_MODEL;
+
+adminState.verifyIdToken.mockImplementation(async (token: string) => {
+  if (typeof token === 'string' && token.startsWith('valid.')) {
+    return { uid: token.slice('valid.'.length), aud: 'test-project', sub: token };
+  }
+  throw new Error('Firebase ID token could not be decoded');
+});
+adminState.verifySessionCookie.mockImplementation(async () => {
+  throw new Error('Session cookie has been revoked');
+});
+adminState.createSessionCookie.mockImplementation(async () => 'unused');
+adminState.revokeRefreshTokens.mockImplementation(async () => undefined);
+
+// --- Replicate fetch stub ----------------------------------------------------
+interface RepCall {
+  url: string;
+  method: string;
+  body: any;
+}
+
+const rep = {
+  calls: [] as RepCall[],
+  versions: {} as Record<string, string>,
+  modelGetStatus: 200,
+  createStatus: 201,
+  createErrorDetail: 'provider exploded',
+  predictionId: 'pred-1',
+};
+
+const realFetch = globalThis.fetch;
+
+function repResponse(status: number, payload: unknown): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+async function fetchStub(input: any, init?: any): Promise<Response> {
+  const url =
+    typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+  if (!url.startsWith('https://api.replicate.com/')) {
+    return realFetch(input, init);
+  }
+  const method = String(init?.method || input?.method || 'GET').toUpperCase();
+  const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+  rep.calls.push({ url, method, body });
+
+  const modelMatch = url.match(/^https:\/\/api\.replicate\.com\/v1\/models\/(.+)$/);
+  if (method === 'GET' && modelMatch) {
+    if (rep.modelGetStatus !== 200) {
+      return repResponse(rep.modelGetStatus, { detail: 'model lookup failed' });
+    }
+    const version = rep.versions[decodeURIComponent(modelMatch[1])];
+    if (!version) return repResponse(404, { detail: 'Not found.' });
+    return repResponse(200, { latest_version: { id: version } });
+  }
+  if (method === 'POST' && url === 'https://api.replicate.com/v1/predictions') {
+    if (rep.createStatus < 200 || rep.createStatus >= 300) {
+      return repResponse(rep.createStatus, { detail: rep.createErrorDetail });
+    }
+    return repResponse(201, { id: rep.predictionId, status: 'starting' });
+  }
+  return repResponse(404, { detail: `unstubbed replicate call: ${method} ${url}` });
+}
+
+// --- App boot ----------------------------------------------------------------
+let server: Server;
+let baseUrl: string;
+
+async function postJson(path: string, body: unknown, token?: string): Promise<Response> {
+  return realFetch(`${baseUrl}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+beforeAll(async () => {
+  globalThis.fetch = fetchStub as typeof fetch;
+  const serverModule = await import('../server.ts');
+  const app = await serverModule.getApp();
+  await new Promise<void>((resolve) => {
+    server = app.listen(0, '127.0.0.1', resolve);
+  });
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}, 60_000);
+
+afterAll(async () => {
+  globalThis.fetch = realFetch;
+  if (server) {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    (server as any).closeAllConnections?.();
+  }
+}, 30_000);
+
+afterEach(() => {
+  rep.calls = [];
+  rep.versions = {};
+  rep.modelGetStatus = 200;
+  rep.createStatus = 201;
+  rep.createErrorDetail = 'provider exploded';
+  rep.predictionId = 'pred-1';
+  delete process.env.REPLICATE_VIDEO_MODEL;
+});
+
+describe('POST /api/gemini/generate-video (Replicate path)', () => {
+  it('resolves the latest version, then creates via POST /v1/predictions', async () => {
+    rep.versions = { 'prunaai/p-video': 'ver-p-video-1' };
+    rep.predictionId = 'pred-gen-1';
+
+    const res = await postJson(
+      '/api/gemini/generate-video',
+      { prompt: 'a tidy creator desk', aspectRatio: '16:9', durationSeconds: 7 },
+      'valid.gen-user-1',
+    );
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({
+      done: false,
+      provider: 'replicate',
+      operationName: 'replicate:pred-gen-1',
+      renderStatus: 'starting',
+    });
+
+    expect(rep.calls).toHaveLength(2);
+    expect(rep.calls[0]).toMatchObject({
+      method: 'GET',
+      url: 'https://api.replicate.com/v1/models/prunaai/p-video',
+    });
+    expect(rep.calls[1].method).toBe('POST');
+    expect(rep.calls[1].url).toBe('https://api.replicate.com/v1/predictions');
+    expect(rep.calls[1].body).toEqual({
+      version: 'ver-p-video-1',
+      input: {
+        prompt: 'a tidy creator desk',
+        aspect_ratio: '16:9',
+        resolution: '720p',
+        duration: 7,
+        fps: 24,
+      },
+    });
+  });
+
+  it('caches the resolved version — a second create does not re-look-up the model', async () => {
+    rep.versions = { 'prunaai/p-video': 'ver-p-video-1' };
+    rep.predictionId = 'pred-gen-2';
+
+    const res = await postJson(
+      '/api/gemini/generate-video',
+      { prompt: 'second clip', aspectRatio: '9:16', durationSeconds: 5 },
+      'valid.gen-user-2',
+    );
+
+    expect(res.status).toBe(200);
+    expect(rep.calls).toHaveLength(1);
+    expect(rep.calls[0].method).toBe('POST');
+    expect(rep.calls[0].body.version).toBe('ver-p-video-1');
+    expect(rep.calls[0].body.input.aspect_ratio).toBe('9:16');
+  });
+
+  it("uses a pinned 'owner/name:version' REPLICATE_VIDEO_MODEL directly, with no lookup", async () => {
+    process.env.REPLICATE_VIDEO_MODEL = 'acme/thing:deadbeefcafe';
+    rep.predictionId = 'pred-gen-3';
+
+    const res = await postJson(
+      '/api/gemini/generate-video',
+      { prompt: 'pinned model clip', aspectRatio: '16:9', durationSeconds: 7 },
+      'valid.gen-user-3',
+    );
+
+    expect(res.status).toBe(200);
+    expect(rep.calls).toHaveLength(1);
+    expect(rep.calls[0].url).toBe('https://api.replicate.com/v1/predictions');
+    expect(rep.calls[0].body.version).toBe('deadbeefcafe');
+    // Non-p-video models keep the wan-style input mapping.
+    expect(rep.calls[0].body.input).toMatchObject({ num_frames: 113, resolution: '480p' });
+  });
+
+  it('falls back to the bare owner/name identifier when the model lookup fails', async () => {
+    process.env.REPLICATE_VIDEO_MODEL = 'acme/official-ish';
+    rep.modelGetStatus = 404;
+    rep.predictionId = 'pred-gen-4';
+
+    const res = await postJson(
+      '/api/gemini/generate-video',
+      { prompt: 'fallback clip', aspectRatio: '16:9', durationSeconds: 5 },
+      'valid.gen-user-4',
+    );
+
+    expect(res.status).toBe(200);
+    const post = rep.calls.find((c) => c.method === 'POST');
+    expect(post?.url).toBe('https://api.replicate.com/v1/predictions');
+    expect(post?.body.version).toBe('acme/official-ish');
+  });
+
+  it("surfaces the provider's real status and body when creation fails", async () => {
+    rep.createStatus = 404;
+    rep.createErrorDetail = 'The requested resource could not be found.';
+
+    const res = await postJson(
+      '/api/gemini/generate-video',
+      { prompt: 'doomed clip', aspectRatio: '16:9', durationSeconds: 5 },
+      'valid.gen-user-5',
+    );
+
+    expect(res.status).toBe(500);
+    const body = await res.json();
+    expect(body.error).toContain('Render provider error (404)');
+    expect(body.error).toContain('could not be found');
+  });
+});
+
+describe('POST /api/gemini/assemble-video (Replicate path)', () => {
+  it('creates the ffmpeg prediction via version lookup + POST /v1/predictions', async () => {
+    rep.versions = { 'fofr/smart-ffmpeg': 'ver-ffmpeg-1' };
+    rep.predictionId = 'pred-asm-1';
+    const clipUrls = [
+      'https://firebasestorage.googleapis.com/v0/b/test/o/clip1.mp4',
+      'https://firebasestorage.googleapis.com/v0/b/test/o/clip2.mp4',
+    ];
+
+    const res = await postJson('/api/gemini/assemble-video', { clipUrls }, 'valid.asm-user-1');
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({
+      done: false,
+      provider: 'replicate',
+      operationName: 'replicate:pred-asm-1',
+      renderStatus: 'starting',
+    });
+
+    expect(rep.calls).toHaveLength(2);
+    expect(rep.calls[0]).toMatchObject({
+      method: 'GET',
+      url: 'https://api.replicate.com/v1/models/fofr/smart-ffmpeg',
+    });
+    expect(rep.calls[1].method).toBe('POST');
+    expect(rep.calls[1].url).toBe('https://api.replicate.com/v1/predictions');
+    expect(rep.calls[1].body.version).toBe('ver-ffmpeg-1');
+    expect(rep.calls[1].body.input.files).toEqual(clipUrls);
+    expect(rep.calls[1].body.input.max_attempts).toBe(3);
+    expect(rep.calls[1].body.input.prompt).toContain('Concatenate the input videos');
+  });
+});
