@@ -26,6 +26,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useWorkspaceStore, selectBrand, selectProjects } from '@/store/workspaceStore';
 import { ensureFirstDollarJourney, watchFirstDollarJourney } from '@/services/firstDollarJourney';
 import { type FirstDollarJourney } from '@/firstDollarJourney';
+import { watchRoadmapOffer } from '@/services/roadmapOffer';
+import { type RoadmapOffer } from '@/roadmapOffer';
 import VerificationBanner from '@/components/VerificationBanner';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import BrandIcon from '@/components/BrandIcon';
@@ -76,6 +78,7 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
   const brand = selectBrand(workspaceState, token);
   const projects = selectProjects(workspaceState, token);
   const [firstDollar, setFirstDollar] = useState<FirstDollarJourney | null>(null);
+  const [offerRecord, setOfferRecord] = useState<RoadmapOffer | null>(null);
   const userPhoto = user?.photoURL || '';
   const userName = user?.displayName || user?.email?.split('@')?.[0] || 'Creator';
 
@@ -103,6 +106,28 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
       .catch((error) => {
         console.warn('Could not load your First Dollar path:', error);
       });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [user?.uid]);
+
+  // The saved offer description (Framework item 1, PR 3) feeds the same
+  // progress model below, so this panel's offer checkmark agrees with
+  // the Roadmap page's — the record is watched, not ensured: it exists
+  // only once the user has saved a description.
+  useEffect(() => {
+    if (!user?.uid) return;
+    let active = true;
+    const unsubscribe = watchRoadmapOffer(
+      user.uid,
+      (updated) => {
+        if (active) setOfferRecord(updated);
+      },
+      (error) => {
+        console.warn('Could not sync your offer:', error);
+      },
+    );
     return () => {
       active = false;
       unsubscribe();
@@ -144,6 +169,7 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
     hasBrand: !!brand,
     stageCounts,
     publishedCount: stageCounts.published,
+    savedOffer: offerRecord?.description ?? null,
   });
   const currentStepId = progress.currentStepId;
   const stepStates = Object.fromEntries(progress.steps.map((s) => [s.stepId, s.state]));
@@ -180,7 +206,9 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
     // Audience's work is publishing again, which happens in Studio —
     // same target as the Roadmap page's own step click.
     else if (stepId === 'audience') void navigate({ to: '/studio' });
-    else if (stepId === 'offer') void navigate({ to: '/studio' });
+    // Offer's work is the answer-in-place task on the Roadmap page
+    // (PR 3); its old /studio target was a placeholder. It falls
+    // through to /roadmap, where the task panel lives.
     else void navigate({ to: '/roadmap' });
   };
 

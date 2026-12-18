@@ -4,12 +4,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useWorkspaceStore, selectBrand, selectProjects } from '@/store/workspaceStore';
 import { ensureFirstDollarJourney, watchFirstDollarJourney } from '@/services/firstDollarJourney';
 import { type FirstDollarJourney } from '@/firstDollarJourney';
+import { watchRoadmapOffer, saveRoadmapOffer } from '@/services/roadmapOffer';
+import { OFFER_DESCRIPTION_MAX_LENGTH, type RoadmapOffer } from '@/roadmapOffer';
 import LayoutShell from '@/components/LayoutShell';
 import { RoadmapStepper, ROADMAP_STEPS } from '@/components/RoadmapStepper';
 import { deriveRoadmapProgress, AUDIENCE_PUBLISH_TARGET } from '@/roadmapProgress';
 import { countProjectsByWorkflowStage } from '@/components/studio/studioHubHelpers';
 import { motion } from 'motion/react';
-import { ArrowRight, Sparkle, Check } from '@phosphor-icons/react';
+import { ArrowRight, Sparkle, Check, PencilSimple } from '@phosphor-icons/react';
 
 export const Route = createLazyFileRoute('/_auth/roadmap')({
   component: RoadmapPage,
@@ -24,6 +26,15 @@ function RoadmapPage() {
   const projects = selectProjects(state, token);
 
   const [firstDollar, setFirstDollar] = useState<FirstDollarJourney | null>(null);
+  const [offerRecord, setOfferRecord] = useState<RoadmapOffer | null>(null);
+  const [offerDraft, setOfferDraft] = useState('');
+  const [offerBusy, setOfferBusy] = useState(false);
+  const [offerError, setOfferError] = useState('');
+  // Editing from the saved-offer card (the state the step lands in
+  // once it completes): the card swaps its read-only text for the same
+  // editor the task panel uses, so the description stays changeable
+  // after the first save — fixing a typo or updating a price.
+  const [offerEditing, setOfferEditing] = useState(false);
 
   // Current step comes from the saved First Dollar journey — same rule as
   // Home, so the two pages never disagree about where you are.
@@ -54,6 +65,54 @@ function RoadmapPage() {
     };
   }, [auth.user?.uid]);
 
+  // The saved offer description (Framework item 1, PR 3): watched, not
+  // ensured — the record is created by the first save, so its existence
+  // is itself the offer step's completion evidence. Same account fence
+  // as the journey watch above.
+  useEffect(() => {
+    if (!auth.user?.uid) return;
+    let active = true;
+    const unsubscribe = watchRoadmapOffer(
+      auth.user.uid,
+      (updated) => {
+        if (active) setOfferRecord(updated);
+      },
+      (error) => {
+        console.warn('Could not sync your offer:', error);
+      },
+    );
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [auth.user?.uid]);
+
+  // Keep the form in sync with the saved description (first load, a
+  // save's echo, another tab) — the same draft-sync shape the Today
+  // hero uses for journey answers.
+  const savedOfferText = offerRecord?.description ?? '';
+  useEffect(() => {
+    setOfferDraft(savedOfferText);
+  }, [savedOfferText]);
+
+  const saveOffer = async (onSaved?: () => void) => {
+    if (!auth.user?.uid || offerBusy) return;
+    setOfferBusy(true);
+    setOfferError('');
+    try {
+      const saved = await saveRoadmapOffer(auth.user.uid, offerDraft);
+      setOfferRecord(saved);
+      setOfferDraft(saved.description);
+      onSaved?.();
+    } catch (error) {
+      setOfferError(
+        error instanceof Error ? error.message : 'Your offer could not be saved. Try again.',
+      );
+    } finally {
+      setOfferBusy(false);
+    }
+  };
+
   // Roadmap steps come from the one shared ROADMAP_STEPS list (also used
   // by Home and the shell panel), so every surface shows the same path
   // with the same wording.
@@ -79,6 +138,7 @@ function RoadmapPage() {
     hasBrand: !!brand,
     stageCounts,
     publishedCount: stageCounts.published,
+    savedOffer: offerRecord?.description ?? null,
   });
   const currentStepId = progress.currentStepId;
   const stepStates = Object.fromEntries(progress.steps.map((s) => [s.stepId, s.state]));
@@ -89,17 +149,99 @@ function RoadmapPage() {
     // Audience's work happens in Studio too: the step is publishing
     // again, and its task panel below explains what finishing it takes.
     else if (stepId === 'audience') void navigate({ to: '/studio' });
-    else if (stepId === 'offer') void navigate({ to: '/studio' });
+    // Offer's work happens here, in the task panel below (PR 3) — its
+    // old /studio target was a placeholder for a destination that did
+    // not exist yet. It now falls through to /roadmap like the other
+    // steps whose work is this page, and renders as a plain card.
     else void navigate({ to: '/roadmap' });
   };
 
-  // The current step's task (Framework item 1, PR 2): steps past the
-  // First Dollar journey that carry task content (today: audience) are
+  // The current step's task (Framework item 1, PRs 2–3): steps past the
+  // First Dollar journey that carry task content (audience, offer) are
   // worked here, on the Roadmap page — the Today hero stays journey-only
   // (decision 3). Steps 1–3 have no `task` on their step objects (the
   // journey module owns their richer fields), so this panel simply does
   // not render while one of them is current.
   const currentStep = journeySteps.find((s) => s.id === currentStepId);
+
+  // The offer editor, shared by the two places it can appear: the
+  // current-step task panel (the first save, which completes the step)
+  // and the saved-offer card below (every later edit, once the step has
+  // completed and the panel belongs to launch). One form, one save
+  // path — the card's edit mode only adds a Cancel that puts the draft
+  // back to the saved text without saving.
+  const offerTask = journeySteps.find((s) => s.id === 'offer')?.task;
+  const startOfferEdit = () => {
+    setOfferDraft(savedOfferText);
+    setOfferError('');
+    setOfferEditing(true);
+  };
+  const cancelOfferEdit = () => {
+    setOfferDraft(savedOfferText);
+    setOfferError('');
+    setOfferEditing(false);
+  };
+  const renderOfferEditor = (options: { showSketch: boolean; onCancel?: () => void }) => (
+    <div className="mt-4 space-y-4">
+      {options.showSketch && firstDollar?.answers.small_offer && (
+        <p className="text-caption text-[var(--label-secondary)]">
+          You sketched:{' '}
+          <span className="text-[var(--label-primary)]">{firstDollar.answers.small_offer}</span>
+        </p>
+      )}
+      <label
+        htmlFor="roadmap-offer"
+        className="block text-caption font-semibold text-[var(--label-primary)]"
+      >
+        {offerTask?.question}
+      </label>
+      <textarea
+        id="roadmap-offer"
+        value={offerDraft}
+        onChange={(event) => setOfferDraft(event.target.value)}
+        maxLength={OFFER_DESCRIPTION_MAX_LENGTH}
+        rows={4}
+        placeholder={offerTask?.placeholder}
+        className="ios-input resize-y focus-ring"
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={
+            offerBusy ||
+            offerDraft.trim().length < 3 ||
+            offerDraft.trim() === (offerRecord?.description ?? '')
+          }
+          onClick={() =>
+            void saveOffer(options.onCancel ? () => setOfferEditing(false) : undefined)
+          }
+          className="ios-button ios-button-filled"
+        >
+          {offerBusy ? 'Saving…' : offerRecord ? 'Save changes' : 'Save your offer'}
+        </button>
+        {options.onCancel && (
+          <button
+            type="button"
+            disabled={offerBusy}
+            onClick={options.onCancel}
+            className="ios-button ios-button-gray"
+          >
+            Cancel
+          </button>
+        )}
+        {offerRecord && !options.onCancel && offerDraft.trim() === offerRecord.description && (
+          <span className="text-caption text-[var(--system-green)]">
+            Offer saved — step complete
+          </span>
+        )}
+      </div>
+      {offerError && (
+        <p role="alert" className="text-caption text-[var(--system-red)]">
+          {offerError}
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <LayoutShell user={auth.user}>
@@ -211,7 +353,11 @@ function RoadmapPage() {
               step, in the journey's mission / why / finish shape. For
               audience it also shows the live publish count against the
               model's own target, so the distance to done is the same
-              number the completion rule uses. */}
+              number the completion rule uses. For offer (PR 3) the
+              panel is the task itself: an answer-in-place form in the
+              Today hero's shape, seeded from the journey's small_offer
+              sketch, that saves to the offer record — saving is what
+              completes the step, so there is no separate button. */}
           {currentStep?.task && (
             <section className="card-base p-5 mb-4 border-l-4 border-[var(--accent)]">
               <p className="text-micro font-semibold uppercase tracking-wider text-[var(--accent)] mb-2">
@@ -228,26 +374,63 @@ function RoadmapPage() {
                 {currentStep.task.finish}
               </p>
               {currentStep.id === 'audience' && (
-                <p className="mt-3 text-caption font-medium text-[var(--label-primary)]">
-                  {Math.min(stageCounts.published, AUDIENCE_PUBLISH_TARGET)} of{' '}
-                  {AUDIENCE_PUBLISH_TARGET} pieces published
-                </p>
+                <>
+                  <p className="mt-3 text-caption font-medium text-[var(--label-primary)]">
+                    {Math.min(stageCounts.published, AUDIENCE_PUBLISH_TARGET)} of{' '}
+                    {AUDIENCE_PUBLISH_TARGET} pieces published
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void navigate({ to: '/studio' })}
+                    className="ios-button ios-button-tinted gap-2 mt-4"
+                  >
+                    Open Studio
+                    <ArrowRight size={16} weight="bold" />
+                  </button>
+                </>
               )}
-              <button
-                type="button"
-                onClick={() => void navigate({ to: '/studio' })}
-                className="ios-button ios-button-tinted gap-2 mt-4"
-              >
-                Open Studio
-                <ArrowRight size={16} weight="bold" />
-              </button>
+              {currentStep.id === 'offer' && renderOfferEditor({ showSketch: true })}
+            </section>
+          )}
+          {/* The saved offer stays visible after the step completes
+              (PR 3's "done" state): once launch is current, the panel
+              above belongs to launch, so the description the launch
+              will point at gets its own quiet card here. The card is
+              also where the offer stays editable: Edit swaps the
+              read-only text for the same editor the task panel used,
+              pre-filled with the saved description, and saving an edit
+              updates the record in place — the step stays completed,
+              because the record still holds a valid description. */}
+          {offerRecord && currentStepId !== 'offer' && (
+            <section className="card-base p-5 mb-4">
+              <p className="text-micro font-semibold uppercase tracking-wider text-[var(--accent)] mb-2">
+                Your offer
+              </p>
+              {offerEditing ? (
+                renderOfferEditor({ showSketch: false, onCancel: cancelOfferEdit })
+              ) : (
+                <>
+                  <p className="text-body whitespace-pre-wrap text-[var(--label-primary)]">
+                    {offerRecord.description}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={startOfferEdit}
+                    className="ios-button ios-button-tinted gap-2 mt-4"
+                  >
+                    <PencilSimple size={16} weight="bold" />
+                    Edit offer
+                  </button>
+                </>
+              )}
             </section>
           )}
           {/* Only the steps that leave this page render as buttons:
-              brand, first_content, audience and offer navigate somewhere
-              real. The rest used to "navigate" to /roadmap itself — on
-              this page they are plain cards instead of fake buttons
-              (AE-15).
+              brand, first_content and audience navigate somewhere real.
+              The rest used to "navigate" to /roadmap itself — on this
+              page they are plain cards instead of fake buttons (AE-15).
+              Offer joined the plain cards in PR 3: its work is the task
+              panel above, on this page.
               The page's old Content Studio quick-access card went with
               them: it duplicated the Studio stage counts that live in
               Studio itself. */}
@@ -256,7 +439,7 @@ function RoadmapPage() {
             currentStepId={currentStepId}
             stepStates={stepStates}
             onStepClick={handleStepClick}
-            clickableStepIds={['brand', 'first_content', 'audience', 'offer']}
+            clickableStepIds={['brand', 'first_content', 'audience']}
           />
         </motion.div>
 

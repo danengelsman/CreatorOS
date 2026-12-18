@@ -22,6 +22,13 @@ export interface RoadmapStep {
     mission: string;
     why: string;
     finish: string;
+    // Answer-in-place fields, for tasks the user completes by writing
+    // (today: offer). They mirror the journey steps' own question /
+    // placeholder pair, so the Roadmap page's form reads exactly like
+    // the Today hero's. Evidence-based tasks (audience) omit them —
+    // there is nothing to write.
+    question?: string;
+    placeholder?: string;
   };
 }
 
@@ -91,6 +98,24 @@ export const ROADMAP_STEPS: RoadmapStep[] = [
     title: 'Design your offer',
     description: 'Productize your expertise into a paid offer.',
     phase: 'monetize',
+    // Framework item 1, PR 3: an answer-in-place task, worked on the
+    // Roadmap page. It grows out of the journey's own small_offer
+    // sketch (the page shows that answer above the form) and completes
+    // when the description is saved to its own record
+    // (src/roadmapOffer.ts) — the completion rule lives in
+    // src/roadmapProgress.ts and reads the saved text itself. This is
+    // deliberately only a described offer: the tracker and media kit
+    // are Framework item 8, which attaches to the same record later.
+    task: {
+      mission:
+        'Turn the small way to help you sketched in your starting plan into a described offer: what it is, who it is for, and what it costs or how someone gets it.',
+      why: 'Content brings people to you; a described offer is what they can actually take up. Writing it down is also what your launch will point at — an offer that only exists as a rough idea cannot be linked, priced, or improved.',
+      finish:
+        'This step completes when you save your offer description below. You can edit it any time — editing never un-completes the step.',
+      question: 'What is your offer — what is it, who is it for, and how does someone get it?',
+      placeholder:
+        'For example: A one-page meal plan for new cooks, $9 as a download from the link in my video descriptions…',
+    },
   },
   {
     id: 'launch',

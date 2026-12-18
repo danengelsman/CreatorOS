@@ -78,6 +78,22 @@ service cloud.firestore {
         data.createdAt is timestamp && data.updatedAt is timestamp;
     }
 
+    // Framework item 1, PR 3 — the saved offer description behind the
+    // roadmap's 'Design your offer' step (src/services/roadmapOffer.ts),
+    // one per user at roadmap_offers/{uid}. Same discipline as the
+    // journey doc: exact key set, version pinned to 1, description
+    // bounded to the same 3..1000 chars the write validation enforces.
+    // The record is created by the first save, so unlike the journey
+    // there is no pristine-state create constraint — validity of the
+    // full document is the constraint. uid and version are immutable.
+    function isValidRoadmapOffer(data, userId) {
+      return data.keys().hasAll(['uid', 'version', 'description', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'version', 'description', 'createdAt', 'updatedAt']) &&
+        data.uid == userId && data.version == 1 &&
+        data.description is string && data.description.size() >= 3 && data.description.size() <= 1000 &&
+        data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
     function isValidProject(data) {
       return data.keys().hasAll(['userId', 'name', 'type', 'createdAt']) &&
         data.userId == request.auth.uid &&
@@ -157,6 +173,23 @@ service cloud.firestore {
       allow update: if isOwner(userId) && isValidJourney(request.resource.data, userId) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'currentStep', 'status', 'answers', 'completedSteps', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /roadmap_offers/{userId} {
+      // Owner-only, single-doc access (never a collection listing).
+      allow get: if isOwner(userId);
+      allow list: if false;
+      // Creates only via saveRoadmapOffer's transaction: a complete,
+      // valid record whose description is the first saved offer.
+      allow create: if isOwner(userId) && isValidRoadmapOffer(request.resource.data, userId);
+      // Edits may only replace the description — uid, version, and
+      // createdAt stay untouched (affectedKeys allowlist); per-field
+      // shape is enforced by isValidRoadmapOffer on the full document.
+      allow update: if isOwner(userId) && isValidRoadmapOffer(request.resource.data, userId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'description', 'updatedAt'
         ]);
       allow delete: if false;
     }
