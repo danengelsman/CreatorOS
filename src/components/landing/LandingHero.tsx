@@ -4,16 +4,20 @@ import { ArrowRight } from '@phosphor-icons/react';
 import HeroProductVisual from './HeroProductVisual';
 
 interface LandingHeroProps {
-  headlineVariant: 'A' | 'B';
   onSignIn: () => void;
 }
 
-export default function LandingHero({ headlineVariant, onSignIn }: LandingHeroProps) {
+export default function LandingHero({ onSignIn }: LandingHeroProps) {
   return (
     <section className="relative pt-[160px] pb-[100px] px-6 overflow-hidden">
-      {/* Abstract Glowing ambient orbs */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[var(--accent)] rounded-full filter blur-[150px] opacity-[0.08] pointer-events-none" />
-      <div className="absolute top-10 right-10 w-[300px] h-[300px] bg-[var(--brand-glacier)] rounded-full filter blur-[120px] opacity-[0.06] pointer-events-none" />
+      {/* Quiet static depth — a faint brand tint, no glow orbs, no animation */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(ellipse 70% 45% at 50% 0%, color-mix(in srgb, var(--brand-glacier) 7%, transparent), transparent 70%), radial-gradient(ellipse 55% 40% at 50% 100%, color-mix(in srgb, var(--brand-copper) 6%, transparent), transparent 70%)',
+        }}
+      />
 
       <div className="max-w-5xl mx-auto text-center space-y-8 relative z-10">
         <motion.div
@@ -35,23 +39,12 @@ export default function LandingHero({ headlineVariant, onSignIn }: LandingHeroPr
           transition={{ duration: 0.6, delay: 0.1 }}
           className="font-serif text-[48px] sm:text-[76px] md:text-[104px] font-extrabold tracking-[-0.03em] text-[var(--label-primary)] leading-[1.05] text-balance"
         >
-          {headlineVariant === 'A' ? (
-            <>
-              Plan, write, and <br className="hidden sm:block" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--brand-copper)] via-[var(--brand-apricot)] to-[var(--brand-glacier)] animate-gradient-x">
-                grow your channel
-              </span>
-              .
-            </>
-          ) : (
-            <>
-              The AI studio for <br className="hidden sm:block" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--brand-copper)] via-[var(--brand-apricot)] to-[var(--brand-glacier)] animate-gradient-x">
-                your next video
-              </span>
-              .
-            </>
-          )}
+          From your first idea <br className="hidden sm:block" />
+          to your{' '}
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--brand-copper)] via-[var(--brand-apricot)] to-[var(--brand-glacier)] animate-gradient-x">
+            first dollar
+          </span>
+          .
         </motion.h1>
 
         <motion.p
@@ -60,8 +53,8 @@ export default function LandingHero({ headlineVariant, onSignIn }: LandingHeroPr
           transition={{ duration: 0.5, delay: 0.2 }}
           className="text-[18px] sm:text-[21px] text-[var(--label-secondary)] font-medium max-w-3xl mx-auto leading-relaxed text-balance"
         >
-          An easy-to-use writing and planning assistant. Create a beautiful visual style, write
-          videos that keep viewers interested, and build consistent habits with daily challenges.
+          CreatorOS is an AI coaching workspace that walks day-zero YouTube creators from their
+          first post to their first dollar, one small step at a time.
         </motion.p>
 
         <motion.div

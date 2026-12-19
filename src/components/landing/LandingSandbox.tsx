@@ -37,7 +37,6 @@ export default function LandingSandbox({
       id="sandbox"
       className="pt-[140px] pb-[100px] px-6 bg-[var(--bg-secondary)]/40 relative border-y border-[var(--separator)] overflow-hidden"
     >
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[var(--accent)] rounded-full filter blur-[200px] opacity-[0.08] pointer-events-none" />
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
           <span className="inline-block px-3 py-1 bg-[var(--accent)]/10 text-[var(--accent)] text-xs font-bold rounded-full uppercase tracking-widest">
