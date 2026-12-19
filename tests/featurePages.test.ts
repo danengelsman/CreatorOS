@@ -1,0 +1,74 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { FEATURE_PAGES, FEATURE_PAGE_LIST } from '../src/components/landing/featurePageData';
+
+const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+
+describe('Public feature detail pages', () => {
+  it('defines exactly the three approved pages at their short paths', () => {
+    expect(FEATURE_PAGE_LIST.map((p) => p.path)).toEqual([
+      '/design-assistant',
+      '/video-writer',
+      '/writing-habit',
+    ]);
+    expect(FEATURE_PAGES.designAssistant.path).toBe('/design-assistant');
+    expect(FEATURE_PAGES.videoWriter.path).toBe('/video-writer');
+    expect(FEATURE_PAGES.writingHabit.path).toBe('/writing-habit');
+  });
+
+  it('gives every page the full beginner structure', () => {
+    for (const page of FEATURE_PAGE_LIST) {
+      expect(page.headline).toBeTruthy();
+      expect(page.intro).toBeTruthy();
+      expect(page.visualTitle).toBeTruthy();
+      expect(page.annotations.length).toBeGreaterThanOrEqual(3);
+      expect(page.steps.length).toBeGreaterThanOrEqual(4);
+      page.steps.forEach((step) => {
+        expect(step.title).toBeTruthy();
+        expect(step.body).toBeTruthy();
+      });
+      expect(page.exampleBody).toBeTruthy();
+      expect(page.gets.length).toBeGreaterThanOrEqual(4);
+      expect(page.faqs.length).toBeGreaterThanOrEqual(3);
+      page.faqs.forEach((faq) => {
+        expect(faq.q).toBeTruthy();
+        expect(faq.a).toBeTruthy();
+      });
+      expect(page.ctaLabel).toBeTruthy();
+    }
+  });
+
+  it('registers the three routes outside the _auth guard, with no auth redirect', () => {
+    // A route only bounces a logged-out visitor to /login if it lives under
+    // the _auth layout (whose beforeLoad throws the redirect) or carries its
+    // own guard. These route files must do neither — they are top-level
+    // createFileRoute definitions with a plain component.
+    for (const path of ['/design-assistant', '/video-writer', '/writing-habit']) {
+      const src = read(`../src/routes${path}.tsx`);
+      expect(src).toContain(`createFileRoute('${path}')`);
+      expect(src).not.toContain(`createFileRoute('/_auth`);
+      expect(src).not.toContain('beforeLoad');
+      expect(src).not.toContain('redirect');
+    }
+  });
+
+  it('includes the three routes in the generated route tree as root children', () => {
+    const tree = read('../src/routeTree.gen.ts');
+    for (const path of ['/design-assistant', '/video-writer', '/writing-habit']) {
+      expect(tree).toContain(`'${path}': typeof`);
+      expect(tree).toContain(`path: '${path}'`);
+      expect(tree).toContain('parentRoute: typeof rootRouteImport');
+    }
+  });
+
+  it('points the three homepage card links at the new public pages', () => {
+    const features = read('../src/components/landing/LandingFeatures.tsx');
+    expect(features).toContain("navigate?.('/design-assistant')");
+    expect(features).toContain("navigate?.('/video-writer')");
+    expect(features).toContain("navigate?.('/writing-habit')");
+    // The writing-habit card previously sent logged-out visitors to the
+    // guarded /roadmap route; that target must be gone from the card.
+    expect(features).not.toContain("navigate?.('/roadmap')");
+  });
+});
