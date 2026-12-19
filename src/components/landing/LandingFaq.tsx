@@ -13,7 +13,7 @@ export default function LandingFaq({ expandedFaqIndex, setExpandedFaqIndex }: La
     <section className="pt-[140px] pb-[100px] px-6 bg-[var(--bg-secondary)]/20 border-t border-[var(--separator)]">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-16 space-y-3">
-          <span className="inline-block px-3 py-1 bg-amber-500/10 text-amber-500 text-xs font-bold rounded-full uppercase tracking-widest">
+          <span className="inline-block px-3 py-1 bg-[var(--accent)]/10 text-[var(--accent)] text-xs font-bold rounded-full uppercase tracking-widest">
             Common Questions
           </span>
           <h2 className="font-serif text-[38px] sm:text-[54px] md:text-[64px] font-extrabold tracking-[-0.03em] leading-[1.1] text-[var(--label-primary)]">
