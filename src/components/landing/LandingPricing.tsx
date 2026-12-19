@@ -9,9 +9,8 @@ export default function LandingPricing({ onSignIn }: LandingPricingProps) {
   return (
     <section
       id="pricing"
-      className="pt-[140px] pb-[100px] px-6 border-t border-[var(--separator)] relative overflow-hidden"
+      className="pt-[140px] pb-[100px] px-6 border-t border-[var(--separator)] bg-[var(--bg-secondary)]/40 relative overflow-hidden"
     >
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[500px] bg-[var(--accent)] rounded-[100%] filter blur-[150px] opacity-[0.08] pointer-events-none" />
       <div className="max-w-3xl mx-auto relative z-10">
         <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
           <span className="inline-block px-3 py-1 bg-[var(--brand-glacier)]/10 text-[var(--brand-glacier)] text-xs font-bold rounded-full uppercase tracking-widest">

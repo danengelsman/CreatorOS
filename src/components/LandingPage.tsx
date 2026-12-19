@@ -13,9 +13,6 @@ interface LandingPageProps {
 }
 
 export default function LandingPage({ navigate }: LandingPageProps) {
-  // A/B test state for headline (50/50 split)
-  const [headlineVariant] = useState<'A' | 'B'>(() => (Math.random() > 0.5 ? 'B' : 'A'));
-
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -86,7 +83,7 @@ export default function LandingPage({ navigate }: LandingPageProps) {
         onSignIn={handleSignIn}
       />
 
-      <LandingHero headlineVariant={headlineVariant} onSignIn={handleSignIn} />
+      <LandingHero onSignIn={handleSignIn} />
 
       <LandingSandbox
         selectedNiche={selectedNiche}
