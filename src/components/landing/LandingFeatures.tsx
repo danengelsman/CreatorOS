@@ -79,7 +79,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
             </div>
             <div
               className="pt-6 border-t border-[var(--separator)]/60 mt-6 flex items-center gap-1.5 text-xs font-bold text-[var(--accent)] cursor-pointer hover:underline"
-              onClick={onSignIn}
+              onClick={() => navigate?.('/design-assistant')}
             >
               Learn how it works <ChevronRight size={12} weight="bold" />
             </div>
@@ -126,7 +126,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
             </div>
             <div
               className="pt-6 border-t border-[var(--separator)]/60 mt-6 flex items-center gap-1.5 text-xs font-bold text-[var(--accent)] cursor-pointer hover:underline"
-              onClick={onSignIn}
+              onClick={() => navigate?.('/video-writer')}
             >
               View writing features <ChevronRight size={12} weight="bold" />
             </div>
@@ -185,7 +185,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
             </div>
             <div
               className="pt-6 border-t border-[var(--separator)]/60 mt-6 flex items-center gap-1.5 text-xs font-bold text-[var(--accent)] cursor-pointer hover:underline"
-              onClick={() => navigate?.('/roadmap')}
+              onClick={() => navigate?.('/writing-habit')}
             >
               Explore the challenge <ChevronRight size={12} weight="bold" />
             </div>

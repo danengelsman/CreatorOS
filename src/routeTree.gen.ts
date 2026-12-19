@@ -13,6 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as DesignAssistantRouteImport } from './routes/design-assistant'
+import { Route as VideoWriterRouteImport } from './routes/video-writer'
+import { Route as WritingHabitRouteImport } from './routes/writing-habit'
 import { Route as AuthAnalyzerRouteImport } from './routes/_auth.analyzer'
 import { Route as AuthBrandRouteImport } from './routes/_auth.brand'
 import { Route as AuthCommunityRouteImport } from './routes/_auth.community'
@@ -52,6 +55,21 @@ const LoginRoute = LoginRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignAssistantRoute = DesignAssistantRouteImport.update({
+  id: '/design-assistant',
+  path: '/design-assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideoWriterRoute = VideoWriterRouteImport.update({
+  id: '/video-writer',
+  path: '/video-writer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WritingHabitRoute = WritingHabitRouteImport.update({
+  id: '/writing-habit',
+  path: '/writing-habit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthAnalyzerRoute = AuthAnalyzerRouteImport.update({
@@ -172,6 +190,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/design-assistant': typeof DesignAssistantRoute
+  '/video-writer': typeof VideoWriterRoute
+  '/writing-habit': typeof WritingHabitRoute
   '/analyzer': typeof AuthAnalyzerRoute
   '/brand': typeof AuthBrandRoute
   '/community': typeof AuthCommunityRoute
@@ -198,6 +219,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/design-assistant': typeof DesignAssistantRoute
+  '/video-writer': typeof VideoWriterRoute
+  '/writing-habit': typeof WritingHabitRoute
   '/analyzer': typeof AuthAnalyzerRoute
   '/brand': typeof AuthBrandRoute
   '/community': typeof AuthCommunityRoute
@@ -225,6 +249,9 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/design-assistant': typeof DesignAssistantRoute
+  '/video-writer': typeof VideoWriterRoute
+  '/writing-habit': typeof WritingHabitRoute
   '/_auth/analyzer': typeof AuthAnalyzerRoute
   '/_auth/brand': typeof AuthBrandRoute
   '/_auth/community': typeof AuthCommunityRoute
@@ -253,6 +280,9 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/reset-password'
+    | '/design-assistant'
+    | '/video-writer'
+    | '/writing-habit'
     | '/analyzer'
     | '/brand'
     | '/community'
@@ -279,6 +309,9 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/reset-password'
+    | '/design-assistant'
+    | '/video-writer'
+    | '/writing-habit'
     | '/analyzer'
     | '/brand'
     | '/community'
@@ -305,6 +338,9 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/login'
     | '/reset-password'
+    | '/design-assistant'
+    | '/video-writer'
+    | '/writing-habit'
     | '/_auth/analyzer'
     | '/_auth/brand'
     | '/_auth/community'
@@ -333,6 +369,9 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  DesignAssistantRoute: typeof DesignAssistantRoute
+  VideoWriterRoute: typeof VideoWriterRoute
+  WritingHabitRoute: typeof WritingHabitRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -363,6 +402,27 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design-assistant': {
+      id: '/design-assistant'
+      path: '/design-assistant'
+      fullPath: '/design-assistant'
+      preLoaderRoute: typeof DesignAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/video-writer': {
+      id: '/video-writer'
+      path: '/video-writer'
+      fullPath: '/video-writer'
+      preLoaderRoute: typeof VideoWriterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/writing-habit': {
+      id: '/writing-habit'
+      path: '/writing-habit'
+      fullPath: '/writing-habit'
+      preLoaderRoute: typeof WritingHabitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_auth/analyzer': {
@@ -580,6 +640,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  DesignAssistantRoute: DesignAssistantRoute,
+  VideoWriterRoute: VideoWriterRoute,
+  WritingHabitRoute: WritingHabitRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
