@@ -22,7 +22,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
       <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-[var(--accent)] rounded-full filter blur-[150px] opacity-[0.08] pointer-events-none -translate-x-1/3 translate-y-1/3" />
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="text-center max-w-3xl mx-auto mb-20 space-y-4">
-          <span className="inline-block px-3 py-1 bg-[#5856D6]/10 text-[#5856D6] text-xs font-bold rounded-full uppercase tracking-widest">
+          <span className="inline-block px-3 py-1 bg-[var(--brand-glacier)]/10 text-[var(--brand-glacier)] text-xs font-bold rounded-full uppercase tracking-widest">
             Everything You Need
           </span>
           <h2 className="font-serif text-[38px] sm:text-[54px] md:text-[64px] font-extrabold tracking-[-0.03em] leading-[1.1] text-[var(--label-primary)]">
@@ -44,7 +44,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
             className="ios-card bg-[var(--bg-tertiary)] p-8 flex flex-col justify-between border border-[var(--separator)] group"
           >
             <div className="space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-glacier)]/10 text-[var(--brand-glacier)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Palette size={24} weight="duotone" />
               </div>
               <div className="space-y-2">
@@ -73,7 +73,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
             className="ios-card bg-[var(--bg-tertiary)] p-8 flex flex-col justify-between border border-[var(--separator)] group"
           >
             <div className="space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-apricot)]/10 text-[var(--brand-apricot)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Sparkle size={24} weight="duotone" />
               </div>
               <div className="space-y-2">
@@ -102,7 +102,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
             className="ios-card bg-[var(--bg-tertiary)] p-8 flex flex-col justify-between border border-[var(--separator)] group"
           >
             <div className="space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-copper)]/10 text-[var(--brand-apricot)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Clock size={24} weight="duotone" />
               </div>
               <div className="space-y-2">
@@ -131,7 +131,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
             className="ios-card bg-[var(--bg-tertiary)] p-8 flex flex-col justify-between border border-[var(--separator)] group"
           >
             <div className="space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-glacier)]/10 text-[var(--brand-glacier)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Globe size={24} weight="duotone" />
               </div>
               <div className="space-y-2">
@@ -159,7 +159,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
             className="ios-card bg-[var(--bg-tertiary)] p-8 flex flex-col justify-between border border-[var(--separator)] group"
           >
             <div className="space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-apricot)]/10 text-[var(--brand-apricot)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <TrendingUp size={24} weight="duotone" />
               </div>
               <div className="space-y-2">
@@ -188,7 +188,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
             className="ios-card bg-[var(--bg-tertiary)] p-8 flex flex-col justify-between border border-[var(--separator)] group"
           >
             <div className="space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-[#5856D6]/10 text-[#5856D6] flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-copper)]/10 text-[var(--brand-apricot)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <ChatCircleText size={24} weight="duotone" />
               </div>
               <div className="space-y-2">

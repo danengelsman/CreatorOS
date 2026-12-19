@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight } from '@phosphor-icons/react';
+import HeroProductVisual from './HeroProductVisual';
 
 interface LandingHeroProps {
   headlineVariant: 'A' | 'B';
@@ -12,7 +13,7 @@ export default function LandingHero({ headlineVariant, onSignIn }: LandingHeroPr
     <section className="relative pt-[160px] pb-[100px] px-6 overflow-hidden">
       {/* Abstract Glowing ambient orbs */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[var(--accent)] rounded-full filter blur-[150px] opacity-[0.08] pointer-events-none" />
-      <div className="absolute top-10 right-10 w-[300px] h-[300px] bg-[#5856D6] rounded-full filter blur-[120px] opacity-[0.06] pointer-events-none" />
+      <div className="absolute top-10 right-10 w-[300px] h-[300px] bg-[var(--brand-glacier)] rounded-full filter blur-[120px] opacity-[0.06] pointer-events-none" />
 
       <div className="max-w-5xl mx-auto text-center space-y-8 relative z-10">
         <motion.div
@@ -37,7 +38,7 @@ export default function LandingHero({ headlineVariant, onSignIn }: LandingHeroPr
           {headlineVariant === 'A' ? (
             <>
               Plan, write, and <br className="hidden sm:block" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-rose-400 to-amber-400 animate-gradient-x">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--brand-copper)] via-[var(--brand-apricot)] to-[var(--brand-glacier)] animate-gradient-x">
                 grow your channel
               </span>
               .
@@ -45,7 +46,7 @@ export default function LandingHero({ headlineVariant, onSignIn }: LandingHeroPr
           ) : (
             <>
               The AI studio for <br className="hidden sm:block" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-rose-400 to-amber-400 animate-gradient-x">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--brand-copper)] via-[var(--brand-apricot)] to-[var(--brand-glacier)] animate-gradient-x">
                 your next video
               </span>
               .
@@ -83,6 +84,8 @@ export default function LandingHero({ headlineVariant, onSignIn }: LandingHeroPr
             Try Live Planner
           </a>
         </motion.div>
+
+        <HeroProductVisual />
 
         {/* Honest product facts (F3.6): checkable product facts */}
         <motion.div

@@ -143,7 +143,7 @@ export default function LandingSandbox({
 
             <div className="pt-6 border-t border-[var(--separator)]">
               <div className="flex gap-4 items-start">
-                <div className="p-2.5 bg-yellow-500/10 text-yellow-500 rounded-xl">
+                <div className="p-2.5 bg-[var(--accent)]/10 text-[var(--accent)] rounded-xl">
                   <Sparkle
                     size={20}
                     weight="fill"
@@ -263,7 +263,7 @@ export default function LandingSandbox({
                   <span className="text-[11px] font-bold text-[var(--label-secondary)] uppercase tracking-wider">
                     Your Closing Words:
                   </span>
-                  <span className="px-3 py-1 bg-emerald-500/10 text-emerald-500 rounded-full font-bold text-xs">
+                  <span className="px-3 py-1 bg-[var(--accent-soft)] text-[var(--accent)] rounded-full font-bold text-xs">
                     {currentPreset.catchphrase}
                   </span>
                 </div>
