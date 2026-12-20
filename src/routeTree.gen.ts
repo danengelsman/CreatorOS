@@ -16,6 +16,10 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as DesignAssistantRouteImport } from './routes/design-assistant'
 import { Route as VideoWriterRouteImport } from './routes/video-writer'
 import { Route as WritingHabitRouteImport } from './routes/writing-habit'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as PublicRoadmapRouteImport } from './routes/public-roadmap'
+import { Route as HelpCenterRouteImport } from './routes/help-center'
 import { Route as AuthAnalyzerRouteImport } from './routes/_auth.analyzer'
 import { Route as AuthBrandRouteImport } from './routes/_auth.brand'
 import { Route as AuthCommunityRouteImport } from './routes/_auth.community'
@@ -70,6 +74,26 @@ const VideoWriterRoute = VideoWriterRouteImport.update({
 const WritingHabitRoute = WritingHabitRouteImport.update({
   id: '/writing-habit',
   path: '/writing-habit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PublicRoadmapRoute = PublicRoadmapRouteImport.update({
+  id: '/public-roadmap',
+  path: '/public-roadmap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpCenterRoute = HelpCenterRouteImport.update({
+  id: '/help-center',
+  path: '/help-center',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthAnalyzerRoute = AuthAnalyzerRouteImport.update({
@@ -193,6 +217,10 @@ export interface FileRoutesByFullPath {
   '/design-assistant': typeof DesignAssistantRoute
   '/video-writer': typeof VideoWriterRoute
   '/writing-habit': typeof WritingHabitRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/public-roadmap': typeof PublicRoadmapRoute
+  '/help-center': typeof HelpCenterRoute
   '/analyzer': typeof AuthAnalyzerRoute
   '/brand': typeof AuthBrandRoute
   '/community': typeof AuthCommunityRoute
@@ -222,6 +250,10 @@ export interface FileRoutesByTo {
   '/design-assistant': typeof DesignAssistantRoute
   '/video-writer': typeof VideoWriterRoute
   '/writing-habit': typeof WritingHabitRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/public-roadmap': typeof PublicRoadmapRoute
+  '/help-center': typeof HelpCenterRoute
   '/analyzer': typeof AuthAnalyzerRoute
   '/brand': typeof AuthBrandRoute
   '/community': typeof AuthCommunityRoute
@@ -252,6 +284,10 @@ export interface FileRoutesById {
   '/design-assistant': typeof DesignAssistantRoute
   '/video-writer': typeof VideoWriterRoute
   '/writing-habit': typeof WritingHabitRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/public-roadmap': typeof PublicRoadmapRoute
+  '/help-center': typeof HelpCenterRoute
   '/_auth/analyzer': typeof AuthAnalyzerRoute
   '/_auth/brand': typeof AuthBrandRoute
   '/_auth/community': typeof AuthCommunityRoute
@@ -283,6 +319,10 @@ export interface FileRouteTypes {
     | '/design-assistant'
     | '/video-writer'
     | '/writing-habit'
+    | '/privacy'
+    | '/terms'
+    | '/public-roadmap'
+    | '/help-center'
     | '/analyzer'
     | '/brand'
     | '/community'
@@ -312,6 +352,10 @@ export interface FileRouteTypes {
     | '/design-assistant'
     | '/video-writer'
     | '/writing-habit'
+    | '/privacy'
+    | '/terms'
+    | '/public-roadmap'
+    | '/help-center'
     | '/analyzer'
     | '/brand'
     | '/community'
@@ -341,6 +385,10 @@ export interface FileRouteTypes {
     | '/design-assistant'
     | '/video-writer'
     | '/writing-habit'
+    | '/privacy'
+    | '/terms'
+    | '/public-roadmap'
+    | '/help-center'
     | '/_auth/analyzer'
     | '/_auth/brand'
     | '/_auth/community'
@@ -372,6 +420,10 @@ export interface RootRouteChildren {
   DesignAssistantRoute: typeof DesignAssistantRoute
   VideoWriterRoute: typeof VideoWriterRoute
   WritingHabitRoute: typeof WritingHabitRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
+  PublicRoadmapRoute: typeof PublicRoadmapRoute
+  HelpCenterRoute: typeof HelpCenterRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -423,6 +475,34 @@ declare module '@tanstack/react-router' {
       path: '/writing-habit'
       fullPath: '/writing-habit'
       preLoaderRoute: typeof WritingHabitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/public-roadmap': {
+      id: '/public-roadmap'
+      path: '/public-roadmap'
+      fullPath: '/public-roadmap'
+      preLoaderRoute: typeof PublicRoadmapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help-center': {
+      id: '/help-center'
+      path: '/help-center'
+      fullPath: '/help-center'
+      preLoaderRoute: typeof HelpCenterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_auth/analyzer': {
@@ -643,6 +723,10 @@ const rootRouteChildren: RootRouteChildren = {
   DesignAssistantRoute: DesignAssistantRoute,
   VideoWriterRoute: VideoWriterRoute,
   WritingHabitRoute: WritingHabitRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
+  PublicRoadmapRoute: PublicRoadmapRoute,
+  HelpCenterRoute: HelpCenterRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
