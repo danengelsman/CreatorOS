@@ -14,8 +14,11 @@ import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as DesignAssistantRouteImport } from './routes/design-assistant'
+import { Route as ProgressChartsRouteImport } from './routes/progress-charts'
+import { Route as PublishingCalendarRouteImport } from './routes/publishing-calendar'
 import { Route as VideoWriterRouteImport } from './routes/video-writer'
 import { Route as WritingHabitRouteImport } from './routes/writing-habit'
+import { Route as WritingSettingsRouteImport } from './routes/writing-settings'
 import { Route as AuthAnalyzerRouteImport } from './routes/_auth.analyzer'
 import { Route as AuthBrandRouteImport } from './routes/_auth.brand'
 import { Route as AuthCommunityRouteImport } from './routes/_auth.community'
@@ -62,6 +65,16 @@ const DesignAssistantRoute = DesignAssistantRouteImport.update({
   path: '/design-assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProgressChartsRoute = ProgressChartsRouteImport.update({
+  id: '/progress-charts',
+  path: '/progress-charts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PublishingCalendarRoute = PublishingCalendarRouteImport.update({
+  id: '/publishing-calendar',
+  path: '/publishing-calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VideoWriterRoute = VideoWriterRouteImport.update({
   id: '/video-writer',
   path: '/video-writer',
@@ -70,6 +83,11 @@ const VideoWriterRoute = VideoWriterRouteImport.update({
 const WritingHabitRoute = WritingHabitRouteImport.update({
   id: '/writing-habit',
   path: '/writing-habit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WritingSettingsRoute = WritingSettingsRouteImport.update({
+  id: '/writing-settings',
+  path: '/writing-settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthAnalyzerRoute = AuthAnalyzerRouteImport.update({
@@ -191,8 +209,11 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/design-assistant': typeof DesignAssistantRoute
+  '/progress-charts': typeof ProgressChartsRoute
+  '/publishing-calendar': typeof PublishingCalendarRoute
   '/video-writer': typeof VideoWriterRoute
   '/writing-habit': typeof WritingHabitRoute
+  '/writing-settings': typeof WritingSettingsRoute
   '/analyzer': typeof AuthAnalyzerRoute
   '/brand': typeof AuthBrandRoute
   '/community': typeof AuthCommunityRoute
@@ -220,8 +241,11 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/design-assistant': typeof DesignAssistantRoute
+  '/progress-charts': typeof ProgressChartsRoute
+  '/publishing-calendar': typeof PublishingCalendarRoute
   '/video-writer': typeof VideoWriterRoute
   '/writing-habit': typeof WritingHabitRoute
+  '/writing-settings': typeof WritingSettingsRoute
   '/analyzer': typeof AuthAnalyzerRoute
   '/brand': typeof AuthBrandRoute
   '/community': typeof AuthCommunityRoute
@@ -250,8 +274,11 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/design-assistant': typeof DesignAssistantRoute
+  '/progress-charts': typeof ProgressChartsRoute
+  '/publishing-calendar': typeof PublishingCalendarRoute
   '/video-writer': typeof VideoWriterRoute
   '/writing-habit': typeof WritingHabitRoute
+  '/writing-settings': typeof WritingSettingsRoute
   '/_auth/analyzer': typeof AuthAnalyzerRoute
   '/_auth/brand': typeof AuthBrandRoute
   '/_auth/community': typeof AuthCommunityRoute
@@ -281,8 +308,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/design-assistant'
+    | '/progress-charts'
+    | '/publishing-calendar'
     | '/video-writer'
     | '/writing-habit'
+    | '/writing-settings'
     | '/analyzer'
     | '/brand'
     | '/community'
@@ -310,8 +340,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/design-assistant'
+    | '/progress-charts'
+    | '/publishing-calendar'
     | '/video-writer'
     | '/writing-habit'
+    | '/writing-settings'
     | '/analyzer'
     | '/brand'
     | '/community'
@@ -339,8 +372,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/design-assistant'
+    | '/progress-charts'
+    | '/publishing-calendar'
     | '/video-writer'
     | '/writing-habit'
+    | '/writing-settings'
     | '/_auth/analyzer'
     | '/_auth/brand'
     | '/_auth/community'
@@ -370,8 +406,11 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   DesignAssistantRoute: typeof DesignAssistantRoute
+  ProgressChartsRoute: typeof ProgressChartsRoute
+  PublishingCalendarRoute: typeof PublishingCalendarRoute
   VideoWriterRoute: typeof VideoWriterRoute
   WritingHabitRoute: typeof WritingHabitRoute
+  WritingSettingsRoute: typeof WritingSettingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -411,6 +450,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignAssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/progress-charts': {
+      id: '/progress-charts'
+      path: '/progress-charts'
+      fullPath: '/progress-charts'
+      preLoaderRoute: typeof ProgressChartsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/publishing-calendar': {
+      id: '/publishing-calendar'
+      path: '/publishing-calendar'
+      fullPath: '/publishing-calendar'
+      preLoaderRoute: typeof PublishingCalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/video-writer': {
       id: '/video-writer'
       path: '/video-writer'
@@ -423,6 +476,13 @@ declare module '@tanstack/react-router' {
       path: '/writing-habit'
       fullPath: '/writing-habit'
       preLoaderRoute: typeof WritingHabitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/writing-settings': {
+      id: '/writing-settings'
+      path: '/writing-settings'
+      fullPath: '/writing-settings'
+      preLoaderRoute: typeof WritingSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_auth/analyzer': {
@@ -641,8 +701,11 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   DesignAssistantRoute: DesignAssistantRoute,
+  ProgressChartsRoute: ProgressChartsRoute,
+  PublishingCalendarRoute: PublishingCalendarRoute,
   VideoWriterRoute: VideoWriterRoute,
   WritingHabitRoute: WritingHabitRoute,
+  WritingSettingsRoute: WritingSettingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
