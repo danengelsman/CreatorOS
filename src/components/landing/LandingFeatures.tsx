@@ -15,7 +15,7 @@ interface LandingFeaturesProps {
   navigate?: (path: string) => void;
 }
 
-export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesProps) {
+export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
   return (
     <section
       id="features"
@@ -246,7 +246,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
             </div>
             <div
               className="pt-6 border-t border-[var(--separator)]/60 mt-6 flex items-center gap-1.5 text-xs font-bold text-[var(--accent)] cursor-pointer hover:underline"
-              onClick={onSignIn}
+              onClick={() => navigate?.('/publishing-calendar')}
             >
               Learn about calendars <ChevronRight size={12} weight="bold" />
             </div>
@@ -313,7 +313,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
             </div>
             <div
               className="pt-6 border-t border-[var(--separator)]/60 mt-6 flex items-center gap-1.5 text-xs font-bold text-[var(--accent)] cursor-pointer hover:underline"
-              onClick={onSignIn}
+              onClick={() => navigate?.('/progress-charts')}
             >
               View progress features <ChevronRight size={12} weight="bold" />
             </div>
@@ -364,7 +364,7 @@ export default function LandingFeatures({ onSignIn, navigate }: LandingFeaturesP
             </div>
             <div
               className="pt-6 border-t border-[var(--separator)]/60 mt-6 flex items-center gap-1.5 text-xs font-bold text-[var(--accent)] cursor-pointer hover:underline"
-              onClick={onSignIn}
+              onClick={() => navigate?.('/writing-settings')}
             >
               Try writing settings <ChevronRight size={12} weight="bold" />
             </div>

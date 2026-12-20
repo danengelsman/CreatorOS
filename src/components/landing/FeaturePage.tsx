@@ -185,7 +185,210 @@ export default function FeaturePage({ page, navigate }: FeaturePageProps) {
 function FeatureVisual({ path }: { path: FeaturePageData['path'] }) {
   if (path === '/design-assistant') return <BrandKitVisual />;
   if (path === '/video-writer') return <VideoWriterVisual />;
+  if (path === '/publishing-calendar') return <PublishingCalendarVisual />;
+  if (path === '/progress-charts') return <ProgressChartsVisual />;
+  if (path === '/writing-settings') return <WritingSettingsVisual />;
   return <WritingHabitVisual />;
+}
+
+function PublishingCalendarVisual() {
+  const cells = [
+    { label: 'YouTube', color: 'var(--brand-copper)' },
+    null,
+    { label: 'TikTok', color: 'var(--brand-obsidian)' },
+    null,
+    null,
+    { label: 'Instagram', color: 'var(--brand-apricot)' },
+    null,
+    null,
+    { label: 'YouTube', color: 'var(--brand-copper)' },
+    null,
+    null,
+    { label: 'X', color: 'var(--brand-glacier)' },
+    null,
+    null,
+  ];
+  return (
+    <div className="space-y-5" aria-hidden="true">
+      <div className="flex items-center justify-between">
+        <span className="text-[15px] font-bold">This month</span>
+        <span className="text-[11px] font-semibold text-[var(--label-secondary)]">
+          Plan and organize content for manual publishing
+        </span>
+      </div>
+      <div className="grid grid-cols-7 gap-1.5">
+        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+          <span
+            key={i}
+            className="text-center text-[9.5px] font-bold text-[var(--label-tertiary)] pb-0.5"
+          >
+            {d}
+          </span>
+        ))}
+        {cells.map((cell, i) => (
+          <span
+            key={i}
+            className="h-9 rounded-md bg-[var(--bg-secondary)]/60 border border-[var(--separator)]/50 relative"
+          >
+            {cell && (
+              <span
+                className="absolute inset-x-1 bottom-1 h-3.5 rounded-sm flex items-center justify-center text-[7.5px] font-bold text-white"
+                style={{ backgroundColor: cell.color }}
+              >
+                {cell.label}
+              </span>
+            )}
+          </span>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[10.5px] font-bold text-[var(--label-tertiary)] uppercase tracking-wider">
+          Heatmap view:
+        </span>
+        {['None', 'Density', 'Content Score', 'Best Time to Post'].map((mode, i) => (
+          <span
+            key={mode}
+            className={
+              i === 1
+                ? 'text-[10px] font-bold px-2 py-1 rounded-md bg-[var(--accent)] text-[var(--brand-on-accent)]'
+                : 'text-[10px] font-bold px-2 py-1 rounded-md bg-[var(--bg-secondary)] text-[var(--label-secondary)]'
+            }
+          >
+            {mode}
+          </span>
+        ))}
+      </div>
+      <div className="bg-[var(--bg-secondary)]/60 border border-dashed border-[var(--separator)] rounded-xl px-4 py-3 flex items-center justify-between">
+        <span className="text-[12px] font-semibold text-[var(--label-secondary)]">
+          Unscheduled Content — drag drafts onto dates
+        </span>
+        <span className="text-[10.5px] font-bold px-2 py-1 rounded-md bg-[var(--brand-copper)]/20 text-[var(--brand-copper)]">
+          Draft · YouTube
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function ProgressChartsVisual() {
+  const weeks = [
+    { draft: 2, scheduled: 0, published: 0 },
+    { draft: 1, scheduled: 1, published: 1 },
+    { draft: 1, scheduled: 0, published: 2 },
+    { draft: 2, scheduled: 1, published: 1 },
+    { draft: 1, scheduled: 1, published: 2 },
+    { draft: 1, scheduled: 2, published: 2 },
+  ];
+  const scale = 6;
+  return (
+    <div className="space-y-5" aria-hidden="true">
+      <div className="grid grid-cols-4 gap-3">
+        {[
+          { label: 'Total Output', value: '21', color: 'var(--label-primary)' },
+          { label: 'Published', value: '8', color: '#0FA968' },
+          { label: 'Scheduled', value: '5', color: 'var(--accent)' },
+          { label: 'In Progress', value: '8', color: '#8A8175' },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="bg-[var(--bg-secondary)]/60 border border-[var(--separator)]/70 rounded-xl px-3 py-2.5"
+          >
+            <div className="text-[9px] font-bold uppercase tracking-wider text-[var(--label-tertiary)]">
+              {stat.label}
+            </div>
+            <div className="text-[19px] font-bold leading-tight" style={{ color: stat.color }}>
+              {stat.value}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div>
+        <div className="flex items-end gap-2.5 h-28">
+          {weeks.map((w, i) => (
+            <div key={i} className="flex-1 flex flex-col justify-end h-full">
+              <span
+                className="w-full rounded-t-sm bg-[#8A8175]"
+                style={{ height: `${(w.draft / scale) * 100}%` }}
+              />
+              <span
+                className="w-full bg-[var(--accent)]"
+                style={{ height: `${(w.scheduled / scale) * 100}%` }}
+              />
+              <span
+                className="w-full rounded-b-sm bg-[#0FA968]"
+                style={{ height: `${(w.published / scale) * 100}%` }}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2.5 mt-2">
+          {weeks.map((_, i) => (
+            <span
+              key={i}
+              className="flex-1 text-center text-[9px] font-bold text-[var(--label-tertiary)]"
+            >
+              Wk {i + 1}
+            </span>
+          ))}
+        </div>
+        <p className="text-[11px] text-[var(--label-secondary)] font-medium mt-3">
+          Stacked weekly bars — Published, Scheduled, Draft — with the library-growth line climbing
+          across the real chart. No target line: last week is the comparison.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function WritingSettingsVisual() {
+  const rows = [
+    {
+      label: 'Tone of Voice',
+      value: 'Casual',
+      note: 'Professional · Casual · Humorous · Inspirational · Authoritative',
+    },
+    {
+      label: 'Target Audience',
+      value: 'Gen Z marketers',
+      note: 'Your own words — who this video is for',
+    },
+    {
+      label: 'Primary Goal',
+      value: 'Engagement',
+      note: 'Engagement · Conversion & Sales · Education · Brand Awareness',
+    },
+  ];
+  return (
+    <div className="space-y-4" aria-hidden="true">
+      <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--label-tertiary)] block">
+        Context &amp; Search Settings
+      </span>
+      {rows.map((row) => (
+        <div
+          key={row.label}
+          className="bg-[var(--bg-secondary)]/60 border border-[var(--separator)]/70 rounded-2xl px-4.5 py-3.5"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[13px] font-semibold">{row.label}</span>
+            <span className="text-[12px] font-bold px-2.5 py-1 rounded-lg bg-[var(--bg-tertiary)] border border-[var(--separator)]">
+              {row.value} ▾
+            </span>
+          </div>
+          <p className="text-[11px] text-[var(--label-secondary)] font-medium mt-1.5">{row.note}</p>
+        </div>
+      ))}
+      <div className="flex items-center justify-between bg-[var(--accent)]/10 border border-[var(--accent)]/30 rounded-2xl px-4.5 py-3.5">
+        <span className="text-[13px] font-bold text-[var(--accent)]">Optimize Search</span>
+        <span className="text-[11px] font-semibold text-[var(--label-secondary)]">
+          Uses all three choices above
+        </span>
+      </div>
+      <p className="text-[11px] text-[var(--label-secondary)] font-medium">
+        Menus and a text box inside the editor — not saved switches, and no video-length or
+        vocabulary setting.
+      </p>
+    </div>
+  );
 }
 
 function BrandKitVisual() {
