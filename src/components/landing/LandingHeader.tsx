@@ -58,13 +58,13 @@ export default function LandingHeader({
               Pricing
             </a>
             <button
-              onClick={() => navigate?.('/roadmap')}
+              onClick={() => navigate?.('/public-roadmap')}
               className="text-[14px] font-semibold text-[var(--label-secondary)] hover:text-[var(--accent)] transition-colors text-left"
             >
               Public Roadmap
             </button>
             <button
-              onClick={() => navigate?.('/help')}
+              onClick={() => navigate?.('/help-center')}
               className="text-[14px] font-semibold text-[var(--label-secondary)] hover:text-[var(--accent)] transition-colors text-left"
             >
               Help Center
@@ -138,7 +138,7 @@ export default function LandingHeader({
                 <button
                   onClick={() => {
                     setIsMobileMenuOpen(false);
-                    navigate?.('/roadmap');
+                    navigate?.('/public-roadmap');
                   }}
                   className="text-[18px] font-bold text-left text-[var(--label-primary)] hover:text-[var(--accent)] p-2 rounded-xl hover:bg-[var(--bg-tertiary)] transition-colors"
                 >
@@ -147,7 +147,7 @@ export default function LandingHeader({
                 <button
                   onClick={() => {
                     setIsMobileMenuOpen(false);
-                    navigate?.('/help');
+                    navigate?.('/help-center');
                   }}
                   className="text-[18px] font-bold text-left text-[var(--label-primary)] hover:text-[var(--accent)] p-2 rounded-xl hover:bg-[var(--bg-tertiary)] transition-colors"
                 >
