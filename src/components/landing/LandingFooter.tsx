@@ -44,7 +44,7 @@ export default function LandingFooter({ navigate }: LandingFooterProps) {
             </li>
             <li>
               <button
-                onClick={() => navigate?.('/roadmap')}
+                onClick={() => navigate?.('/writing-habit')}
                 className="hover:text-[var(--accent)] transition-colors text-left font-semibold"
               >
                 30-Day challenge
@@ -76,7 +76,7 @@ export default function LandingFooter({ navigate }: LandingFooterProps) {
             </li>
             <li>
               <button
-                onClick={() => navigate?.('/help')}
+                onClick={() => navigate?.('/help-center')}
                 className="hover:text-[var(--accent)] transition-colors text-left font-semibold"
               >
                 Public Help Documentation
