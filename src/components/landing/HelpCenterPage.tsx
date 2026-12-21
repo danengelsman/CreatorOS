@@ -294,6 +294,16 @@ export default function HelpCenterPage({ navigate }: HelpCenterPageProps) {
               page to send a ticket. Tickets are tied to your account, so your question and its
               replies stay together in one place.
             </p>
+            <p className="text-[15px] text-[var(--label-secondary)] font-medium leading-relaxed">
+              Prefer email? Write to{' '}
+              <a
+                href="mailto:danengelsman@gmail.com"
+                className="font-semibold text-[var(--label-primary)] underline"
+              >
+                danengelsman@gmail.com
+              </a>
+              .
+            </p>
             <button
               onClick={() => navigate('/login')}
               className="ios-button ios-button-filled h-11 px-7 text-[14px] font-semibold inline-flex items-center gap-2"

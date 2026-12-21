@@ -89,11 +89,12 @@ describe('Public roadmap and help center pages', () => {
     );
     // The public page has no form at its bottom, so the public answer
     // must not repeat that claim; it says where tickets live instead,
-    // and publishes no email address (support has none yet).
+    // and publishes the support email Dan confirmed he monitors
+    // (danengelsman@gmail.com, confirmed Dec 20, 2026).
     expect(publicFaq4!.answer).not.toContain('bottom of this page');
     expect(publicFaq4!.answer).toContain('Account Support');
     expect(publicFaq4!.answer).toContain('Sign in');
-    expect(publicFaq4!.answer).not.toContain('@');
+    expect(publicFaq4!.answer).toContain('danengelsman@gmail.com');
   });
 });
 

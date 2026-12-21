@@ -305,6 +305,6 @@ export const HELP_CENTER_FAQS = [
     // form on this public page. Support has no email address to publish,
     // so this answer says where tickets live instead.
     answer:
-      'Support tickets live inside the app, in the Account Support section at the bottom of the in-app Help Center. Sign in to send one — a ticket is tied to your account, so replies stay with it.',
+      'Support tickets live inside the app, in the Account Support section at the bottom of the in-app Help Center. Sign in to send one — a ticket is tied to your account, so replies stay with it. You can also email danengelsman@gmail.com.',
   },
 ] as const;
