@@ -1,9 +1,26 @@
-// The public Help Center's content, copied from the real in-app Help
-// Center (src/components/HelpCenter.tsx): the same seven documentation
-// sections and the same four frequently asked questions, word for word
-// where they are visitor-facing. The in-app page also carries a support
-// ticket form that needs a signed-in account; that part is deliberately
-// not here — this page instead points signed-in users to it in words.
+// The public Help Center's content. The seven documentation sections and
+// the frequently asked questions come from the real in-app Help Center
+// (src/components/HelpCenter.tsx), and the articles below are the public
+// versions of the in-app articles (src/components/HelpArticle.tsx).
+//
+// Two deliberate differences from the in-app text:
+// 1. The articles are cleaned for public readers: the in-app articles'
+//    stock-photo block with its "Coming soon" badge is not carried over,
+//    and every factual claim was checked against the app itself before
+//    publishing. Where the in-app wording turned out to be wrong (for
+//    example TikTok analytics, the Retention Lab's "80%" figure, the
+//    First Dollar subscriber tiers, and the Video Studio's Ken Burns
+//    effects), the public text below says only what the app really does,
+//    so in those places the public article intentionally differs from
+//    the in-app one.
+// 2. FAQ #4's answer differs on purpose: in-app it points at the support
+//    ticket form at the bottom of that same page, which is true there
+//    and false here. The public answer below tells a logged-out reader
+//    where tickets actually live. No support email address is published:
+//    none exists yet.
+//
+// Article body text uses **bold** (and *italic*) markers, rendered by
+// HelpCenterPage.
 
 export const HELP_CENTER_SECTIONS = [
   {
@@ -43,6 +60,224 @@ export const HELP_CENTER_SECTIONS = [
   },
 ] as const;
 
+export type HelpArticleBlock =
+  | { type: 'paragraph'; text: string }
+  | { type: 'heading'; text: string }
+  | { type: 'list'; ordered?: boolean; items: string[] }
+  | { type: 'tip'; text: string }
+  | { type: 'callout'; title: string; text: string }
+  | { type: 'cards'; cards: { title: string; text: string }[] };
+
+export interface HelpArticleContent {
+  title: string;
+  blocks: HelpArticleBlock[];
+}
+
+export const HELP_CENTER_ARTICLES: Record<
+  (typeof HELP_CENTER_SECTIONS)[number]['id'],
+  HelpArticleContent
+> = {
+  'getting-started': {
+    title: 'Getting Started',
+    blocks: [
+      {
+        type: 'paragraph',
+        text: 'Welcome to CreatorOS! This guide will help you set up your workspace, connect your accounts, and start creating content that converts.',
+      },
+      { type: 'heading', text: '1. Profile & Connections' },
+      {
+        type: 'paragraph',
+        text: 'Start by opening your **Profile** — the user card at the bottom of the sidebar. In the **Integrations** section there, connect your YouTube channel with read-only access to sync your real statistics: views, subscribers, and videos. You can also connect TikTok to link your account for display; TikTok analytics are not available yet, because TikTok requires audit approval for data access.',
+      },
+      { type: 'heading', text: '2. Setting Up Your Brand' },
+      {
+        type: 'paragraph',
+        text: 'Before creating content, navigate to the **Brand Kit** tab. Tell our AI about your niche (e.g., "Minimalist tech reviews"), and we\'ll generate a complete style guide—colors, typography, and voice—that will anchor all your generated content.',
+      },
+      {
+        type: 'tip',
+        text: 'Pro Tip: Your Brand Voice is used across the OS. If you find your generated scripts sound too formal, adjust your Brand Voice in your Brand Kit to be "casual" or "witty."',
+      },
+    ],
+  },
+  branding: {
+    title: 'Branding Engine',
+    blocks: [
+      {
+        type: 'paragraph',
+        text: 'The Branding Engine is the heart of your digital DNA. It ensures consistency across all your platforms.',
+      },
+      { type: 'heading', text: 'Creating a Brand Guide' },
+      {
+        type: 'list',
+        ordered: true,
+        items: [
+          'Navigate to the **Brand Kit** tab.',
+          'Enter a description of your content and vibe (e.g., "High-energy fitness tutorials").',
+          'Click **Create My Brand Kit**.',
+          'Review your new Color Palette, Typography rules, and Tone of Voice.',
+        ],
+      },
+      { type: 'heading', text: 'Generating a Logo' },
+      {
+        type: 'paragraph',
+        text: 'Once your brand is defined, scroll down to the Brand Logo section. The system will use your new color palette to generate a custom logo for your brand.',
+      },
+      { type: 'heading', text: 'AI Avatar Generator' },
+      {
+        type: 'paragraph',
+        text: 'Need a profile picture for your CreatorOS account? Open the **Profile** page and click the **AI Avatar Generator** button to create a custom profile picture using text prompts or photo transformations.',
+      },
+    ],
+  },
+  'studio-workflow': {
+    title: 'Content Studio',
+    blocks: [
+      {
+        type: 'paragraph',
+        text: 'The Content Studio is your primary writing environment. It includes the script editor, AI polish tools, and connects directly to the Scene Planner and Retention Lab.',
+      },
+      { type: 'heading', text: 'Drafting & Polishing' },
+      {
+        type: 'paragraph',
+        text: 'Start typing your script or blog post. When a draft needs a pass, use the **Auto-Polish** button to polish the whole draft in one go — it tightens the flow and impact of the full text.',
+      },
+      {
+        type: 'cards',
+        cards: [
+          {
+            title: 'Hook Optimization',
+            text: 'Once your draft is ready, switch to the **Retention Lab** tab to optimize your opening lines.',
+          },
+          {
+            title: 'Visual Planning',
+            text: 'Switch to the **Scene Planner** tab to break your script down into camera shots.',
+          },
+        ],
+      },
+    ],
+  },
+  'scene-planner': {
+    title: 'Scene Planner',
+    blocks: [
+      {
+        type: 'paragraph',
+        text: 'The Scene Planner takes your finished script and automatically segments it into timed visual beats, assigning camera shot lists and generating visual concepts.',
+      },
+      { type: 'heading', text: 'How to use the Scene Planner' },
+      {
+        type: 'list',
+        ordered: true,
+        items: [
+          'Write your script in the **Content Studio (Editor)**.',
+          'Click the **Scene Planner** tab at the top of the editor.',
+          'Click **Segment Script into Visual Beats**.',
+          'The AI will read your script and generate a timeline with estimated durations.',
+        ],
+      },
+      {
+        type: 'callout',
+        title: 'Understanding the Output',
+        text: 'For every beat, the Planner gives you two options: **Plan A** (a generic search query you can use on stock video sites) and **Plan B** (a detailed AI image prompt you can use in the Video Studio).',
+      },
+    ],
+  },
+  'retention-lab': {
+    title: 'Retention Lab',
+    blocks: [
+      {
+        type: 'paragraph',
+        text: 'The first 5 seconds of a video decide whether viewers keep watching. The Retention Lab diagnoses your video hook and provides algorithmic optimizations to keep viewers watching.',
+      },
+      { type: 'heading', text: 'Diagnosing Your Hook' },
+      {
+        type: 'paragraph',
+        text: "Paste the first 2-3 sentences of your script into the lab. Click analyze, and our AI will simulate a viewer's attention span, providing a score out of 100%.",
+      },
+      { type: 'heading', text: 'Applying Optimizations' },
+      {
+        type: 'paragraph',
+        text: 'The Lab will generate 5 alternative hooks (e.g., "Curiosity Gap", "Negative Framework"). Click **Apply to Editor** on the one you like best to replace your original draft. Pay attention to the *Visual Pattern Disrupt* suggestions to pair your words with sudden visual changes.',
+      },
+    ],
+  },
+  'video-studio': {
+    title: 'Video Studio',
+    blocks: [
+      {
+        type: 'paragraph',
+        text: 'The Video Studio brings your Scene Plan to life. Turn your script into an AI-generated video — faceless, or led by an AI avatar — and preview the result right in the app.',
+      },
+      { type: 'heading', text: 'Generating a Video' },
+      {
+        type: 'list',
+        items: [
+          "**Style:** Choose a faceless video or an AI avatar presenter, and set the avatar's look and the background style.",
+          "**Script:** Enter the script your video should follow — it becomes the video's narrative — and add any text overlay you want on screen.",
+          '**Format:** Pick 9:16 for vertical video or 16:9 for widescreen, choose a length, then generate and watch the result in the preview player.',
+        ],
+      },
+      { type: 'heading', text: 'Scene-by-Scene Storyboards' },
+      {
+        type: 'paragraph',
+        text: 'Working from a Scene Plan? The storyboard lets you generate a video clip for each scene, then assemble the clips into one final video.',
+      },
+    ],
+  },
+  'first-dollar': {
+    title: 'First Dollar',
+    blocks: [
+      {
+        type: 'paragraph',
+        text: "Don't wait for ad revenue. The First Dollar path, on your Home page, walks you through planning your first small offer — starting from wherever your audience is today.",
+      },
+      { type: 'heading', text: 'How the Path Works' },
+      {
+        type: 'paragraph',
+        text: 'The path has three short steps, and your answers are saved to your account so you can revisit them any time:',
+      },
+      {
+        type: 'list',
+        ordered: true,
+        items: [
+          '**Choose a direction you can start with.** Write down one skill, experience, or interest you could share with someone else.',
+          '**Name one person you can help.** Describe a specific person and one problem they have related to your direction.',
+          '**Sketch a small way to help.** Describe one small, concrete thing you could make or do for that person — an idea to test, not a finished product.',
+        ],
+      },
+      {
+        type: 'paragraph',
+        text: 'A starting point from your own life is easier to test than a niche chosen from a trend list, and one specific person is easier to help than an audience in the abstract.',
+      },
+    ],
+  },
+};
+
+// Plain-text view of an article, used as search text so the public
+// search box can match words that only appear inside an article's body.
+export function helpArticlePlainText(article: HelpArticleContent): string {
+  const parts: string[] = [article.title];
+  for (const block of article.blocks) {
+    switch (block.type) {
+      case 'paragraph':
+      case 'heading':
+      case 'tip':
+        parts.push(block.text);
+        break;
+      case 'list':
+        parts.push(...block.items);
+        break;
+      case 'callout':
+        parts.push(block.title, block.text);
+        break;
+      case 'cards':
+        for (const card of block.cards) parts.push(card.title, card.text);
+        break;
+    }
+  }
+  return parts.join(' ').replace(/\*/g, '');
+}
+
 export const HELP_CENTER_FAQS = [
   {
     id: 'faq-1',
@@ -65,7 +300,11 @@ export const HELP_CENTER_FAQS = [
   {
     id: 'faq-4',
     question: 'How do I contact support?',
+    // Intentionally NOT the in-app wording: in-app this answer points at
+    // the ticket form at the bottom of that same page, but there is no
+    // form on this public page. Support has no email address to publish,
+    // so this answer says where tickets live instead.
     answer:
-      'Use the Account Support section at the bottom of this page to submit a new support ticket.',
+      'Support tickets live inside the app, in the Account Support section at the bottom of the in-app Help Center. Sign in to send one — a ticket is tied to your account, so replies stay with it.',
   },
 ] as const;

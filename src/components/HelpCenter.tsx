@@ -18,6 +18,7 @@ import { Link } from '@tanstack/react-router';
 import { db, serverTimestamp, handleFirestoreError, OperationType } from '../firebase';
 import { collection, addDoc } from 'firebase/firestore';
 import { getFriendlyError } from '../lib/friendlyError';
+import { filterHelpContent } from '../lib/helpSearch';
 
 const APP_VERSION = '1.2.0';
 
@@ -103,6 +104,21 @@ export default function Support({ user }: { user: any }) {
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // The search box filters the documentation list and the FAQs with the
+  // same behavior as the public Help Center (src/lib/helpSearch.ts).
+  const visibleSections = filterHelpContent(
+    HELP_SECTIONS,
+    searchQuery,
+    (section) => `${section.title} ${section.description}`,
+  );
+  const visibleFaqs = filterHelpContent(
+    FAQS,
+    searchQuery,
+    (faq) => `${faq.question} ${faq.answer}`,
+  );
+  const noSearchResults =
+    searchQuery.trim().length > 0 && visibleSections.length === 0 && visibleFaqs.length === 0;
+
   const handleSubmitTicket = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subject || !message) return;
@@ -142,7 +158,7 @@ export default function Support({ user }: { user: any }) {
     <div className="space-y-8 pb-20">
       <div className="flex items-center justify-between px-1 pt-4">
         <h1 className="font-serif text-[36px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
-          Support
+          Help Center
         </h1>
         <span className="px-2.5 py-1 rounded-full bg-[var(--bg-tertiary)] border border-[var(--separator)] text-[12px] font-bold text-[var(--label-secondary)] font-mono">
           v{APP_VERSION}
@@ -161,79 +177,99 @@ export default function Support({ user }: { user: any }) {
         />
       </section>
 
+      {noSearchResults && (
+        <section className="bg-[var(--bg-tertiary)] ios-card p-4">
+          <p className="text-center text-[15px] leading-relaxed text-[var(--label-secondary)]">
+            No documentation or questions match &ldquo;{searchQuery.trim()}&rdquo;.
+          </p>
+        </section>
+      )}
+
       {/* Help Sections Inset Grouped List */}
-      <section>
-        <span className="ios-label">Documentation</span>
-        <div className="bg-[var(--bg-tertiary)] ios-card overflow-hidden divide-y divide-[var(--separator)]">
-          {HELP_SECTIONS.map((section) => (
-            <Link
-              key={section.id}
-              to="/help/$topic"
-              params={{ topic: section.id }}
-              className="p-4 flex items-center justify-between ios-card-clickable transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center"
-                  style={{
-                    background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
-                    color: 'var(--accent)',
-                  }}
-                >
-                  <section.icon size={22} strokeWidth={1.5} />
+      {visibleSections.length > 0 && (
+        <section>
+          <span className="ios-label">Documentation</span>
+          <div className="bg-[var(--bg-tertiary)] ios-card overflow-hidden divide-y divide-[var(--separator)]">
+            {visibleSections.map((section) => (
+              <Link
+                key={section.id}
+                to="/help/$topic"
+                params={{ topic: section.id }}
+                className="p-4 flex items-center justify-between ios-card-clickable transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center"
+                    style={{
+                      background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    <section.icon size={22} strokeWidth={1.5} />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-semibold text-[17px]">{section.title}</span>
+                    <span className="text-[13px] text-[var(--label-secondary)]">
+                      {section.description}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex flex-col">
-                  <span className="font-semibold text-[17px]">{section.title}</span>
-                  <span className="text-[13px] text-[var(--label-secondary)]">
-                    {section.description}
-                  </span>
-                </div>
-              </div>
-              <ChevronRight size={18} strokeWidth={1.5} className="text-[var(--label-tertiary)]" />
-            </Link>
-          ))}
-        </div>
-      </section>
+                <ChevronRight
+                  size={18}
+                  strokeWidth={1.5}
+                  className="text-[var(--label-tertiary)]"
+                />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* FAQ Section */}
-      <section className="pt-4">
-        <span className="ios-label">Frequently Asked Questions</span>
-        <div className="bg-[var(--bg-tertiary)] ios-card overflow-hidden divide-y divide-[var(--separator)]">
-          {FAQS.map((faq) => (
-            <div key={faq.id} className="flex flex-col">
-              <div
-                onClick={() => setExpandedFaq(expandedFaq === faq.id ? null : faq.id)}
-                className="p-4 flex items-center justify-between cursor-pointer active:bg-[var(--separator)] transition-colors"
-                style={{ WebkitTapHighlightColor: 'transparent' }}
-              >
-                <span className="font-semibold text-[17px] pr-4">{faq.question}</span>
-                <motion.div
-                  animate={{ rotate: expandedFaq === faq.id ? 180 : 0 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                  className="flex-shrink-0"
+      {visibleFaqs.length > 0 && (
+        <section className="pt-4">
+          <span className="ios-label">Frequently Asked Questions</span>
+          <div className="bg-[var(--bg-tertiary)] ios-card overflow-hidden divide-y divide-[var(--separator)]">
+            {visibleFaqs.map((faq) => (
+              <div key={faq.id} className="flex flex-col">
+                <div
+                  onClick={() => setExpandedFaq(expandedFaq === faq.id ? null : faq.id)}
+                  className="p-4 flex items-center justify-between cursor-pointer active:bg-[var(--separator)] transition-colors"
+                  style={{ WebkitTapHighlightColor: 'transparent' }}
                 >
-                  <CaretDown size={18} strokeWidth={1.5} className="text-[var(--label-tertiary)]" />
-                </motion.div>
-              </div>
-              <AnimatePresence initial={false}>
-                {expandedFaq === faq.id && (
+                  <span className="font-semibold text-[17px] pr-4">{faq.question}</span>
                   <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="overflow-hidden"
+                    animate={{ rotate: expandedFaq === faq.id ? 180 : 0 }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                    className="flex-shrink-0"
                   >
-                    <div className="p-4 pt-0 text-[15px] leading-relaxed text-[var(--label-secondary)]">
-                      {faq.answer}
-                    </div>
+                    <CaretDown
+                      size={18}
+                      strokeWidth={1.5}
+                      className="text-[var(--label-tertiary)]"
+                    />
                   </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          ))}
-        </div>
-      </section>
+                </div>
+                <AnimatePresence initial={false}>
+                  {expandedFaq === faq.id && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="p-4 pt-0 text-[15px] leading-relaxed text-[var(--label-secondary)]">
+                        {faq.answer}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Contact Section */}
       <section className="pt-4">

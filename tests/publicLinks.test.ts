@@ -71,8 +71,29 @@ describe('Public roadmap and help center pages', () => {
     }
     for (const faq of HELP_CENTER_FAQS) {
       expect(helpCenter).toContain(faq.question);
+      // FAQ #4 is the one intentional exception to the word-for-word
+      // mirror — see the dedicated test below.
+      if (faq.id === 'faq-4') continue;
       expect(helpCenter).toContain(faq.answer);
     }
+  });
+
+  it('gives FAQ #4 a truthful public answer that differs from the in-app one on purpose', () => {
+    const helpCenter = read('../src/components/HelpCenter.tsx');
+    const publicFaq4 = HELP_CENTER_FAQS.find((faq) => faq.id === 'faq-4');
+    expect(publicFaq4).toBeDefined();
+    // The in-app answer points at the ticket form at the bottom of that
+    // same page — true there, so it stays.
+    expect(helpCenter).toContain(
+      'Use the Account Support section at the bottom of this page to submit a new support ticket.',
+    );
+    // The public page has no form at its bottom, so the public answer
+    // must not repeat that claim; it says where tickets live instead,
+    // and publishes no email address (support has none yet).
+    expect(publicFaq4!.answer).not.toContain('bottom of this page');
+    expect(publicFaq4!.answer).toContain('Account Support');
+    expect(publicFaq4!.answer).toContain('Sign in');
+    expect(publicFaq4!.answer).not.toContain('@');
   });
 });
 
