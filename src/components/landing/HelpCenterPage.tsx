@@ -291,11 +291,10 @@ export default function HelpCenterPage({ navigate }: HelpCenterPageProps) {
             <p className="text-[15px] text-[var(--label-secondary)] font-medium leading-relaxed">
               Still stuck? Questions are answered through support tickets inside the app. Sign in,
               open the Help Center there, and use the Account Support section at the bottom of that
-              page to send a ticket. Tickets are tied to your account, so your question and its
-              replies stay together in one place.
+              page to send a ticket. Tickets are tied to your account.
             </p>
             <p className="text-[15px] text-[var(--label-secondary)] font-medium leading-relaxed">
-              Prefer email? Write to{' '}
+              Want a reply you can read? Replies are sent by email today — write to{' '}
               <a
                 href="mailto:danengelsman@gmail.com"
                 className="font-semibold text-[var(--label-primary)] underline"
