@@ -9,11 +9,10 @@ import {
   Users,
 } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
-import { authorizedFetch, db } from '../firebase';
+import { authorizedFetch } from '../firebase';
 import DailyGoalTracker from './DailyGoalTracker';
 import Today from './Today';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { CreatorJourney, recordJourneyEvent } from '../services/creatorJourney';
+import { pickResumeDraft } from './dashboardHelpers';
 import { calculateOneLever } from '@/services/telemetry';
 import { AIMentorEntry } from './premium/AIMentorEntry';
 import { InsightCard } from './premium/InsightCard';
@@ -43,30 +42,7 @@ export default function Dashboard({
   // confirmed false swaps the stat tiles for the connect line below — a
   // failed check must never tell a possibly-connected user to connect.
   const [youtubeConnected, setYoutubeConnected] = useState<boolean | null>(null);
-  const [journey, setJourney] = useState<CreatorJourney | null>(null);
-  const [isJourneyLoading, setIsJourneyLoading] = useState(true);
   const [loadKey] = useState(0);
-
-  useEffect(() => {
-    if (!user?.uid) {
-      setJourney(null);
-      setIsJourneyLoading(false);
-      return;
-    }
-    setJourney(null);
-    setIsJourneyLoading(true);
-    return onSnapshot(
-      doc(db, 'preferences', user.uid),
-      (snapshot) => {
-        setJourney((snapshot.data()?.creatorJourney as CreatorJourney) || null);
-        setIsJourneyLoading(false);
-      },
-      (error) => {
-        console.warn('Could not load creator mission:', error);
-        setIsJourneyLoading(false);
-      },
-    );
-  }, [user?.uid]);
 
   useEffect(() => {
     let isMounted = true;
@@ -115,8 +91,9 @@ export default function Dashboard({
     (summary?.engagementRate || 0) > 0 ||
     (summary?.totalRevenue || 0) > 0;
 
-  // One Lever, kept from the old Home: the single highest-leverage action,
-  // computed from the user's real data (same call as before).
+  // "Your best next move": the single highest-leverage action, computed
+  // from the user's real data (same calculation as before — Audit PR 5
+  // renamed the card in plain words; the engine is unchanged).
   const oneLever = useMemo(
     () => calculateOneLever(userData || {}, projects || []),
     [userData, projects],
@@ -145,47 +122,12 @@ export default function Dashboard({
   const milestoneBrandKit = !!brand;
 
   const contentProjects = projects.filter((project) => project.type === 'content');
-  const firstDraft =
-    contentProjects.find(
-      (project) =>
-        project.id === journey?.activeProjectId &&
-        (project.status || 'Draft').toLowerCase() === 'draft',
-    ) ||
-    contentProjects.find(
-      (project) =>
-        project.journeyStep === 'first_content' &&
-        (project.status || 'Draft').toLowerCase() === 'draft',
-    );
-  useEffect(() => {
-    if (!user?.uid || !firstDraft || isProjectsLoading || projectsLoadError || isJourneyLoading)
-      return;
-    if (
-      journey?.activeProjectId === firstDraft.id &&
-      (!firstDraft.journeyDraftSavedAt || journey?.activeMission === 'review_first_draft')
-    )
-      return;
-    void (async () => {
-      try {
-        if (journey?.activeProjectId !== firstDraft.id) {
-          await recordJourneyEvent(user.uid, { type: 'start_draft', projectId: firstDraft.id });
-        }
-        if (firstDraft.journeyDraftSavedAt && journey?.activeMission !== 'review_first_draft') {
-          await recordJourneyEvent(user.uid, { type: 'save_draft', projectId: firstDraft.id });
-        }
-      } catch (error) {
-        console.warn('Could not reconcile mission with saved draft:', error);
-      }
-    })();
-  }, [
-    user?.uid,
-    firstDraft?.id,
-    firstDraft?.journeyDraftSavedAt,
-    isProjectsLoading,
-    projectsLoadError,
-    isJourneyLoading,
-    journey?.activeProjectId,
-    journey?.activeMission,
-  ]);
+  // Audit PR 5: this promotion used to be chosen — and advanced — by the
+  // hidden creatorJourney mission record. Home no longer reads or writes
+  // that record; pickResumeDraft states the plain rule (see
+  // dashboardHelpers.ts). The mission service and its stored data are
+  // untouched.
+  const firstDraft = pickResumeDraft(contentProjects);
 
   // Contextual insights based on state. This useMemo MUST stay above the
   // loading/error early returns below: a hook called after an early return
@@ -220,7 +162,8 @@ export default function Dashboard({
     } else if (!hasSignal) {
       items.push({
         title: 'Connect a growth channel',
-        description: 'Bring live audience signals into your command center.',
+        description:
+          'Connect your YouTube channel so your next steps are based on your real numbers.',
         insightType: 'action',
         actionLabel: 'Connect channels',
         onAction: () => setActiveTab('profile'),
@@ -238,7 +181,7 @@ export default function Dashboard({
     return items;
   }, [milestoneBrandKit, projects.length, hasSignal, setActiveTab]);
 
-  if (isProjectsLoading || isJourneyLoading) {
+  if (isProjectsLoading) {
     return (
       <p className="px-6 py-12 text-caption text-[var(--label-secondary)]" role="status">
         Finding where you left off...
@@ -526,7 +469,7 @@ export default function Dashboard({
         {/* AI Mentor — inline chat panel (PR E); no navigation away */}
         <AIMentorEntry />
 
-        {/* Contextual Insights — One Lever lives here as the bottom card */}
+        {/* Contextual Insights — "Your best next move" is the bottom card */}
         <div className="space-y-3">
           {insights.map((insight, idx) => (
             <InsightCard
@@ -540,10 +483,10 @@ export default function Dashboard({
           ))}
           {oneLever && (
             <InsightCard
-              title={`One Lever: ${oneLever.title}`}
+              title={`Your best next move: ${oneLever.title}`}
               description={oneLever.description}
               insightType="action"
-              actionLabel="Act on signal"
+              actionLabel="Do this next"
               onAction={handleOneLeverAction}
             />
           )}
@@ -556,7 +499,10 @@ export default function Dashboard({
           insights — stacking the steppers here duplicated them on the
           same screen (navigation audit F1). */}
 
-      {/* Daily Creator Goal Tracker */}
+      {/* Daily Goals — the one daily system on Home (Audit PR 5, Dan's
+          Dec 23, 2026 call). The hidden mission record that used to run
+          alongside it from this page is no longer read or advanced here;
+          its service and stored data are left untouched. */}
       <DailyGoalTracker user={user} className="my-6" />
     </div>
   );
