@@ -23,6 +23,7 @@ const mocks = {
 export const collection=()=>({});
 export const doc=(...args)=>({id:args.length===3 ? args[2] : 'p'+(Number(sessionStorage.getItem('next')||0)+1)});
 export const serverTimestamp=()=> 'timestamp';
+export const onSnapshot=()=>()=>{};
 export const runTransaction=async (_db,cb)=>{
  window.dispatched=(window.dispatched||0)+1;
  if(window.failBefore){window.failBefore=false;throw Error('offline')}

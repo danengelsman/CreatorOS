@@ -29,8 +29,14 @@
 //   (PR 3; src/roadmapOffer.ts) — saving the description IS completing
 //   the step, and the record always holds a valid description once one
 //   exists, so the checkmark cannot flicker off on an edit. launch
-//   still has no completion evidence; its task lands in PR 4, so for
-//   now it can be current but never completed.
+//   completes from the described offer plus one publish that carried
+//   it (PR 4; decision 5b): a project marked published while the
+//   offer record existed, with the user's own checkbox report —
+//   "I put my offer in this video's description" — snapshotted onto
+//   the project by the Mark as Published write, the same honesty
+//   pattern the app already uses for publishing itself (CreatorOS
+//   cannot check a YouTube description, so the report is labeled
+//   self-reported everywhere it is described).
 // - The current step is the first step, in roadmap order, that is not
 //   completed. A later step whose evidence already exists still shows
 //   completed (the evidence is real), even while an earlier step is
@@ -72,6 +78,17 @@ export interface RoadmapProgressInput {
   // the text itself, so no surface can complete the step from a flag
   // that disagrees with the record.
   savedOffer?: string | null;
+  // The launch publish evidence (PR 4): true when at least one
+  // published project carries the offer self-report snapshot
+  // (publishedOfferSelfReport, written by markProjectPublished). Call
+  // sites compute it from the same project list they count stages
+  // from, via hasOfferLaunchPublish in studioHubHelpers. The snapshot
+  // can only be set by a publish made while an offer record exists —
+  // the checkbox is only offered then — so the flag itself proves the
+  // publish came after the offer was saved; the launch rule below
+  // still re-checks the description, so no surface can complete
+  // launch from the flag alone.
+  publishedWithOffer?: boolean;
 }
 
 export interface RoadmapStepProgress {
@@ -83,6 +100,12 @@ export interface RoadmapProgress {
   steps: RoadmapStepProgress[];
   currentStepId: string;
   completedCount: number;
+  // True when every step is completed — the roadmap's genuine end
+  // state (PR 4). In that state no step is 'current': currentStepId
+  // still names the last step (launch) so surfaces that highlight by
+  // id keep working, and the Roadmap page swaps the current-step task
+  // panel for its "what's next" end state on this flag.
+  allCompleted: boolean;
   // True when at least one step past the First Dollar journey shows
   // completed from evidence (a brand exists, a project is published)
   // rather than from a roadmap task — the Roadmap page renders one
@@ -119,8 +142,16 @@ function publishedEvidence(input: RoadmapProgressInput): number {
   return input.publishedCount ?? input.stageCounts.published;
 }
 
-// Evidence completion for the steps past the journey. Returns false for
-// launch until PR 4 lands its evidence.
+// The offer step's evidence, shared by the offer and launch rules:
+// a saved description exists. The record's write path validates the
+// text (3–1,000 chars, trimmed), so any description that reaches this
+// rule is a real described offer; publishing or brand evidence can
+// never substitute for it.
+function offerDescribed(input: RoadmapProgressInput): boolean {
+  return (input.savedOffer ?? '').trim().length > 0;
+}
+
+// Evidence completion for the steps past the journey.
 function evidenceCompleted(stepId: string, input: RoadmapProgressInput): boolean {
   switch (stepId) {
     case 'brand':
@@ -135,12 +166,18 @@ function evidenceCompleted(stepId: string, input: RoadmapProgressInput): boolean
       // publishing, which is what this step teaches.
       return publishedEvidence(input) >= AUDIENCE_PUBLISH_TARGET;
     case 'offer':
-      // PR 3: the offer step completes from its saved record — a
-      // description exists. The record's write path validates the text
-      // (3–1,000 chars, trimmed), so any description that reaches this
-      // rule is a real described offer; publishing or brand evidence
-      // can never substitute for it.
-      return (input.savedOffer ?? '').trim().length > 0;
+      // PR 3: the offer step completes from its saved record — see
+      // offerDescribed above.
+      return offerDescribed(input);
+    case 'launch':
+      // PR 4 (decision 5b, approved 2026-12-15): launch completes when
+      // the offer is described AND a project was marked published
+      // carrying it — the publish's own self-report snapshot says the
+      // user put the offer in that video's description. Both halves
+      // are required here, not just positionally: the snapshot flag
+      // without a described offer proves nothing, and a described
+      // offer never launched is a plan, not a launch.
+      return offerDescribed(input) && input.publishedWithOffer === true;
     default:
       return false;
   }
@@ -154,9 +191,10 @@ export function deriveRoadmapProgress(input: RoadmapProgressInput): RoadmapProgr
   );
 
   const firstIncomplete = completed.indexOf(false);
-  // With launch not yet completable there is always an incomplete step
-  // in practice; if every step somehow completes, the last step stays
-  // the current one rather than none.
+  // Every step can complete now (launch was the last holdout, PR 4);
+  // when they all do, the last step stays the named current one rather
+  // than none — its state still derives as 'completed' below, and
+  // allCompleted carries the end state explicitly.
   const currentIndex = firstIncomplete === -1 ? ROADMAP_STEPS.length - 1 : firstIncomplete;
 
   const steps: RoadmapStepProgress[] = ROADMAP_STEPS.map((step, index) => {
@@ -172,10 +210,12 @@ export function deriveRoadmapProgress(input: RoadmapProgressInput): RoadmapProgr
     (step, index) => index >= firstJourneyOnlyIndex && step.state === 'completed',
   );
 
+  const completedCount = steps.filter((step) => step.state === 'completed').length;
   return {
     steps,
     currentStepId: ROADMAP_STEPS[currentIndex].id,
-    completedCount: steps.filter((step) => step.state === 'completed').length,
+    completedCount,
+    allCompleted: completedCount === ROADMAP_STEPS.length,
     backfilled,
   };
 }

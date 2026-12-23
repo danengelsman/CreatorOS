@@ -35,6 +35,7 @@ const mocks = {
   firestore: `export const collection=(_db,path)=>({path});export const query=(...args)=>args;export const where=(...args)=>args;export const orderBy=(...args)=>args;export const doc=(_db,path,id)=>({path,id});export const serverTimestamp=()=>({stamp:true});export class Timestamp{};
  export const getDocs=async(q)=>({docs:Object.values(window.records).filter(p=>p.userId===q[1][2]).map(p=>({id:p.id,data:()=>({...p,scheduledDate:p.scheduledDate?{toDate:()=>p.scheduledDate}:null})}))});
  export const getDocFromServer=async()=>{throw Error('unexpected editor read')};export const addDoc=async()=>{throw Error('unexpected create')};
+ export const onSnapshot=()=>()=>{};
  export const runTransaction=async(_db,fn)=>{const staged=[];await fn({get:async(ref)=>{if(window.delayRead) await new Promise(r=>window.releaseRead=r);return {exists:()=>ref.path==='projects'&&!!window.records[ref.id],data:()=>window.records[ref.id]};},set:(ref,value)=>staged.push({ref,value}),update:(ref,value)=>staged.push({ref,value})});if(window.failWrite)throw Error('offline');for(const w of staged){window.writes.push(w);if(w.ref.path==='projects')Object.assign(window.records[w.ref.id],w.value);}window.refresh();};`,
   gemini: 'export const scoreContent=async()=>({});export const suggestVideoTitles=async()=>[];',
   journey: 'export const recordJourneyEvent=async()=>{};',

@@ -36,6 +36,7 @@ import { ContentStudioWorkflow } from '@/components/ContentStudioWorkflow';
 import {
   countProjectsByWorkflowStage,
   earliestWorkflowStageWithWork,
+  hasOfferLaunchPublish,
   type WorkflowStageId,
 } from '@/components/studio/studioHubHelpers';
 import { RoadmapStepper, ROADMAP_STEPS } from '@/components/RoadmapStepper';
@@ -170,6 +171,10 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
     stageCounts,
     publishedCount: stageCounts.published,
     savedOffer: offerRecord?.description ?? null,
+    // PR 4: the same launch publish evidence the Roadmap page reads,
+    // from the same project list, so the panel's launch checkmark
+    // agrees with the page's.
+    publishedWithOffer: hasOfferLaunchPublish(projects),
   });
   const currentStepId = progress.currentStepId;
   const stepStates = Object.fromEntries(progress.steps.map((s) => [s.stepId, s.state]));
@@ -209,6 +214,9 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
     // Offer's work is the answer-in-place task on the Roadmap page
     // (PR 3); its old /studio target was a placeholder. It falls
     // through to /roadmap, where the task panel lives.
+    // Launch's work is a publish in Studio (PR 4) — same reasoning as
+    // audience, one step later.
+    else if (stepId === 'launch') void navigate({ to: '/studio' });
     else void navigate({ to: '/roadmap' });
   };
 

@@ -25,6 +25,7 @@ const mocks = {
 export const collection = () => ({});
 export const doc = (...args) => ({id:args.length === 3 ? args[2] : 'project-' + (Number(sessionStorage.getItem('nextId') || 0) + 1)});
 export const serverTimestamp = () => 'timestamp';
+export const onSnapshot = () => () => {};
 export const runTransaction = async (_db, callback) => {
   const docs = JSON.parse(sessionStorage.getItem('documents') || '{}');
   await callback({get:async ref=>({exists:()=>!!docs[ref.id],data:()=>docs[ref.id]}),set:(ref,value)=>{docs[ref.id]=value; sessionStorage.setItem('nextId',ref.id.split('-')[1]);}});
