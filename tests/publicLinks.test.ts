@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ROADMAP_STEPS } from '../src/components/RoadmapStepper';
-import { HELP_CENTER_FAQS, HELP_CENTER_SECTIONS } from '../src/components/landing/helpCenterData';
+import { HELP_CENTER_FAQS } from '../src/components/landing/helpCenterData';
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 
@@ -64,18 +64,16 @@ describe('Public roadmap and help center pages', () => {
   });
 
   it('mirrors the real in-app help sections and FAQs', () => {
+    // Since the single-source cleanup, the in-app Help Center no
+    // longer carries its own copies of the section list or the FAQs:
+    // it renders HELP_CENTER_SECTIONS and HELP_CENTER_FAQS from the
+    // shared data module, so the mirror holds by construction. FAQ #4
+    // is the one intentional exception to the word-for-word mirror —
+    // see the dedicated test below.
     const helpCenter = read('../src/components/HelpCenter.tsx');
-    for (const section of HELP_CENTER_SECTIONS) {
-      expect(helpCenter).toContain(section.title);
-      expect(helpCenter).toContain(section.description);
-    }
-    for (const faq of HELP_CENTER_FAQS) {
-      expect(helpCenter).toContain(faq.question);
-      // FAQ #4 is the one intentional exception to the word-for-word
-      // mirror — see the dedicated test below.
-      if (faq.id === 'faq-4') continue;
-      expect(helpCenter).toContain(faq.answer);
-    }
+    expect(helpCenter).toContain('HELP_CENTER_SECTIONS');
+    expect(helpCenter).toContain('HELP_CENTER_FAQS');
+    expect(helpCenter).toContain("from './landing/helpCenterData'");
   });
 
   it('gives FAQ #4 a truthful public answer that differs from the in-app one on purpose', () => {

@@ -13,6 +13,19 @@ const allArticleText = HELP_CENTER_SECTIONS.map((section) =>
   helpArticlePlainText(HELP_CENTER_ARTICLES[section.id]),
 ).join('\n');
 
+// Article text with the coming-soon blocks left out. Planned features
+// (today: Ken Burns motion and voice profiles in Video Studio, plus a
+// walkthrough video at the end of every article) may be named inside
+// a coming-soon block and nowhere else — the claim checks below run
+// against this text.
+const articleTextOutsideComingSoon = HELP_CENTER_SECTIONS.map((section) => {
+  const article = HELP_CENTER_ARTICLES[section.id];
+  return helpArticlePlainText({
+    ...article,
+    blocks: article.blocks.filter((block) => block.type !== 'coming-soon'),
+  });
+}).join('\n');
+
 describe('Public help center articles', () => {
   it('publishes an article for every help section, titled like the section', () => {
     for (const section of HELP_CENTER_SECTIONS) {
@@ -39,7 +52,11 @@ describe('Public help center articles', () => {
     // has no subscriber tiers or Gumroad/sponsorship unlocking, the
     // Video Studio has no Ken Burns effects or voice profiles, the
     // brand flow is not called "Identity Architect", and its button is
-    // not "Generate Brand Identity".
+    // not "Generate Brand Identity". Ken Burns and voice profiles are
+    // planned features Dan treats as specs: since 2026-12-23 they may
+    // be named inside a coming-soon block only (see the coming-soon
+    // test below), never as features that exist today — so this check
+    // runs against the article text outside coming-soon blocks.
     for (const banned of [
       '80%',
       'Identity Architect',
@@ -51,7 +68,88 @@ describe('Public help center articles', () => {
       'First Dollar dashboard',
       'voice profile',
     ]) {
-      expect(allArticleText).not.toContain(banned);
+      expect(articleTextOutsideComingSoon).not.toContain(banned);
+    }
+  });
+
+  it('names Ken Burns and voice profiles only inside the Video Studio coming-soon block', () => {
+    const comingSoonBlocks = HELP_CENTER_SECTIONS.flatMap((section) =>
+      HELP_CENTER_ARTICLES[section.id].blocks
+        .filter((block) => block.type === 'coming-soon')
+        .map((block) => ({ sectionId: section.id, block })),
+    );
+    const blockText = (block: (typeof comingSoonBlocks)[number]['block']) =>
+      block.type === 'coming-soon' ? `${block.title} ${block.text}` : '';
+    // Two kinds of coming-soon blocks exist: the Video Studio feature
+    // note and one walkthrough-video note per article (see the next
+    // test). Ken Burns and voice profiles may be named in exactly one
+    // block — the Video Studio feature note — which says plainly they
+    // are not in the app yet.
+    const kenBurnsBlocks = comingSoonBlocks.filter(({ block }) =>
+      blockText(block).includes('Ken Burns'),
+    );
+    expect(kenBurnsBlocks).toHaveLength(1);
+    expect(kenBurnsBlocks[0].sectionId).toBe('video-studio');
+    const text = blockText(kenBurnsBlocks[0].block);
+    expect(text).toContain('Voice profiles');
+    expect(text).toContain('not in the app yet');
+    // The walkthrough notes must not smuggle the removed claims back
+    // in, and must not name the Video Studio features either.
+    for (const { block } of comingSoonBlocks) {
+      if (block === kenBurnsBlocks[0].block) continue;
+      for (const banned of [
+        '80%',
+        'Identity Architect',
+        'Generate Brand Identity',
+        'Ken Burns',
+        'Gumroad',
+        'Sponsorship Outbound',
+        'rich text editor',
+        'First Dollar dashboard',
+        'voice profile',
+        'Voice profile',
+      ]) {
+        expect(blockText(block)).not.toContain(banned);
+      }
+    }
+    // Both renderers must draw the block as a labeled coming-soon
+    // callout, not as ordinary article text.
+    for (const page of [
+      '../src/components/landing/HelpCenterPage.tsx',
+      '../src/components/HelpArticle.tsx',
+    ]) {
+      const src = read(page);
+      expect(src).toContain("case 'coming-soon'");
+      expect(src).toContain('Coming soon');
+    }
+  });
+
+  it('ends every article with a walkthrough-video coming-soon note', () => {
+    // Dan decided on 2026-12-23 that the old in-app per-article
+    // walkthrough placeholders are a planned feature too: each article
+    // carries exactly one walkthrough coming-soon block, titled after
+    // its old placeholder, saying plainly the video is not in the app
+    // yet. (Text callouts only — the old stock photos stay out.)
+    const expectedTitles: Record<string, string> = {
+      'getting-started': 'OS Setup Walkthrough',
+      branding: 'Designing Your Digital DNA',
+      'studio-workflow': 'Writing Faster with AI',
+      'scene-planner': 'Automated Shot Lists',
+      'retention-lab': 'Fixing Your Hooks',
+      'video-studio': 'Prototyping a Video',
+      'first-dollar': 'Monetizing Your Micro-Audience',
+    };
+    for (const section of HELP_CENTER_SECTIONS) {
+      const walkthroughBlocks = HELP_CENTER_ARTICLES[section.id].blocks.filter(
+        (block) =>
+          block.type === 'coming-soon' && /walkthrough/i.test(`${block.title} ${block.text}`),
+      );
+      expect(walkthroughBlocks, `walkthrough note in ${section.id}`).toHaveLength(1);
+      const block = walkthroughBlocks[0];
+      const text = block.type === 'coming-soon' ? `${block.title} ${block.text}` : '';
+      expect(text).toContain(expectedTitles[section.id]);
+      expect(text).toContain('walkthrough video');
+      expect(text).toContain('not in the app yet');
     }
   });
 
@@ -79,5 +177,47 @@ describe('Public help center articles', () => {
     expect(page).toContain('HELP_CENTER_ARTICLES');
     expect(page).toContain('Contact Support');
     expect(page).toContain('Account Support section at the bottom of that');
+  });
+});
+
+describe('Single source for in-app and public help', () => {
+  it('renders the in-app articles from the same shared data as the public page', () => {
+    const inApp = read('../src/components/HelpArticle.tsx');
+    expect(inApp).toContain('HELP_CENTER_ARTICLES');
+    expect(inApp).toContain("from './landing/helpCenterData'");
+    // The old hand-written in-app article copies are gone: none of
+    // their text — including the claims the app does not back up and
+    // the stock-photo blocks — may live in the component anymore.
+    for (const leftover of [
+      'images.unsplash.com',
+      'Identity Architect',
+      '80%',
+      'Gumroad',
+      'Sponsorship Outbound',
+      'Generate Brand Identity',
+      'rich text editor',
+      'First Dollar Dashboard',
+      'Content Studio Workflow',
+    ]) {
+      expect(inApp).not.toContain(leftover);
+    }
+  });
+
+  it('renders the in-app section list and FAQs from the shared data', () => {
+    const inApp = read('../src/components/HelpCenter.tsx');
+    expect(inApp).toContain('HELP_CENTER_SECTIONS');
+    expect(inApp).toContain('HELP_CENTER_FAQS');
+    expect(inApp).toContain("from './landing/helpCenterData'");
+  });
+
+  it('has no decorative Yes/No feedback buttons left in either article view', () => {
+    // Removed 2026-12-23 at Dan's direction: the buttons recorded
+    // nothing. They may return once they actually store feedback.
+    for (const page of [
+      '../src/components/HelpArticle.tsx',
+      '../src/components/landing/HelpCenterPage.tsx',
+    ]) {
+      expect(read(page)).not.toContain('Was this article helpful');
+    }
   });
 });

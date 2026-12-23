@@ -19,80 +19,42 @@ import { db, serverTimestamp, handleFirestoreError, OperationType } from '../fir
 import { collection, addDoc } from 'firebase/firestore';
 import { getFriendlyError } from '../lib/friendlyError';
 import { filterHelpContent } from '../lib/helpSearch';
+import { HELP_CENTER_FAQS, HELP_CENTER_SECTIONS } from './landing/helpCenterData';
 
 const APP_VERSION = '1.2.0';
 
-const HELP_SECTIONS = [
-  {
-    id: 'getting-started',
-    title: 'Getting Started',
-    icon: Zap,
-    description: 'Learn the fundamentals and OS setup.',
-  },
-  {
-    id: 'branding',
-    title: 'Branding Engine',
-    icon: Palette,
-    description: 'Define your digital DNA and style guide.',
-  },
-  {
-    id: 'studio-workflow',
-    title: 'Content Studio',
-    icon: PenTool,
-    description: 'Write, polish, and repurpose content.',
-  },
-  {
-    id: 'scene-planner',
-    title: 'Scene Planner',
-    icon: Layout,
-    description: 'Segment scripts into timed visual beats.',
-  },
-  {
-    id: 'retention-lab',
-    title: 'Retention Lab',
-    icon: Zap,
-    description: 'Diagnose and optimize your video hooks.',
-  },
-  {
-    id: 'video-studio',
-    title: 'Video Studio',
-    icon: Compass,
-    description: 'AI video generation and playback.',
-  },
-  {
-    id: 'first-dollar',
-    title: 'First Dollar',
-    icon: Sparkles,
-    description: 'Track your monetization journey.',
-  },
-];
+// The section list comes from the shared help data (helpCenterData.ts) —
+// the same data the public Help Center renders — so the two cannot
+// drift apart. Only the icons are local to the app.
+const SECTION_ICONS = {
+  'getting-started': Zap,
+  branding: Palette,
+  'studio-workflow': PenTool,
+  'scene-planner': Layout,
+  'retention-lab': Zap,
+  'video-studio': Compass,
+  'first-dollar': Sparkles,
+} as const;
 
-const FAQS = [
-  {
-    id: 'faq-1',
-    question: 'How do I generate a new brand identity?',
-    answer:
-      'Navigate to the Brand tab and enter a brief description of your desired style. The AI will generate a complete identity guide.',
-  },
-  {
-    id: 'faq-2',
-    question: 'What is the Retention Lab?',
-    answer:
-      'The Retention Lab analyzes your intro script and gives a retention score, drop-off heatmap, and 5 optimized hook rewrites to maximize first 5-second hold.',
-  },
-  {
-    id: 'faq-3',
-    question: 'How do I use the Scene Planner?',
-    answer:
-      'In the Create tab, go to Scene Planner. Paste your script, and it will divide it into visual beats with stock queries and AI image prompts.',
-  },
-  {
-    id: 'faq-4',
-    question: 'How do I contact support?',
-    answer:
-      'Use the Account Support section at the bottom of this page to submit a new support ticket.',
-  },
-];
+const HELP_SECTIONS = HELP_CENTER_SECTIONS.map((section) => ({
+  ...section,
+  icon: SECTION_ICONS[section.id],
+}));
+
+// The FAQs also come from the shared help data. FAQ #4 is the one
+// deliberate exception: the shared answer is written for the public
+// page (it says where tickets live and publishes the support email),
+// so in-app it is swapped for the answer that points at the ticket
+// form at the bottom of this page.
+const FAQS = HELP_CENTER_FAQS.map((faq) =>
+  faq.id === 'faq-4'
+    ? {
+        ...faq,
+        answer:
+          'Use the Account Support section at the bottom of this page to submit a new support ticket.',
+      }
+    : faq,
+);
 
 export default function Support({ user }: { user: any }) {
   const [expandedFaq, setExpandedFaq] = useState<string | null>(null);
