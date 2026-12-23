@@ -104,6 +104,22 @@ export function countProjectsByWorkflowStage(projects: any[]): Record<WorkflowSt
   return counts;
 }
 
+// The roadmap launch step's publish evidence (Framework item 1, PR 4):
+// at least one published project whose Mark as Published write carried
+// the user's offer self-report — the "I put my offer in this video's
+// description" checkbox, snapshotted onto the project as
+// publishedOfferSelfReport by markProjectPublished, the way
+// publishedPackaging snapshots the packaging. The checkbox is only
+// offered when a saved offer description exists, so a project carrying
+// the snapshot was necessarily published after the offer was saved.
+// Read from the same project list the stage counts above are built
+// from, so every roadmap surface derives the same launch evidence.
+export function hasOfferLaunchPublish(projects: any[]): boolean {
+  return contentProjects(projects).some(
+    (project) => isPublished(project) && project?.publishedOfferSelfReport === true,
+  );
+}
+
 // The stage the Studio page should open on: the earliest workflow stage that
 // has the user's work, or Ideas when they have no projects yet.
 export function earliestWorkflowStageWithWork(projects: any[]): WorkflowStageId {

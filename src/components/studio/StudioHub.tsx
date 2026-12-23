@@ -24,6 +24,8 @@ import {
   updateStudioStage,
 } from './studioHubPersistence';
 import { clearPending, readPending, writePending, type PendingCreate } from './studioHubRecovery';
+import { watchRoadmapOffer } from '../../services/roadmapOffer';
+import type { RoadmapOffer } from '../../roadmapOffer';
 import type { selectSelectedIdeaReceipt } from '../../store/ownedWorkspaceStore';
 
 type IdeaReceipt = NonNullable<ReturnType<typeof selectSelectedIdeaReceipt>>;
@@ -154,6 +156,31 @@ export function StudioHubContent({
   const [publishFormId, setPublishFormId] = useState<string | null>(null);
   const [publishUrlDraft, setPublishUrlDraft] = useState('');
   const [publishUrlError, setPublishUrlError] = useState('');
+  // The saved offer description (Framework item 1, PR 3's record),
+  // watched so the publish form below can offer the launch step's
+  // self-report checkbox (PR 4) exactly when it can count: while a
+  // described offer exists. No record — no checkbox, and the publish
+  // records no report.
+  const [offerRecord, setOfferRecord] = useState<RoadmapOffer | null>(null);
+  const [publishOfferChecked, setPublishOfferChecked] = useState(false);
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    let active = true;
+    const unsubscribe = watchRoadmapOffer(
+      user.uid,
+      (updated) => {
+        if (active) setOfferRecord(updated);
+      },
+      (error) => {
+        console.warn('Could not sync your offer:', error);
+      },
+    );
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [user?.uid]);
   const createLock = useRef(false);
   const openedSaved = useRef(false);
   const statusLocks = useRef(new Set<string>());
@@ -341,12 +368,14 @@ export function StudioHubContent({
     setPublishFormId(project.id);
     setPublishUrlDraft('');
     setPublishUrlError('');
+    setPublishOfferChecked(false);
   };
 
   const closePublishForm = () => {
     setPublishFormId(null);
     setPublishUrlDraft('');
     setPublishUrlError('');
+    setPublishOfferChecked(false);
   };
 
   // Saves the user's own claim that they published this project on YouTube
@@ -371,6 +400,12 @@ export function StudioHubContent({
         user.uid,
         parsed.url,
         isCurrentOwner,
+        // The launch self-report rides this same write (PR 4): the
+        // checkbox is only rendered while a saved offer exists, so a
+        // checked box here is a publish made after the offer was
+        // described, reporting that the offer went into this video's
+        // description.
+        { offerSelfReport: !!offerRecord && publishOfferChecked },
       );
       if (isCurrentOwner?.() ?? true) closePublishForm();
     } catch (error) {
@@ -639,6 +674,31 @@ export function StudioHubContent({
                                     <p role="alert" className="text-xs text-red-500">
                                       {publishUrlError}
                                     </p>
+                                  )}
+                                  {offerRecord && (
+                                    <div>
+                                      <label
+                                        htmlFor={`publish-offer-${project.id}`}
+                                        className="flex cursor-pointer items-start gap-2 text-xs font-semibold"
+                                      >
+                                        <input
+                                          id={`publish-offer-${project.id}`}
+                                          type="checkbox"
+                                          checked={publishOfferChecked}
+                                          disabled={updating[project.id]}
+                                          onChange={(event) =>
+                                            setPublishOfferChecked(event.target.checked)
+                                          }
+                                          className="mt-0.5"
+                                        />
+                                        I put my offer in this video&rsquo;s description
+                                      </label>
+                                      <p className="mt-1 text-xs leading-5 text-[var(--label-secondary)]">
+                                        Your roadmap&rsquo;s Launch step takes your word for this —
+                                        CreatorOS can&rsquo;t check YouTube descriptions. Checking
+                                        it is how a publish counts as your launch.
+                                      </p>
+                                    </div>
                                   )}
                                   <div className="flex flex-wrap gap-2">
                                     <button

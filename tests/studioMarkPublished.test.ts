@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { markProjectPublished } from '../src/components/studio/studioHubPersistence';
 import {
+  hasOfferLaunchPublish,
   parsePublishedUrl,
   publishedDate,
   savedPublishedUrl,
@@ -48,6 +49,9 @@ describe('markProjectPublished', () => {
         thumbnailVisual: null,
         hookPromise: null,
       },
+      // No checkbox on this call (the pre-PR-4 call shape): the offer
+      // self-report snapshot is written anyway, honestly false.
+      publishedOfferSelfReport: false,
       updatedAt: 'timestamp',
     });
   });
@@ -67,6 +71,27 @@ describe('markProjectPublished', () => {
         thumbnailVisual: null,
         hookPromise: null,
       },
+      publishedOfferSelfReport: false,
+      updatedAt: 'timestamp',
+    });
+  });
+
+  it('snapshots the offer self-report when the publish form’s checkbox was checked (PR 4)', async () => {
+    current = { ...draft };
+    tx.update.mockClear();
+    await markProjectPublished(db, ref, 'owner', null, () => true, { offerSelfReport: true });
+    expect(tx.update).toHaveBeenCalledWith(ref, {
+      status: 'Published',
+      published: true,
+      publishedUrl: null,
+      publishedAt: 'timestamp',
+      publishedPackaging: {
+        chosenTitle: null,
+        thumbnailHeadline: null,
+        thumbnailVisual: null,
+        hookPromise: null,
+      },
+      publishedOfferSelfReport: true,
       updatedAt: 'timestamp',
     });
   });
@@ -109,6 +134,46 @@ describe('markProjectPublished', () => {
       'Account changed',
     );
     expect(tx.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('hasOfferLaunchPublish — the roadmap launch step’s publish evidence (PR 4)', () => {
+  it('is true when a published content project carries the self-report snapshot', () => {
+    expect(
+      hasOfferLaunchPublish([
+        { type: 'content', status: 'Published', publishedOfferSelfReport: true },
+      ]),
+    ).toBe(true);
+    expect(
+      hasOfferLaunchPublish([
+        { type: 'content', status: 'Draft', studioStage: 'production' },
+        { type: 'content', published: true, publishedOfferSelfReport: true },
+      ]),
+    ).toBe(true);
+  });
+
+  it('is false when no publish carries the snapshot', () => {
+    expect(hasOfferLaunchPublish([])).toBe(false);
+    // Published, but the checkbox was not checked on that publish.
+    expect(hasOfferLaunchPublish([{ type: 'content', status: 'Published' }])).toBe(false);
+    expect(
+      hasOfferLaunchPublish([
+        { type: 'content', status: 'Published', publishedOfferSelfReport: false },
+      ]),
+    ).toBe(false);
+  });
+
+  it('ignores the snapshot on projects that are not published content', () => {
+    // A flagged draft is not a launch — the publish never happened.
+    expect(
+      hasOfferLaunchPublish([{ type: 'content', status: 'Draft', publishedOfferSelfReport: true }]),
+    ).toBe(false);
+    // Non-content records never count, whatever they carry.
+    expect(
+      hasOfferLaunchPublish([
+        { type: 'workflow', status: 'Published', publishedOfferSelfReport: true },
+      ]),
+    ).toBe(false);
   });
 });
 

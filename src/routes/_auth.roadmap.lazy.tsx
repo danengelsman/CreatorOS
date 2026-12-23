@@ -9,7 +9,10 @@ import { OFFER_DESCRIPTION_MAX_LENGTH, type RoadmapOffer } from '@/roadmapOffer'
 import LayoutShell from '@/components/LayoutShell';
 import { RoadmapStepper, ROADMAP_STEPS } from '@/components/RoadmapStepper';
 import { deriveRoadmapProgress, AUDIENCE_PUBLISH_TARGET } from '@/roadmapProgress';
-import { countProjectsByWorkflowStage } from '@/components/studio/studioHubHelpers';
+import {
+  countProjectsByWorkflowStage,
+  hasOfferLaunchPublish,
+} from '@/components/studio/studioHubHelpers';
 import { motion } from 'motion/react';
 import { ArrowRight, Sparkle, Check, PencilSimple } from '@phosphor-icons/react';
 
@@ -139,6 +142,10 @@ function RoadmapPage() {
     stageCounts,
     publishedCount: stageCounts.published,
     savedOffer: offerRecord?.description ?? null,
+    // PR 4: launch's publish evidence comes from the same project
+    // list — a published project carrying the offer self-report
+    // snapshot (see hasOfferLaunchPublish in studioHubHelpers).
+    publishedWithOffer: hasOfferLaunchPublish(projects),
   });
   const currentStepId = progress.currentStepId;
   const stepStates = Object.fromEntries(progress.steps.map((s) => [s.stepId, s.state]));
@@ -153,6 +160,9 @@ function RoadmapPage() {
     // old /studio target was a placeholder for a destination that did
     // not exist yet. It now falls through to /roadmap like the other
     // steps whose work is this page, and renders as a plain card.
+    // Launch's work is publishing in Studio too (PR 4): the piece that
+    // carries the offer is marked published there, checkbox and all.
+    else if (stepId === 'launch') void navigate({ to: '/studio' });
     else void navigate({ to: '/roadmap' });
   };
 
@@ -309,15 +319,19 @@ function RoadmapPage() {
                     strokeDasharray="239%"
                     initial={{ strokeDashoffset: '239%' }}
                     animate={{
-                      strokeDashoffset: `${239 - (239 * (journeySteps.findIndex((s) => s.id === currentStepId) + 1)) / journeySteps.length}%`,
+                      // The ring counts completed steps, from the same
+                      // progress model as the stepper — it used to count
+                      // the current step's position, which read 8/8 as
+                      // soon as launch became current, before launch was
+                      // done. Now 8/8 means the end state below.
+                      strokeDashoffset: `${239 - (239 * progress.completedCount) / journeySteps.length}%`,
                     }}
                     strokeLinecap="round"
                     transition={{ duration: 1, delay: 0.3, type: 'spring', stiffness: 100 }}
                   />
                 </svg>
                 <span className="absolute inset-0 flex items-center justify-center font-mono text-xl font-bold text-[var(--label-primary)]">
-                  {journeySteps.findIndex((s) => s.id === currentStepId) + 1} /{' '}
-                  {journeySteps.length}
+                  {progress.completedCount} / {journeySteps.length}
                 </span>
               </div>
             </div>
@@ -349,6 +363,49 @@ function RoadmapPage() {
               We filled in the steps you&rsquo;ve already done.
             </p>
           )}
+          {/* End state (PR 4): every step completed. The stepper above
+              shows all 8 checked and the ring reads 8/8; this panel
+              replaces the current-step task panel (there is no current
+              task) and points onward — the roadmap's promise was a
+              first dollar, and the loop that follows it is publish,
+              read the numbers in Metrics, adjust, publish again. The
+              Weekly Growth Engine by another name; it lives in Studio
+              and Metrics, not in a ninth step. */}
+          {progress.allCompleted && (
+            <section className="card-base p-5 mb-4 border-l-4 border-[var(--accent)]">
+              <p className="text-micro font-semibold uppercase tracking-wider text-[var(--accent)] mb-2">
+                Roadmap complete
+              </p>
+              <p className="text-headline">You&rsquo;ve walked the whole roadmap</p>
+              <p className="mt-2 text-body text-[var(--label-primary)]">
+                Every step is checked — including the launch: a published piece carrying the offer
+                you described. That was the road to your first dollar. From here it isn&rsquo;t a
+                road, it&rsquo;s a loop.
+              </p>
+              <p className="mt-2 text-caption text-[var(--label-secondary)]">
+                Keep publishing in Studio, then read what the numbers say in Metrics and adjust the
+                next piece. That weekly loop — publish, measure, iterate — is the growth engine the
+                roadmap was pointing at.
+              </p>
+              <div className="flex flex-wrap gap-3 mt-4">
+                <button
+                  type="button"
+                  onClick={() => void navigate({ to: '/metrics' })}
+                  className="ios-button ios-button-tinted gap-2"
+                >
+                  Open Metrics
+                  <ArrowRight size={16} weight="bold" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void navigate({ to: '/studio' })}
+                  className="ios-button ios-button-gray gap-2"
+                >
+                  Keep creating in Studio
+                </button>
+              </div>
+            </section>
+          )}
           {/* Current-step task panel: the expanded form of the current
               step, in the journey's mission / why / finish shape. For
               audience it also shows the live publish count against the
@@ -357,8 +414,11 @@ function RoadmapPage() {
               panel is the task itself: an answer-in-place form in the
               Today hero's shape, seeded from the journey's small_offer
               sketch, that saves to the offer record — saving is what
-              completes the step, so there is no separate button. */}
-          {currentStep?.task && (
+              completes the step, so there is no separate button. For
+              launch (PR 4) the panel points at Studio, where the
+              completing publish and its checkbox live. Once every step
+              is completed the end state above replaces this panel. */}
+          {!progress.allCompleted && currentStep?.task && (
             <section className="card-base p-5 mb-4 border-l-4 border-[var(--accent)]">
               <p className="text-micro font-semibold uppercase tracking-wider text-[var(--accent)] mb-2">
                 Your current step
@@ -390,6 +450,22 @@ function RoadmapPage() {
                 </>
               )}
               {currentStep.id === 'offer' && renderOfferEditor({ showSketch: true })}
+              {currentStep.id === 'launch' && (
+                <>
+                  <p className="mt-3 text-caption font-medium text-[var(--label-primary)]">
+                    Your offer is described. What&rsquo;s left is one publish that carries it — with
+                    the offer checkbox checked in Studio&rsquo;s Mark as Published form.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void navigate({ to: '/studio' })}
+                    className="ios-button ios-button-tinted gap-2 mt-4"
+                  >
+                    Open Studio
+                    <ArrowRight size={16} weight="bold" />
+                  </button>
+                </>
+              )}
             </section>
           )}
           {/* The saved offer stays visible after the step completes
@@ -426,11 +502,11 @@ function RoadmapPage() {
             </section>
           )}
           {/* Only the steps that leave this page render as buttons:
-              brand, first_content and audience navigate somewhere real.
-              The rest used to "navigate" to /roadmap itself — on this
-              page they are plain cards instead of fake buttons (AE-15).
-              Offer joined the plain cards in PR 3: its work is the task
-              panel above, on this page.
+              brand, first_content, audience and launch navigate
+              somewhere real. The rest used to "navigate" to /roadmap
+              itself — on this page they are plain cards instead of
+              fake buttons (AE-15). Offer joined the plain cards in
+              PR 3: its work is the task panel above, on this page.
               The page's old Content Studio quick-access card went with
               them: it duplicated the Studio stage counts that live in
               Studio itself. */}
@@ -439,7 +515,7 @@ function RoadmapPage() {
             currentStepId={currentStepId}
             stepStates={stepStates}
             onStepClick={handleStepClick}
-            clickableStepIds={['brand', 'first_content', 'audience']}
+            clickableStepIds={['brand', 'first_content', 'audience', 'launch']}
           />
         </motion.div>
 

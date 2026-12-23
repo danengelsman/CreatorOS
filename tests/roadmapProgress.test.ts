@@ -285,6 +285,99 @@ describe('deriveRoadmapProgress — offer completes on its saved description (PR
   });
 });
 
+describe('deriveRoadmapProgress — launch completes on a publish that carried the offer (PR 4, decision 5b)', () => {
+  const upToLaunch = {
+    journey: completedJourney,
+    hasBrand: true,
+    stageCounts: { ideas: 0, drafts: 0, published: 2 },
+    savedOffer: 'A one-page meal plan for new cooks, $9 as a download.',
+  } as const;
+
+  it('is current once the offer is described, until a publish carries it', () => {
+    for (const publishedWithOffer of [undefined, false]) {
+      const progress = deriveRoadmapProgress({ ...upToLaunch, publishedWithOffer });
+      expect(stateOf(progress, 'launch')).toBe('current');
+      expect(progress.currentStepId).toBe('launch');
+      expect(progress.completedCount).toBe(7);
+      expect(progress.allCompleted).toBe(false);
+    }
+  });
+
+  it('does not complete from publishes alone — the carrying publish needs the self-report snapshot', () => {
+    // Five publishes, a described offer, but not one of them marked
+    // with the offer checkbox: the launch act — shipping a piece that
+    // carries the offer — has not been reported, so the step waits.
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: true,
+      stageCounts: { ideas: 0, drafts: 0, published: 5 },
+      savedOffer: 'A one-page meal plan for new cooks, $9 as a download.',
+    });
+    expect(stateOf(progress, 'launch')).toBe('current');
+    expect(progress.completedCount).toBe(7);
+    expect(progress.allCompleted).toBe(false);
+  });
+
+  it('does not complete from the snapshot without a described offer', () => {
+    // The flag alone proves nothing: with no offer record read into
+    // the model, offer itself is still the current step and launch
+    // cannot check.
+    const progress = deriveRoadmapProgress({
+      journey: completedJourney,
+      hasBrand: true,
+      stageCounts: { ideas: 0, drafts: 0, published: 2 },
+      publishedWithOffer: true,
+    });
+    expect(stateOf(progress, 'offer')).toBe('current');
+    expect(stateOf(progress, 'launch')).toBe('future');
+    expect(progress.completedCount).toBe(6);
+    expect(progress.allCompleted).toBe(false);
+  });
+
+  it('completes on the described offer plus a carrying publish — the end state', () => {
+    const progress = deriveRoadmapProgress({ ...upToLaunch, publishedWithOffer: true });
+    expect(stateOf(progress, 'launch')).toBe('completed');
+    expect(progress.completedCount).toBe(8);
+    expect(progress.allCompleted).toBe(true);
+    // All 8 steps checked, and no step is current: the roadmap is
+    // finished, not parked on a task. currentStepId still names the
+    // last step so surfaces that highlight by id keep working.
+    expect(progress.steps.every((s) => s.state === 'completed')).toBe(true);
+    expect(progress.steps.filter((s) => s.state === 'current')).toHaveLength(0);
+    expect(progress.currentStepId).toBe('launch');
+  });
+
+  it('counts launch evidence out of position, like every evidence step', () => {
+    // The carrying publish and the described offer are real even while
+    // the user is still mid-journey: launch checks, and the user still
+    // works the journey step they are actually on.
+    const progress = deriveRoadmapProgress({
+      journey: { status: 'in_progress', currentStep: 'person', completedSteps: ['direction'] },
+      hasBrand: false,
+      stageCounts: { ideas: 0, drafts: 0, published: 1 },
+      savedOffer: 'A one-page meal plan for new cooks, $9 as a download.',
+      publishedWithOffer: true,
+    });
+    expect(stateOf(progress, 'launch')).toBe('completed');
+    expect(progress.currentStepId).toBe('person');
+    expect(progress.backfilled).toBe(true);
+  });
+
+  it('the launch step carries its task in the journey shape, honestly labeled', () => {
+    const launch = ROADMAP_STEPS.find((s) => s.id === 'launch');
+    expect(launch?.task?.mission).toBeTruthy();
+    expect(launch?.task?.why).toBeTruthy();
+    // The mission names the act (the offer goes in a description) and
+    // the finish copy labels the checkbox as the user's own report —
+    // CreatorOS cannot check YouTube descriptions (decision 5b's
+    // honesty condition).
+    expect(launch?.task?.mission).toContain('description');
+    expect(launch?.task?.finish).toContain('cannot check');
+    // An evidence task, not an answer: nothing to write in place.
+    expect(launch?.task?.question).toBeUndefined();
+  });
+});
+
 describe('deriveRoadmapProgress — backfill (decision 7)', () => {
   it('an existing user with a brand and a publish lands mid-roadmap at audience, flagged as backfilled', () => {
     const progress = deriveRoadmapProgress({

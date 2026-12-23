@@ -9,8 +9,9 @@ interface PublicRoadmapPageProps {
 
 // How each step is known to be done, from the real completion rules in
 // src/roadmapProgress.ts — steps 1–3 complete from your own journey
-// answers, steps 4–7 from evidence the app can see, and step 8 is the
-// ongoing final step (it has no checkbox in the app either).
+// answers, steps 4–7 from evidence the app can see, and step 8 from a
+// publish that carried your offer, which the app knows from your own
+// checkbox report when you mark that piece published.
 const STEP_FINISH: Record<string, string> = {
   direction: 'You finish this step by answering one short question about your direction.',
   person: 'You finish this step by answering one short question about that person.',
@@ -19,7 +20,8 @@ const STEP_FINISH: Record<string, string> = {
   first_content: 'This step finishes on its own when your first project is marked published.',
   audience: 'This step finishes on its own when your second project is marked published.',
   offer: 'You finish this step by saving a short written description of your offer.',
-  launch: 'This is the ongoing final step — there is no finish line, just steady improvement.',
+  launch:
+    'You finish this step by publishing a piece with your offer in its description and checking the box that says so when you mark it published — that last part is your own report, because the app cannot check YouTube descriptions.',
 };
 
 const PHASE_LABEL: Record<string, string> = {
@@ -116,8 +118,9 @@ export default function PublicRoadmapPage({ navigate }: PublicRoadmapPageProps) 
               The first three steps finish when you answer their short questions — your answers are
               the plan. After that, the app watches for real evidence: saving a brand finishes step
               4, publishing your first piece finishes step 5, and publishing a second piece finishes
-              step 6 on its own. Your step is always the first one that is not finished yet, so you
-              never have to wonder what to do next.
+              step 6 on its own. Writing down your offer finishes step 7, and publishing a piece
+              that carries it finishes step 8. Your step is always the first one that is not
+              finished yet, so you never have to wonder what to do next.
             </p>
           </div>
         </section>

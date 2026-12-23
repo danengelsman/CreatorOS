@@ -81,6 +81,15 @@ export async function markProjectPublished(
   userId: string,
   publishedUrl: string | null,
   isCurrent: () => boolean = () => true,
+  options: {
+    // The user's own report, from the publish form's checkbox, that
+    // they put their described offer in this video's description
+    // (Framework item 1, PR 4). The form only offers the checkbox when
+    // a saved offer description exists, so a true here also proves
+    // this publish came after the offer was saved — which is what
+    // makes the snapshot below honest launch evidence.
+    offerSelfReport?: boolean;
+  } = {},
 ): Promise<void> {
   if (!isCurrent()) throw new Error('Account changed');
   await runTransaction(db, async (tx) => {
@@ -117,6 +126,15 @@ export async function markProjectPublished(
       publishedUrl,
       publishedAt: serverTimestamp(),
       publishedPackaging,
+      // Snapshot the offer self-report the same way: whether this
+      // publish carried the user's described offer is a fact about
+      // this publish, recorded with it. CreatorOS cannot check a
+      // YouTube description, so the field is the user's report and is
+      // labeled self-reported wherever the roadmap describes it. A
+      // publish made without the checkbox — or before the user had
+      // described an offer, when no checkbox is offered — records
+      // false, honestly.
+      publishedOfferSelfReport: options.offerSelfReport === true,
       updatedAt: serverTimestamp(),
     });
   });
