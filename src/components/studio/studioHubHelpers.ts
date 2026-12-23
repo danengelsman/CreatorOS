@@ -1,3 +1,5 @@
+import type { RoadmapOffer } from '../../roadmapOffer';
+
 export type PipelineColumn = 'ideation' | 'production' | 'published';
 export type StudioStage = 'ideation' | 'production' | 'complete';
 export type StarterKind = 'blank' | 'idea' | 'template';
@@ -118,6 +120,48 @@ export function hasOfferLaunchPublish(projects: any[]): boolean {
   return contentProjects(projects).some(
     (project) => isPublished(project) && project?.publishedOfferSelfReport === true,
   );
+}
+
+// The publish form's view of the saved-offer lookup (PR 4, Codex P2
+// fix). The offer record arrives through a live subscription, so
+// "no offer seen yet" is three different states, not one: the lookup
+// is still running, it failed, or it resolved — with an offer, or
+// with confirmed absence. Only the resolved states may accept a
+// publish. While the lookup is unresolved, submitting would snapshot
+// publishedOfferSelfReport: false onto the project even when the user
+// does have a saved offer and the video carries it — and that snapshot
+// cannot be repaired afterward, because markProjectPublished rejects
+// already-published projects. So the form waits for the lookup (or a
+// retry after a failure) instead of guessing.
+export type OfferPublishGate =
+  { status: 'loading' } | { status: 'error' } | { status: 'resolved'; offer: RoadmapOffer | null };
+
+export const offerPublishGateLoading: OfferPublishGate = { status: 'loading' };
+
+export function resolveOfferPublishGate(offer: RoadmapOffer | null): OfferPublishGate {
+  return { status: 'resolved', offer };
+}
+
+export function failOfferPublishGate(): OfferPublishGate {
+  return { status: 'error' };
+}
+
+// A retry re-enters the loading state; the form resubscribes and the
+// next snapshot resolves the gate again.
+export function retryOfferPublishGate(): OfferPublishGate {
+  return { status: 'loading' };
+}
+
+export function publishBlockedByOfferGate(gate: OfferPublishGate): boolean {
+  return gate.status !== 'resolved';
+}
+
+// The value snapshotted by a publish. A checked box only counts once
+// the lookup has resolved with an offer present; a resolved absence
+// publishes with no report, exactly like a publish made before the
+// offer step existed.
+export function offerSelfReportFromGate(gate: OfferPublishGate, checked: boolean): boolean {
+  return gate.status === 'resolved' && gate.offer !== null && checked;
 }
 
 // The stage the Studio page should open on: the earliest workflow stage that

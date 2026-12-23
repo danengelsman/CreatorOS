@@ -8,12 +8,19 @@ import { clearSchedulingMessage } from '../../lib/publishing';
 import ViralTemplatesLibrary from '../ViralTemplatesLibrary';
 import {
   contentProjects,
+  failOfferPublishGate,
   getPipelineColumn,
   isScheduleManaged,
   makeProjectDraft,
+  offerPublishGateLoading,
+  offerSelfReportFromGate,
   parsePublishedUrl,
+  publishBlockedByOfferGate,
   publishedDate,
+  resolveOfferPublishGate,
+  retryOfferPublishGate,
   savedPublishedUrl,
+  type OfferPublishGate,
   type PipelineColumn,
   type StarterKind,
   type StudioStage,
@@ -25,7 +32,6 @@ import {
 } from './studioHubPersistence';
 import { clearPending, readPending, writePending, type PendingCreate } from './studioHubRecovery';
 import { watchRoadmapOffer } from '../../services/roadmapOffer';
-import type { RoadmapOffer } from '../../roadmapOffer';
 import type { selectSelectedIdeaReceipt } from '../../store/ownedWorkspaceStore';
 
 type IdeaReceipt = NonNullable<ReturnType<typeof selectSelectedIdeaReceipt>>;
@@ -160,9 +166,16 @@ export function StudioHubContent({
   // watched so the publish form below can offer the launch step's
   // self-report checkbox (PR 4) exactly when it can count: while a
   // described offer exists. No record — no checkbox, and the publish
-  // records no report.
-  const [offerRecord, setOfferRecord] = useState<RoadmapOffer | null>(null);
+  // records no report. The watch is gated (Codex P2): until the
+  // lookup resolves, the form cannot tell "still checking" or "check
+  // failed" from "no offer", and publishing in that state would
+  // snapshot a false self-report the user could never repair. So the
+  // publish waits for a resolved gate; a failed lookup offers a
+  // retry, which resubscribes via offerWatchAttempt.
+  const [offerGate, setOfferGate] = useState<OfferPublishGate>(offerPublishGateLoading);
+  const [offerWatchAttempt, setOfferWatchAttempt] = useState(0);
   const [publishOfferChecked, setPublishOfferChecked] = useState(false);
+  const offerRecord = offerGate.status === 'resolved' ? offerGate.offer : null;
 
   useEffect(() => {
     if (!user?.uid) return;
@@ -170,17 +183,23 @@ export function StudioHubContent({
     const unsubscribe = watchRoadmapOffer(
       user.uid,
       (updated) => {
-        if (active) setOfferRecord(updated);
+        if (active) setOfferGate(resolveOfferPublishGate(updated));
       },
       (error) => {
         console.warn('Could not sync your offer:', error);
+        if (active) setOfferGate(failOfferPublishGate());
       },
     );
     return () => {
       active = false;
       unsubscribe();
     };
-  }, [user?.uid]);
+  }, [user?.uid, offerWatchAttempt]);
+
+  const retryOfferLookup = () => {
+    setOfferGate(retryOfferPublishGate());
+    setOfferWatchAttempt((attempt) => attempt + 1);
+  };
   const createLock = useRef(false);
   const openedSaved = useRef(false);
   const statusLocks = useRef(new Set<string>());
@@ -382,6 +401,17 @@ export function StudioHubContent({
   // themselves. CreatorOS uploads nothing; see markProjectPublished.
   const markPublished = async (project: any) => {
     if (statusLocks.current.has(project.id) || !user?.uid || project.userId !== user.uid) return;
+    // Defense in depth behind the disabled Save button: never accept
+    // a publish while the offer lookup is unresolved, or the write
+    // would snapshot a self-report of false on a guess.
+    if (publishBlockedByOfferGate(offerGate)) {
+      setStatusErrors((current) => ({
+        ...current,
+        [project.id]:
+          'Your saved offer could not be checked yet, so this publish was not saved. Give it a moment, then try again.',
+      }));
+      return;
+    }
     const parsed = parsePublishedUrl(publishUrlDraft);
     if (!parsed.ok) {
       setPublishUrlError(
@@ -404,8 +434,9 @@ export function StudioHubContent({
         // checkbox is only rendered while a saved offer exists, so a
         // checked box here is a publish made after the offer was
         // described, reporting that the offer went into this video's
-        // description.
-        { offerSelfReport: !!offerRecord && publishOfferChecked },
+        // description. The gate guard above has already established
+        // that the lookup resolved, so this value is no guess.
+        { offerSelfReport: offerSelfReportFromGate(offerGate, publishOfferChecked) },
       );
       if (isCurrentOwner?.() ?? true) closePublishForm();
     } catch (error) {
@@ -675,6 +706,30 @@ export function StudioHubContent({
                                       {publishUrlError}
                                     </p>
                                   )}
+                                  {offerGate.status === 'loading' && (
+                                    <p
+                                      role="status"
+                                      className="text-xs leading-5 text-[var(--label-secondary)]"
+                                    >
+                                      Checking your saved offer…
+                                    </p>
+                                  )}
+                                  {offerGate.status === 'error' && (
+                                    <div>
+                                      <p role="alert" className="text-xs text-red-500">
+                                        Your saved offer could not be checked, so publishing is
+                                        paused — saving now could miss your launch step.
+                                      </p>
+                                      <button
+                                        type="button"
+                                        disabled={updating[project.id]}
+                                        onClick={retryOfferLookup}
+                                        className={`${button} mt-2 border border-[var(--separator)] disabled:opacity-50`}
+                                      >
+                                        Try again
+                                      </button>
+                                    </div>
+                                  )}
                                   {offerRecord && (
                                     <div>
                                       <label
@@ -703,7 +758,9 @@ export function StudioHubContent({
                                   <div className="flex flex-wrap gap-2">
                                     <button
                                       type="button"
-                                      disabled={updating[project.id]}
+                                      disabled={
+                                        updating[project.id] || publishBlockedByOfferGate(offerGate)
+                                      }
                                       onClick={() => void markPublished(project)}
                                       className={`${button} bg-[var(--accent)] text-[var(--brand-on-accent)] disabled:opacity-50`}
                                     >
