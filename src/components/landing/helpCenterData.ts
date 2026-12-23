@@ -1,26 +1,35 @@
-// The public Help Center's content. The seven documentation sections and
-// the frequently asked questions come from the real in-app Help Center
-// (src/components/HelpCenter.tsx), and the articles below are the public
-// versions of the in-app articles (src/components/HelpArticle.tsx).
+// The Help Center's content — the single source for BOTH the public
+// Help Center page (src/components/landing/HelpCenterPage.tsx) and the
+// in-app Help Center and articles (src/components/HelpCenter.tsx and
+// src/components/HelpArticle.tsx). All three render the sections,
+// articles, and FAQs defined here, so the public and in-app wording
+// cannot drift apart. (Before this file became the single source, the
+// in-app articles were a separate hand-written copy that had picked up
+// claims the app does not back up — TikTok analytics, the Retention
+// Lab's "80%" figure, the First Dollar subscriber tiers — and the
+// public text below is the claim-checked wording both sides now use.)
 //
-// Two deliberate differences from the in-app text:
-// 1. The articles are cleaned for public readers: the in-app articles'
-//    stock-photo block with its "Coming soon" badge is not carried over,
-//    and every factual claim was checked against the app itself before
-//    publishing. Where the in-app wording turned out to be wrong (for
-//    example TikTok analytics, the Retention Lab's "80%" figure, the
-//    First Dollar subscriber tiers, and the Video Studio's Ken Burns
-//    effects), the public text below says only what the app really does,
-//    so in those places the public article intentionally differs from
-//    the in-app one.
-// 2. FAQ #4's answer differs on purpose: in-app it points at the support
-//    ticket form at the bottom of that same page, which is true there
-//    and false here. The public answer below tells a logged-out reader
-//    where tickets actually live. No support email address is published:
-//    none exists yet.
+// The one deliberate difference between the two readers: FAQ #4's
+// answer. The answer stored here is the public one — it tells a
+// logged-out reader where tickets live and publishes the support email
+// Dan confirmed he monitors (danengelsman@gmail.com, confirmed
+// Dec 20, 2026). The in-app Help Center swaps in an answer pointing at
+// the ticket form at the bottom of that same page, which is true there
+// and false on the public page.
+//
+// Features that are planned but not yet in the app are never described
+// as if they existed. They appear only inside a 'coming-soon' block,
+// which both renderers draw as a clearly labeled "Coming soon" callout,
+// separate from the descriptions of features that work today. Two
+// kinds of coming-soon notes exist today: planned Video Studio
+// features (Ken Burns motion and voice profiles), and a walkthrough
+// video for each article's topic — the old in-app articles carried a
+// per-article walkthrough placeholder, and Dan decided on 2026-12-23
+// that walkthrough videos are a planned feature too, so each article
+// ends with one, titled after its old placeholder.
 //
 // Article body text uses **bold** (and *italic*) markers, rendered by
-// HelpCenterPage.
+// both help pages.
 
 export const HELP_CENTER_SECTIONS = [
   {
@@ -66,7 +75,11 @@ export type HelpArticleBlock =
   | { type: 'list'; ordered?: boolean; items: string[] }
   | { type: 'tip'; text: string }
   | { type: 'callout'; title: string; text: string }
-  | { type: 'cards'; cards: { title: string; text: string }[] };
+  | { type: 'cards'; cards: { title: string; text: string }[] }
+  // A planned feature that is NOT in the app yet. Renderers must draw
+  // this as a labeled "Coming soon" callout, never as a description of
+  // something that works today.
+  | { type: 'coming-soon'; title: string; text: string };
 
 export interface HelpArticleContent {
   title: string;
@@ -98,6 +111,11 @@ export const HELP_CENTER_ARTICLES: Record<
         type: 'tip',
         text: 'Pro Tip: Your Brand Voice is used across the OS. If you find your generated scripts sound too formal, adjust your Brand Voice in your Brand Kit to be "casual" or "witty."',
       },
+      {
+        type: 'coming-soon',
+        title: "On the way: the 'OS Setup Walkthrough' video",
+        text: 'A walkthrough video for this topic is planned — setting up your workspace and connecting your accounts, shown on screen step by step. It is not in the app yet; the written guide above covers the same steps today.',
+      },
     ],
   },
   branding: {
@@ -128,6 +146,11 @@ export const HELP_CENTER_ARTICLES: Record<
         type: 'paragraph',
         text: 'Need a profile picture for your CreatorOS account? Open the **Profile** page and click the **AI Avatar Generator** button to create a custom profile picture using text prompts or photo transformations.',
       },
+      {
+        type: 'coming-soon',
+        title: "On the way: the 'Designing Your Digital DNA' video",
+        text: 'A walkthrough video for this topic is planned — building a brand guide and generating a logo, shown on screen step by step. It is not in the app yet; the written guide above covers the same steps today.',
+      },
     ],
   },
   'studio-workflow': {
@@ -155,6 +178,11 @@ export const HELP_CENTER_ARTICLES: Record<
           },
         ],
       },
+      {
+        type: 'coming-soon',
+        title: "On the way: the 'Writing Faster with AI' video",
+        text: 'A walkthrough video for this topic is planned — drafting a script and running Auto-Polish, shown on screen step by step. It is not in the app yet; the written guide above covers the same steps today.',
+      },
     ],
   },
   'scene-planner': {
@@ -180,6 +208,11 @@ export const HELP_CENTER_ARTICLES: Record<
         title: 'Understanding the Output',
         text: 'For every beat, the Planner gives you two options: **Plan A** (a generic search query you can use on stock video sites) and **Plan B** (a detailed AI image prompt you can use in the Video Studio).',
       },
+      {
+        type: 'coming-soon',
+        title: "On the way: the 'Automated Shot Lists' video",
+        text: 'A walkthrough video for this topic is planned — turning a finished script into timed visual beats, shown on screen step by step. It is not in the app yet; the written guide above covers the same steps today.',
+      },
     ],
   },
   'retention-lab': {
@@ -198,6 +231,11 @@ export const HELP_CENTER_ARTICLES: Record<
       {
         type: 'paragraph',
         text: 'The Lab will generate 5 alternative hooks (e.g., "Curiosity Gap", "Negative Framework"). Click **Apply to Editor** on the one you like best to replace your original draft. Pay attention to the *Visual Pattern Disrupt* suggestions to pair your words with sudden visual changes.',
+      },
+      {
+        type: 'coming-soon',
+        title: "On the way: the 'Fixing Your Hooks' video",
+        text: 'A walkthrough video for this topic is planned — diagnosing a weak hook and applying a stronger one, shown on screen step by step. It is not in the app yet; the written guide above covers the same steps today.',
       },
     ],
   },
@@ -221,6 +259,16 @@ export const HELP_CENTER_ARTICLES: Record<
       {
         type: 'paragraph',
         text: 'Working from a Scene Plan? The storyboard lets you generate a video clip for each scene, then assemble the clips into one final video.',
+      },
+      {
+        type: 'coming-soon',
+        title: 'On the way: Ken Burns motion and voice profiles',
+        text: 'Two Video Studio additions are planned but are not in the app yet. **Ken Burns-style motion** will add gentle pan and zoom movement (such as Pan Left and Zoom In) to still images in the preview player. **Voice profiles** will let you save a narration voice once and reuse it across videos, instead of setting one up each time. This note moves into the main guide as each feature ships.',
+      },
+      {
+        type: 'coming-soon',
+        title: "On the way: the 'Prototyping a Video' video",
+        text: 'A walkthrough video for this topic is planned — generating a video from a script and previewing the result, shown on screen step by step. It is not in the app yet; the written guide above covers the same steps today.',
       },
     ],
   },
@@ -249,6 +297,11 @@ export const HELP_CENTER_ARTICLES: Record<
         type: 'paragraph',
         text: 'A starting point from your own life is easier to test than a niche chosen from a trend list, and one specific person is easier to help than an audience in the abstract.',
       },
+      {
+        type: 'coming-soon',
+        title: "On the way: the 'Monetizing Your Micro-Audience' video",
+        text: 'A walkthrough video for this topic is planned — working through the three First Dollar steps with a real example, shown on screen step by step. It is not in the app yet; the written guide above covers the same steps today.',
+      },
     ],
   },
 };
@@ -268,6 +321,7 @@ export function helpArticlePlainText(article: HelpArticleContent): string {
         parts.push(...block.items);
         break;
       case 'callout':
+      case 'coming-soon':
         parts.push(block.title, block.text);
         break;
       case 'cards':
@@ -302,8 +356,8 @@ export const HELP_CENTER_FAQS = [
     question: 'How do I contact support?',
     // Intentionally NOT the in-app wording: in-app this answer points at
     // the ticket form at the bottom of that same page, but there is no
-    // form on this public page. Support has no email address to publish,
-    // so this answer says where tickets live instead.
+    // form on this public page, so this answer says where tickets live
+    // instead and publishes the monitored support email (see header).
     answer:
       'Support tickets live inside the app, in the Account Support section at the bottom of the in-app Help Center. Sign in to send one — tickets are tied to your account. For a reply you can read, email danengelsman@gmail.com — replies are sent by email today.',
   },

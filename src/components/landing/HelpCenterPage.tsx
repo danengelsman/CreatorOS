@@ -113,6 +113,21 @@ function ArticleBody({ blocks }: { blocks: HelpArticleBlock[] }) {
                 ))}
               </div>
             );
+          case 'coming-soon':
+            return (
+              <div
+                key={i}
+                className="border border-dashed border-[var(--system-orange)]/50 bg-[var(--system-orange)]/5 p-5 rounded-2xl"
+              >
+                <span className="inline-block rounded-full border border-[var(--system-orange)]/40 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--system-orange)]">
+                  Coming soon
+                </span>
+                <h5 className="font-bold text-[15px] mt-3 mb-2">{renderRichText(block.title)}</h5>
+                <p className="text-[13px] text-[var(--label-secondary)] font-medium leading-relaxed">
+                  {renderRichText(block.text)}
+                </p>
+              </div>
+            );
           default:
             return null;
         }
@@ -125,9 +140,9 @@ function ArticleBody({ blocks }: { blocks: HelpArticleBlock[] }) {
 // real documentation topics and frequently asked questions the signed-in
 // Help page shows (src/components/HelpCenter.tsx), in plain beginner
 // language, with no user data — and the full article for each topic now
-// reads right here, cleaned and fact-checked for public readers (see
-// helpCenterData.ts for where the public wording deliberately differs
-// from the in-app articles). The one part of the in-app page that is not
+// reads right here. Both pages render the single shared source in
+// helpCenterData.ts, so the wording is identical; the only deliberate
+// difference is FAQ #4's answer (see that file). The one part of the in-app page that is not
 // here is the support ticket form — it needs a signed-in account, so the
 // Contact Support section below says where to find it instead of copying
 // it. Sign-in actions live in that section and in the start CTA at the
