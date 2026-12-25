@@ -35,74 +35,183 @@ export default function PrivacyPolicy({ onBack }: { onBack: () => void }) {
         </div>
 
         <div className="prose max-w-none space-y-6 text-[var(--label-secondary)] leading-relaxed font-medium">
-          <p className="text-[var(--label-primary)] font-bold">Effective Date: March 28, 2026</p>
+          <p className="text-[var(--label-primary)] font-bold">Effective Date: December 25, 2026</p>
+
+          <p>
+            This Privacy Policy explains how CreatorOS (transitioning to the name Bravlo) collects,
+            uses, stores, and protects your information when you use our web application and connect
+            third-party creator accounts.
+          </p>
 
           <section className="space-y-4">
             <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
               1. Information We Collect
             </h2>
-            <p>
-              We collect information you provide directly to us when you create an account, such as
-              your name, email address, and any brand-related data you input into CreatorOS. When
-              you use our AI services, we may also collect the prompts and content you generate to
-              improve our models.
-            </p>
-          </section>
-
-          <section className="space-y-4">
-            <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
-              2. Google OAuth and YouTube Data
-            </h2>
-            <p>
-              CreatorOS uses Google OAuth to allow you to connect your YouTube channel. We only
-              request the minimum permissions necessary to upload videos and retrieve channel
-              analytics. We do not store your Google password. Your YouTube data is used solely to
-              provide the features of the app and is not shared with third parties.
-            </p>
-          </section>
-
-          <section className="space-y-4">
-            <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
-              3. How We Use Your Information
-            </h2>
-            <p>We use the information we collect to:</p>
             <ul className="list-disc pl-6 space-y-2">
-              <li>Provide, maintain, and improve our services.</li>
-              <li>Develop new features and AI capabilities.</li>
-              <li>Communicate with you about your account and updates.</li>
-              <li>Monitor and analyze trends, usage, and activities.</li>
+              <li>
+                <strong className="text-[var(--label-primary)]">Account Information:</strong> When
+                you sign up via email/password or Google Sign-In (Firebase Authentication), we
+                collect your email address, display name, and optional profile photo.
+              </li>
+              <li>
+                <strong className="text-[var(--label-primary)]">Workspace Content:</strong> We store
+                the brand profiles, video ideas, scripts, storyboards, and generated video clips you
+                create inside your account (in Google Cloud Firestore and Firebase Storage) so they
+                persist across sessions.
+              </li>
+              <li>
+                <strong className="text-[var(--label-primary)]">AI Processing Inputs:</strong> When
+                you explicitly invoke an AI writing, planning, image, or video generation tool, the
+                text or media prompt for that action is sent to our AI providers (Google Gemini API
+                for text/images/analysis, and Replicate for per-scene video rendering and MP4
+                assembly) solely to return your requested output. We do not use your workspace
+                content or connected account data to train or improve generalized AI or
+                machine-learning models.
+              </li>
             </ul>
           </section>
 
           <section className="space-y-4">
             <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
-              4. Data Retention
+              2. YouTube API Services and Google User Data
             </h2>
             <p>
-              We retain your personal information for as long as necessary to provide the services
-              you have requested, or for other essential purposes such as complying with our legal
-              obligations, resolving disputes, and enforcing our policies.
+              CreatorOS uses YouTube API Services when you choose to connect your YouTube channel.
+              By connecting your YouTube channel, you acknowledge that Google&apos;s handling of
+              your data is governed by the{' '}
+              <a
+                href="http://www.google.com/policies/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--accent)] font-bold underline"
+              >
+                Google Privacy Policy
+              </a>
+              .
+            </p>
+            <p>
+              Connecting YouTube is optional and strictly{' '}
+              <strong className="text-[var(--label-primary)]">read-only</strong>. We request only
+              the minimum Google OAuth scopes needed to display your channel performance to you
+              inside your workspace:
+            </p>
+            <ul className="list-disc pl-6 space-y-2">
+              <li>
+                <code className="text-xs">https://www.googleapis.com/auth/youtube.readonly</code> —
+                used solely to read your channel&apos;s aggregate statistics (subscriber count,
+                total view count, and video count) and public metadata (titles and durations) for
+                published videos you link in your workspace.
+              </li>
+              <li>
+                <code className="text-xs">
+                  https://www.googleapis.com/auth/yt-analytics.readonly
+                </code>{' '}
+                — used solely to read your last-28-days YouTube Analytics metrics (views, watch
+                time, subscribers gained, and average view duration) and display them to you on your
+                Metrics and Home screens.
+              </li>
+              <li>
+                <code className="text-xs">https://www.googleapis.com/auth/userinfo.profile</code> —
+                used solely to display which Google/YouTube profile is connected in your account
+                settings.
+              </li>
+            </ul>
+            <p>
+              CreatorOS never uploads, edits, or deletes videos on your channel and never modifies
+              your YouTube account. We do not store your Google password; OAuth access and refresh
+              tokens are encrypted at rest using AES-256-GCM before being stored in our server-only
+              database collection.
             </p>
           </section>
 
           <section className="space-y-4">
             <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
-              5. Your Rights
+              3. Google API Services User Data Policy (Limited Use)
             </h2>
             <p>
-              Depending on your location, you may have the right to access, correct, or delete your
-              personal data. You can manage your account settings within the app or contact us for
-              assistance.
+              CreatorOS&apos;s use and transfer to any other app of information received from Google
+              APIs will adhere to the{' '}
+              <a
+                href="https://developers.google.com/terms/api-services-user-data-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--accent)] font-bold underline"
+              >
+                Google API Services User Data Policy
+              </a>
+              , including the Limited Use requirements.
+            </p>
+            <ul className="list-disc pl-6 space-y-2">
+              <li>
+                We use Google and YouTube user data exclusively to provide user-facing analytics and
+                progress tracking directly to the authenticated owner of that channel.
+              </li>
+              <li>
+                We never sell, rent, or trade Google or YouTube user data to any third party, and we
+                never use it for advertising, creditworthiness, or data-brokerage purposes.
+              </li>
+              <li>
+                We never transfer Google or YouTube user data to generalized AI/ML models for model
+                training or fine-tuning.
+              </li>
+              <li>
+                Humans do not read your Google user data unless you explicitly give affirmative
+                consent for a specific support request, or as strictly required for security or
+                legal compliance.
+              </li>
+            </ul>
+          </section>
+
+          <section className="space-y-4">
+            <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
+              4. Revoking Access, Data Retention, and Deletion
+            </h2>
+            <p>
+              We retain your account data and encrypted OAuth credentials only while your account
+              remains active or until you disconnect the integration or request deletion.
+            </p>
+            <p>
+              In addition to our normal account deletion process, you can revoke CreatorOS&apos;s
+              access to your Google and YouTube data at any time through the Google security
+              settings page at{' '}
+              <a
+                href="https://security.google.com/settings/security/permissions"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--accent)] font-bold underline"
+              >
+                https://security.google.com/settings/security/permissions
+              </a>
+              .
+            </p>
+            <p>
+              To request full deletion of your CreatorOS account, workspace projects, and stored
+              integration records, email us directly at{' '}
+              <a
+                href="mailto:danengelsman@gmail.com?subject=CreatorOS%20Data%20Deletion%20Request"
+                className="text-[var(--accent)] font-bold underline"
+              >
+                danengelsman@gmail.com
+              </a>{' '}
+              and we will delete your stored data promptly.
             </p>
           </section>
 
           <section className="space-y-4">
             <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
-              6. Contact Us
+              5. Your Rights and Contact Us
             </h2>
             <p>
-              If you have any questions about this Privacy Policy, please contact us at{' '}
-              <span className="text-[var(--accent)] font-bold">privacy@creatoros.ai</span>.
+              Depending on your location, you may have rights to access, export, correct, or delete
+              your personal data. If you have any questions about this Privacy Policy or our Google
+              API data practices, contact us at{' '}
+              <a
+                href="mailto:danengelsman@gmail.com?subject=CreatorOS%20Privacy%20Question"
+                className="text-[var(--accent)] font-bold underline"
+              >
+                danengelsman@gmail.com
+              </a>
+              .
             </p>
           </section>
         </div>

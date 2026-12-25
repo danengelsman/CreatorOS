@@ -35,83 +35,100 @@ export default function TermsOfService({ onBack }: { onBack: () => void }) {
         </div>
 
         <div className="prose max-w-none space-y-6 text-[var(--label-secondary)] leading-relaxed font-medium">
-          <p className="text-[var(--label-primary)] font-bold">Last Updated: March 28, 2026</p>
+          <p className="text-[var(--label-primary)] font-bold">Last Updated: December 25, 2026</p>
 
           <section className="space-y-4">
             <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
               1. Acceptance of Terms
             </h2>
             <p>
-              By accessing or using CreatorOS, you agree to be bound by these Terms of Service and
-              all applicable laws and regulations. If you do not agree with any of these terms, you
-              are prohibited from using or accessing this site.
+              By accessing or using CreatorOS (transitioning to the name Bravlo), you agree to be
+              bound by these Terms of Service and all applicable laws and regulations. If you do not
+              agree with any of these terms, do not access or use the service.
             </p>
           </section>
 
           <section className="space-y-4">
             <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
-              2. User Accounts
+              2. YouTube API Services
+            </h2>
+            <p>
+              CreatorOS uses YouTube API Services to display read-only channel and video analytics
+              when you connect your YouTube account. By connecting your YouTube channel or using
+              YouTube-connected features in CreatorOS, you also agree to be bound by the{' '}
+              <a
+                href="https://www.youtube.com/t/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--accent)] font-bold underline"
+              >
+                YouTube Terms of Service
+              </a>
+              .
+            </p>
+          </section>
+
+          <section className="space-y-4">
+            <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
+              3. User Accounts and Fair Use
             </h2>
             <p>
               You are responsible for maintaining the security of your account and for all
-              activities that occur under your account. You must notify us immediately of any
-              unauthorized use of your account or any other breach of security.
+              activities that occur under your account. To protect service availability during beta,
+              AI generation features are subject to per-user rate limits and daily usage quotas.
             </p>
           </section>
 
           <section className="space-y-4">
             <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
-              3. AI-Generated Content
+              4. AI-Generated Content
             </h2>
             <p>
-              CreatorOS provides tools for generating content using artificial intelligence. While
-              you own the content you generate, you acknowledge that AI-generated content may not be
-              unique and that other users may generate similar content. We are not responsible for
-              any copyright or legal issues arising from the content you generate.
+              CreatorOS provides tools for planning, writing, and rendering content using artificial
+              intelligence. You retain ownership of the scripts, projects, and content you create,
+              while acknowledging that AI-generated outputs may resemble outputs generated for other
+              users and should be reviewed for accuracy before publication.
             </p>
           </section>
 
           <section className="space-y-4">
             <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
-              4. Prohibited Uses
+              5. Prohibited Uses
             </h2>
             <p>
-              You may not use CreatorOS for any illegal or unauthorized purpose. You agree not to
-              use the service to generate content that is harmful, offensive, or violates the rights
-              of others.
+              You may not use CreatorOS for any unlawful or unauthorized purpose, to abuse or
+              circumvent rate limits or security controls, or to generate content that is unlawful,
+              abusive, or infringes the rights of others.
             </p>
           </section>
 
           <section className="space-y-4">
             <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
-              5. Subscriptions and Payments
+              6. Beta Access and Future Pricing
             </h2>
             <p>
-              Certain features of CreatorOS require a paid subscription. All payments are
-              non-refundable unless otherwise required by law. We reserve the right to change our
-              subscription fees at any time with notice to you.
+              CreatorOS is currently offered in free early-access beta ($0) with no payment
+              processing or recurring subscription charges active today. If paid plans are
+              introduced in the future, you will receive clear advance notice and will never be
+              charged unless you explicitly opt in to a paid subscription.
             </p>
           </section>
 
           <section className="space-y-4">
             <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
-              6. Termination
+              7. Termination and Contact
             </h2>
             <p>
-              We reserve the right to terminate or suspend your account and access to the service at
-              our sole discretion, without notice, for conduct that we believe violates these Terms
-              of Service or is harmful to other users of the service.
-            </p>
-          </section>
-
-          <section className="space-y-4">
-            <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
-              7. Governing Law
-            </h2>
-            <p>
-              These terms and conditions are governed by and construed in accordance with the laws
-              of the jurisdiction in which CreatorOS operates, and you irrevocably submit to the
-              exclusive jurisdiction of the courts in that location.
+              We reserve the right to suspend or terminate access to the service for conduct that
+              violates these Terms of Service or threatens platform security. Questions regarding
+              these Terms can be sent to{' '}
+              <a
+                href="mailto:danengelsman@gmail.com?subject=CreatorOS%20Terms%20Question"
+                className="text-[var(--accent)] font-bold underline"
+              >
+                danengelsman@gmail.com
+              </a>
+              .
             </p>
           </section>
         </div>
