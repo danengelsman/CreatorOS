@@ -14,7 +14,7 @@ import firebaseRulesPlugin from '@firebase/eslint-plugin-security-rules';
  * - Build outputs / generated code are ignored (api/ holds the committed
  *   esbuild bundle `api/_server.js`; never lint generated code).
  * - `src/` is browser code (window/document globals).
- * - `server.ts`, `security-entry.ts`, config files, scripts/ and e2e/ run in
+ * - `server.ts`, config files, scripts/ and e2e/ run in
  *   Node — they get Node globals and `no-console` off (server-side logging is
  *   intentional: boot fail-fast checks, request logging, probes).
  * - Firestore rules files keep the @firebase security-rules plugin.
@@ -48,7 +48,6 @@ export default tseslint.config(
   {
     files: [
       'server.ts',
-      'security-entry.ts',
       'vite.config.ts',
       'vitest.config.ts',
       'playwright.config.ts',

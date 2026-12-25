@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   CaretRight as ChevronRight,
-  CurrencyDollar,
+  Eye,
   PenNib as PenTool,
   Target,
   TrendUp,
   Users,
+  VideoCamera,
 } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import { authorizedFetch } from '../firebase';
@@ -88,8 +89,7 @@ export default function Dashboard({
   const hasSignal =
     (summary?.totalFollowers || 0) > 0 ||
     (summary?.totalViews || 0) > 0 ||
-    (summary?.engagementRate || 0) > 0 ||
-    (summary?.totalRevenue || 0) > 0;
+    (summary?.totalVideos ?? summary?.youtube?.videos ?? 0) > 0;
 
   // "Your best next move": the single highest-leverage action, computed
   // from the user's real data (same calculation as before — Audit PR 5
@@ -221,19 +221,19 @@ export default function Dashboard({
     typeof value === 'number' && Number.isFinite(value) ? format(value) : '—';
   const statTiles = [
     {
-      label: 'Total Followers',
+      label: 'Subscribers',
       icon: Users,
-      value: statValue(summary?.totalFollowers, formatStatNumber),
+      value: statValue(summary?.youtube?.subscribers ?? summary?.totalFollowers, formatStatNumber),
     },
     {
-      label: 'Engagement',
-      icon: TrendUp,
-      value: statValue(summary?.engagementRate, (n) => `${n}%`),
+      label: 'Total Views',
+      icon: Eye,
+      value: statValue(summary?.youtube?.views ?? summary?.totalViews, formatStatNumber),
     },
     {
-      label: 'Revenue Estimate',
-      icon: CurrencyDollar,
-      value: statValue(summary?.totalRevenue, (n) => `$${formatStatNumber(n)}`),
+      label: 'YouTube Videos',
+      icon: VideoCamera,
+      value: statValue(summary?.youtube?.videos ?? summary?.totalVideos, formatStatNumber),
     },
   ];
   return (

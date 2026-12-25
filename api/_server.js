@@ -288,7 +288,10 @@ var ROUTE_COST_ESTIMATES = {
   // status poll, cheap
   "/api/gemini/video-download": 50,
   // download, no generation
-  "/api/onboarding/niche-sparks": 1500
+  "/api/onboarding/chat": 2e3,
+  "/api/onboarding/generate-brand": 4e3,
+  "/api/onboarding/niche-sparks": 1500,
+  "/api/diagnostics/check": 500
 };
 var DAY_MS = 24 * 60 * 60 * 1e3;
 function dayKeyFor(now = /* @__PURE__ */ new Date()) {
@@ -681,7 +684,10 @@ async function startServer() {
     "/api/gemini/assemble-video": 3,
     "/api/gemini/video-status": 60,
     "/api/gemini/video-download": 10,
-    "/api/onboarding/niche-sparks": 20
+    "/api/onboarding/chat": 20,
+    "/api/onboarding/generate-brand": 10,
+    "/api/onboarding/niche-sparks": 20,
+    "/api/diagnostics/check": 10
   };
   const AI_DEFAULT_LIMIT = 20;
   const RATE_WINDOW_MS = 6e4;
@@ -943,7 +949,7 @@ async function startServer() {
       res.status(500).json({ error: formatGeminiError(error) });
     }
   });
-  app.post("/api/onboarding/chat", authenticateUser, async (req, res) => {
+  app.post("/api/onboarding/chat", protectAIRoute, async (req, res) => {
     const { messages } = req.body;
     const buildDeterministicFallback = () => {
       const userMsgs = (messages || []).filter((m) => m.role === "user");
@@ -1033,6 +1039,7 @@ async function startServer() {
         "gemini-flash-latest"
       ]);
       if (responseText) {
+        recordQuota(req, "/api/onboarding/chat", { usageMetadata: null });
         try {
           const parsed = JSON.parse(responseText);
           return res.json(parsed);
@@ -1045,7 +1052,7 @@ async function startServer() {
       return res.json(buildDeterministicFallback());
     }
   });
-  app.post("/api/onboarding/generate-brand", authenticateUser, async (req, res) => {
+  app.post("/api/onboarding/generate-brand", protectAIRoute, async (req, res) => {
     const { niche, audience, vibe } = req.body;
     const buildFallbackBrandKit = () => {
       const cleanNiche = niche || "Content Creation";
@@ -1165,14 +1172,10 @@ Ensure these elements are cohesive and generate a distinct brand identity. Keep 
       const responseText = await executeWithModelCascade(
         ai,
         { contents: [{ role: "user", parts: [{ text: prompt }] }], config },
-        [
-          "gemini-3.8-flash",
-          "gemini-3.1-flash-lite",
-          "gemini-4-hydrogen",
-          "gemini-flash-latest"
-        ]
+        ["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-4-hydrogen", "gemini-flash-latest"]
       );
       if (responseText) {
+        recordQuota(req, "/api/onboarding/generate-brand", { usageMetadata: null });
         try {
           const parsed = JSON.parse(responseText);
           return res.json(parsed);
@@ -1255,12 +1258,7 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       const responseText = await executeWithModelCascade(
         ai,
         { contents: [{ role: "user", parts: [{ text: prompt }] }], config },
-        [
-          "gemini-3.8-flash",
-          "gemini-3.1-flash-lite",
-          "gemini-4-hydrogen",
-          "gemini-flash-latest"
-        ]
+        ["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-4-hydrogen", "gemini-flash-latest"]
       );
       recordQuota(
         req,
@@ -1990,21 +1988,10 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       }
       const totalFollowers = youtubeStats.subscribers + tiktokStats.followers;
       const totalViews = youtubeStats.views + tiktokStats.views;
-      const totalLikes = tiktokStats.likes;
-      const engagementRate = totalViews > 0 ? parseFloat((totalLikes / totalViews * 100).toFixed(2)) : 0;
+      const totalVideos = youtubeStats.videos;
       const milestoneBrandKit = false;
       const milestonePostsPublished = publishedCount >= 5;
       const milestoneFollowersReached = totalFollowers >= 100;
-      let completedMilestones = 0;
-      if (milestoneBrandKit) completedMilestones++;
-      if (milestonePostsPublished) completedMilestones++;
-      if (milestoneFollowersReached) completedMilestones++;
-      const goalsCompletionPercentage = Math.round(completedMilestones / 3 * 100);
-      const adsRevenue = isYoutubeConnected && youtubeStats.subscribers >= 1e3 ? Math.round(youtubeStats.views * 2e-3) : 0;
-      const affiliatesRevenue = totalFollowers > 10 ? 5 : 0;
-      const digitalProductsRevenue = publishedCount >= 2 ? 20 : 0;
-      const sponsorshipsRevenue = totalFollowers >= 5e3 ? 150 : 0;
-      const totalRevenue = adsRevenue + affiliatesRevenue + digitalProductsRevenue + sponsorshipsRevenue;
       res.json({
         success: true,
         summary: {
@@ -2016,62 +2003,14 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
             scheduled: scheduledCount,
             draft: draftCount
           },
-          engagementRate,
           totalFollowers,
           totalViews,
-          totalRevenue,
-          goalsCompletionPercentage,
+          totalVideos,
           milestones: {
             brandKit: milestoneBrandKit,
             postsPublished: milestonePostsPublished,
             followersReached: milestoneFollowersReached
-          },
-          revenueStreams: [
-            {
-              name: "Ads",
-              projected: `$${adsRevenue}`,
-              status: adsRevenue > 0 ? "Active" : "Locked",
-              progress: adsRevenue > 0 ? 100 : 10
-            },
-            {
-              name: "Affiliates",
-              projected: `$${affiliatesRevenue}`,
-              status: affiliatesRevenue > 0 ? "Active" : "Planning",
-              progress: affiliatesRevenue > 0 ? 100 : 20
-            },
-            {
-              name: "Sponsorships",
-              projected: `$${sponsorshipsRevenue}`,
-              status: sponsorshipsRevenue > 0 ? "Active" : "Locked",
-              progress: sponsorshipsRevenue > 0 ? 100 : 5
-            },
-            {
-              name: "Digital Products",
-              projected: `$${digitalProductsRevenue}`,
-              status: digitalProductsRevenue > 0 ? "Active" : "Planning",
-              progress: digitalProductsRevenue > 0 ? 100 : 40
-            }
-          ],
-          gamifiedRoadmap: [
-            {
-              id: 1,
-              title: "First 100 Followers",
-              status: milestoneFollowersReached ? "completed" : "in-progress",
-              progress: Math.min(100, Math.round(totalFollowers / 100 * 100))
-            },
-            {
-              id: 2,
-              title: "First 5 Published Posts",
-              status: milestonePostsPublished ? "completed" : "in-progress",
-              progress: Math.min(100, Math.round(publishedCount / 5 * 100))
-            },
-            {
-              id: 3,
-              title: "First Monetization Effort",
-              status: totalRevenue > 0 ? "completed" : "locked",
-              progress: totalRevenue > 0 ? 100 : 0
-            }
-          ]
+          }
         }
       });
     } catch (err) {
@@ -2079,7 +2018,7 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       res.status(500).json({ error: err.message || "Failed to calculate real summary metrics" });
     }
   });
-  app.get("/api/diagnostics/check", authenticateUser, async (req, res) => {
+  app.get("/api/diagnostics/check", protectAIRoute, async (req, res) => {
     const checks = {
       database: { status: "unknown", latency: 0 },
       firebase: { status: "unknown" },
@@ -2120,6 +2059,7 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
           model: "gemini-3.7-flash",
           contents: "respond with 'healthy'"
         });
+        recordQuota(req, "/api/diagnostics/check", testGen);
         checks.gemini.status = testGen.text ? "healthy" : "degraded";
         checks.gemini.latency = Date.now() - start;
       } catch (err) {
@@ -2135,38 +2075,6 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
   app.get("/robots.txt", (req, res) => {
     res.type("text/plain");
     res.send("User-agent: *\nAllow: /");
-  });
-  app.get("/privacy", (req, res) => {
-    res.send(`
-      <!DOCTYPE html>
-      <html lang="en">
-      <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Privacy Policy | CreatorOS</title>
-      </head>
-      <body>
-          <h1>Privacy Policy</h1>
-          <p>We use your connected social media data (YouTube, TikTok) solely to display analytics in your CreatorOS dashboard. We do not sell or share your data.</p>
-      </body>
-      </html>
-    `);
-  });
-  app.get("/terms", (req, res) => {
-    res.send(`
-      <!DOCTYPE html>
-      <html lang="en">
-      <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Terms of Service | CreatorOS</title>
-      </head>
-      <body>
-          <h1>Terms of Service</h1>
-          <p>By connecting your YouTube or TikTok account, you grant CreatorOS permission to access your public profile and analytics data.</p>
-      </body>
-      </html>
-    `);
   });
   if (!process.env.VERCEL) {
     if (process.env.NODE_ENV !== "production") {
