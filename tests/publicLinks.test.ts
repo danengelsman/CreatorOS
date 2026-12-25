@@ -20,10 +20,34 @@ describe('Public legal pages (privacy / terms)', () => {
   it('renders the existing policy components instead of new legal text', () => {
     expect(read('../src/routes/privacy.tsx')).toContain('PrivacyPolicy');
     expect(read('../src/routes/terms.tsx')).toContain('TermsOfService');
-    // The components themselves are untouched by this change — the routes
-    // only wire them up. Their content stays exactly as it already was.
     expect(read('../src/components/PrivacyPolicy.tsx')).toContain('Privacy Policy');
     expect(read('../src/components/TermsOfService.tsx')).toContain('Terms of Service');
+  });
+
+  it('satisfies Google OAuth Limited Use and YouTube API Services policy disclosures', () => {
+    const privacy = read('../src/components/PrivacyPolicy.tsx');
+    const terms = read('../src/components/TermsOfService.tsx');
+
+    // Mandatory Google API Services User Data Policy & Limited Use affirmation
+    expect(privacy).toContain('https://developers.google.com/terms/api-services-user-data-policy');
+    expect(privacy).toContain('Limited Use requirements');
+
+    // Mandatory YouTube API Services disclosures (Google Privacy Policy + revocation link)
+    expect(privacy).toContain('YouTube API Services');
+    expect(privacy).toContain('http://www.google.com/policies/privacy');
+    expect(privacy).toContain('https://security.google.com/settings/security/permissions');
+
+    // Exact read-only scopes disclosed; no false video-upload claim or dead @creatoros.ai email
+    expect(privacy).toContain('https://www.googleapis.com/auth/youtube.readonly');
+    expect(privacy).toContain('https://www.googleapis.com/auth/yt-analytics.readonly');
+    expect(privacy).not.toContain('necessary to upload videos');
+    expect(privacy).not.toContain('privacy@creatoros.ai');
+    expect(privacy).toContain('danengelsman@gmail.com');
+
+    // Mandatory YouTube Terms of Service link & honest free-beta billing copy
+    expect(terms).toContain('https://www.youtube.com/t/terms');
+    expect(terms).not.toContain('All payments are non-refundable');
+    expect(terms).toContain('danengelsman@gmail.com');
   });
 });
 
