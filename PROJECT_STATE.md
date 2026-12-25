@@ -1,8 +1,23 @@
 # CreatorOS — Project State & Handoff
 
-**Updated:** 2026-12-01 · **Purpose:** lossless handoff for any fresh conversation. Read this plus `PRODUCTION_READINESS_PLAN.md` before doing anything.
+**Updated:** 2026-12-25 · **Purpose:** lossless handoff for any fresh conversation. Read this plus `PRODUCTION_READINESS_PLAN.md` before doing anything.
 
-## Current checkpoint — December 1, 2026
+## Current checkpoint — December 25, 2026
+
+- **Verified baseline:** remote `main` is `a08a52aa` (merge of PR #101, on top of PR #102 `8fcc0b89` and PR #100 `f761e59`). `main` is branch-protected; all 4 CI jobs are green and enforcing (`Typecheck, lint, build, artifact gate`, `E2E smoke`, `Firestore rules`, and the newly enforcing `Prettier check` after F4.3 landed in PR #101). Current suite: **660 unit tests across 59 files** + offline browser regressions + Chromium E2E on Firebase Emulators + 4 isolated Firestore rules tests. Zero open PRs or issues remain.
+- **Video Studio Stages 1–4 COMPLETE (PRs #62–#65, #68–#69, #89):** end-to-end creation spine is live — `Idea → Packaging (PR #84) → Script & Retention Lab → Scene Planner & Storyboard → Per-scene AI clips via Replicate (/v1/predictions) → FFmpeg final MP4 assembly (fofr/smart-ffmpeg) re-hosted in Firebase Storage` under owner-scoped `videos/{uid}/**` rules.
+- **Publishing honesty & real YouTube Metrics COMPLETE (PRs #77–#78):** projects support "Mark as Published" with a linked YouTube URL; `/metrics` (`Metrics.tsx` + `GET /api/analytics/youtube/metrics`) fetches real last-28-days YouTube Analytics API v2 channel totals and per-video views/average view duration (returning honest `"No data yet"` for missing metrics). Direct platform upload (`POST /api/publish`) honestly returns `501`.
+- **First Dollar Roadmap & Home Declutter COMPLETE (PRs #58–#61, #79–#83, #85–#86, #88, #98–#99):** Roadmap progression (`Direction → Audience → Design your offer → Launch`) is backed by owner-only Firestore docs (`first_dollar_journeys/{uid}`, `roadmap_offers/{uid}`) with strict schema rules and offer-carrying publish completion. Home (`Dashboard.tsx`) uses Daily Goals as the single daily habit system and plain-language `"Your best next move"` guidance, plus inline AI Mentor chat (`PR #59`).
+- **Brand, Public Site & Unified Help Center COMPLETE (PRs #66–#67, #87, #91–#97, #100):** Copper Glacier palette unified across app and landing; README announces the **CreatorOS → Bravlo** name transition (`src/` still retains `CreatorOS` strings pending domain/rebrand cutover); 6 public feature detail pages, public `/privacy`, `/terms`, `/public-roadmap`, and `/help-center` routes shipped; in-app and public Help Center unified on one shared article source (`PR #100`).
+- **Post-PR #100 Audit Cleanup & Enforcing Prettier COMPLETE (PRs #102 & #101):**
+  - **PR #102 (`8fcc0b89`):** retired drifted `security-entry.ts` wrapper (`dev` and `build` now bundle `server.ts` directly with intrinsic `protectAIRoute`); guarded `/api/onboarding/chat`, `/api/onboarding/generate-brand`, and `/api/diagnostics/check` with `protectAIRoute` + daily `QuotaLedger`; replaced zeroed `engagementRate` and heuristic `totalRevenue` / `revenueStreams` on Home with real YouTube-backed tiles (`Subscribers`, `Total Views`, `YouTube Videos`); wired `Profile.tsx` `Edit Account` to inline display-name editing; removed inline `/privacy` & `/terms` HTML stubs from `server.ts`; aligned `README.md` (removed unwired TTS claim); pruned unused `src/db/*` + `drizzle-orm`/`pg` dependencies.
+  - **PR #101 (`a08a52aa`):** completed the F4.3 repo-wide Prettier pass and removed `continue-on-error: true` from `.github/workflows/ci.yml` so `Prettier check` is now green and enforcing on every PR.
+- **Next priorities:**
+  1. **Custom domain + Bravlo UI rebrand + Google OAuth verification** (custom domain on Vercel → Search Console verification → add Google API Limited Use disclosure to `/privacy` → scope justifications for `youtube.readonly` + `yt-analytics.readonly` → OAuth demo video → submit to lift the 100-user YouTube cap).
+  2. **Device check:** confirm iPhone Safari Google sign-in on physical device (post-PR #51).
+  3. **Product loop & cost UX:** wire real 28-day YouTube `Metrics` data into `Reports` AI Insights; surface remaining daily Replicate render/assembly quota in `VideoStudio`; decide whether to wire or delete unused `generateSpeech` helper in `src/services/gemini.ts`.
+
+## Historical checkpoint — December 1, 2026
 
 - **Verified baseline:** remote main is `013c7bf7` (merge of PR #54). Main is branch-protected; required checks are the quality gate (typecheck, lint, build, artifact gate) and the E2E smoke job. Current suite: 373 unit tests across 39 files; E2E 108 tests (2 skipped).
 - **Local-work backup split (merged late November):** the preserved local work landed as PRs #39, #40, #42, #43, #44, #46. PR #41 (the whole backup branch) was closed unmerged and must never merge.
@@ -84,11 +99,11 @@
 - **Verification (all green):** `tsc --noEmit` 0 errors; `npm run build` exit 0; `build:server` + `check:artifact` fresh; grep battery over src/ + index.html + server.ts + api/ + built dist/ finds zero fabricated strings (aggregateRating, TikTok constants, DEMO_PROJECTS, picsum, fake PASS strings, placeholder domains).
 - **Deployed:** merged 2026-10-12; Vercel production deployment of `5827564` confirmed; unauth `POST /api/gemini/generate` on prod returns **401** (re-verified post-merge).
 
-## Flagged for later (found during the Phase-3 sweep, not fixed)
+## Flagged for later (found during the Phase-3 sweep — resolved by Dec 25, 2026)
 
-- Reports "AI Insights" cards are static editorial text with no data behind them — wire to real data or reframe as generic tips.
-- `summary.totalRevenue` / `revenueStreams` are heuristic projections (e.g. +$5 if followers>10, +$150 if ≥5000), not measured earnings — needs an API-shape decision.
-- Non-functional controls: Reports "Export Intelligence PDF", Profile "Edit Account" (no handlers).
+- ~~Reports "AI Insights" cards are static editorial text with no data behind them~~ — **RESOLVED:** replaced with honest `"No insights yet"` empty state (`Reports.tsx`); wiring real 28-day YouTube metrics into insights is a future enhancement.
+- ~~`summary.totalRevenue` / `revenueStreams` are heuristic projections (e.g. +$5 if followers>10, +$150 if ≥5000), not measured earnings~~ — **RESOLVED (PR #102):** removed heuristic revenue and permanently-zero `engagementRate` from `/api/analytics/summary`, Home stat tiles, and `AINicheCoach`.
+- ~~Non-functional controls: Reports "Export Intelligence PDF", Profile "Edit Account" (no handlers)~~ — **RESOLVED (PR #102):** dead PDF button already removed; `Profile.tsx` `Edit Account` wired to inline `displayName` editing.
 
 ## Documents
 
