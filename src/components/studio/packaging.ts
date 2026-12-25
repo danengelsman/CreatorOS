@@ -150,8 +150,6 @@ export function applyTitleSuggestions(
     ...packaging,
     titleDrafts: titles,
     chosenTitle:
-      packaging.chosenTitle && titles.includes(packaging.chosenTitle)
-        ? packaging.chosenTitle
-        : '',
+      packaging.chosenTitle && titles.includes(packaging.chosenTitle) ? packaging.chosenTitle : '',
   };
 }

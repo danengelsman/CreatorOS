@@ -2,13 +2,7 @@ import React from 'react';
 import { cn } from '../lib/utils';
 
 export type BrandIconVariant =
-  | 'signature'
-  | 'flat'
-  | 'white'
-  | 'black'
-  | 'copper'
-  | 'glacier'
-  | 'glyph';
+  'signature' | 'flat' | 'white' | 'black' | 'copper' | 'glacier' | 'glyph';
 
 interface BrandIconProps {
   className?: string;
