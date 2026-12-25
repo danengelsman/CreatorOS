@@ -92,4 +92,12 @@ describe('Dashboard (Home) after Audit PR 5', () => {
     expect(dashboard).not.toContain('command center');
     expect(dashboard).toContain('based on your real numbers');
   });
+
+  it('shows real YouTube stats instead of heuristic revenue or zeroed engagement', () => {
+    expect(dashboard).toContain("label: 'Subscribers'");
+    expect(dashboard).toContain("label: 'Total Views'");
+    expect(dashboard).toContain("label: 'YouTube Videos'");
+    expect(dashboard).not.toContain('Revenue Estimate');
+    expect(dashboard).not.toContain('engagementRate');
+  });
 });

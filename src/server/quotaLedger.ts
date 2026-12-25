@@ -48,7 +48,10 @@ export const ROUTE_COST_ESTIMATES: Record<string, number> = {
   '/api/gemini/assemble-video': 20_000, // hosted-ffmpeg stitch: real work, well under a render
   '/api/gemini/video-status': 50, // status poll, cheap
   '/api/gemini/video-download': 50, // download, no generation
+  '/api/onboarding/chat': 2_000,
+  '/api/onboarding/generate-brand': 4_000,
   '/api/onboarding/niche-sparks': 1_500,
+  '/api/diagnostics/check': 500,
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;

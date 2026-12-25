@@ -310,6 +310,40 @@ describe('protectAIRoute middleware (AI routes)', () => {
     expect(body.reason).toBe('quota_store_unavailable');
     expect(res.headers.get('x-quota-used')).toBe('unknown');
   });
+
+  it('guards onboarding and diagnostics AI routes with auth, rate limits, and daily quota', async () => {
+    expect((await postJson('/api/onboarding/chat', { messages: [] })).status).toBe(401);
+    expect((await postJson('/api/onboarding/generate-brand', { niche: 'tech' })).status).toBe(401);
+    expect((await get('/api/diagnostics/check')).status).toBe(401);
+
+    fsState.quotaDoc = {
+      uid: 'user-onboarding-quota',
+      day: new Date().toISOString().slice(0, 10),
+      usedToday: 9999,
+      routes: {},
+      updated_at: new Date().toISOString(),
+    };
+
+    const chatRes = await postJson(
+      '/api/onboarding/chat',
+      { messages: [] },
+      'valid.user-onboarding-quota',
+    );
+    expect(chatRes.status).toBe(429);
+    expect(chatRes.headers.get('x-ratelimit-limit')).toBe('20');
+
+    const brandRes = await postJson(
+      '/api/onboarding/generate-brand',
+      { niche: 'tech' },
+      'valid.user-onboarding-quota',
+    );
+    expect(brandRes.status).toBe(429);
+    expect(brandRes.headers.get('x-ratelimit-limit')).toBe('10');
+
+    const diagRes = await get('/api/diagnostics/check', 'valid.user-onboarding-quota');
+    expect(diagRes.status).toBe(429);
+    expect(diagRes.headers.get('x-ratelimit-limit')).toBe('10');
+  });
 });
 
 // ---------------------------------------------------------------------------

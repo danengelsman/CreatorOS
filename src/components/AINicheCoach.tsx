@@ -15,19 +15,17 @@ export default function AINicheCoach({ summary, brand }: { summary: any; brand: 
     setErrorMsg('');
     try {
       const followers = summary?.totalFollowers || 0;
-      const engagement = summary?.engagementRate || 0;
-      const monetizationProgress = summary?.revenueStreams
-        ? JSON.stringify(summary.revenueStreams)
-        : 'Ads: 10% to unlock, Affiliates: Planning, Sponsorships: 5% to unlock, Digital Products: Planning';
+      const totalViews = summary?.totalViews || 0;
+      const publishedProjects = summary?.projects?.published || 0;
       const brandNiche = brand?.name || 'Content Creator';
 
       const prompt = `You are the AI Coach for a content creator, focused on their niche. Analyze their current stats:
-Followers: ${followers}
-Engagement Rate: ${engagement}%
+Subscribers: ${followers}
+Total Views: ${totalViews}
+Published Videos in Workspace: ${publishedProjects}
 Brand/Niche: ${brandNiche}
-Monetization Setup: ${monetizationProgress}
 
-Provide a weekly, actionable strategy and step-by-step guidance to help them scale their monetization efforts and reach their first dollar faster.
+Provide a weekly, actionable strategy and step-by-step guidance to help them build toward monetization eligibility and reach their first dollar faster.
 
 Return the response as JSON matching this schema:
 {

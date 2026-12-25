@@ -25,7 +25,7 @@ import { revokeAllSessions, type ApiRequestOwner } from '../lib/apiClient';
 import { useBoundRequestOwner } from '../hooks/useBoundRequestOwner';
 import { fetchDailyGoalsFromCloud, getLocalDailyGoals } from '../services/dailyGoals';
 
-import { User as FirebaseUser } from 'firebase/auth';
+import { updateProfile, type User as FirebaseUser } from 'firebase/auth';
 
 export default function Profile({
   user,
@@ -43,6 +43,12 @@ export default function Profile({
   const owner = useBoundRequestOwner(inputOwner);
   const [isUploading, setIsUploading] = useState(false);
   const [showAvatarGenerator, setShowAvatarGenerator] = useState(false);
+  const [isEditingAccount, setIsEditingAccount] = useState(false);
+  const [editDisplayName, setEditDisplayName] = useState(
+    userData?.displayName || user?.displayName || '',
+  );
+  const [isSavingAccount, setIsSavingAccount] = useState(false);
+  const [accountSaveError, setAccountSaveError] = useState('');
   const [stats, setStats] = useState({ reach: '---', score: '0', streak: '0' });
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Phase A — "Sign out of all devices" (revokes every refresh token).
@@ -149,6 +155,43 @@ export default function Profile({
     }
   };
 
+  const handleOpenEditAccount = () => {
+    setEditDisplayName(userData?.displayName || user?.displayName || '');
+    setAccountSaveError('');
+    setIsEditingAccount(true);
+  };
+
+  const handleSaveAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = editDisplayName.trim();
+    if (!trimmed) {
+      setAccountSaveError('Please enter a display name.');
+      return;
+    }
+    if (trimmed.length > 80) {
+      setAccountSaveError('Display name must be 80 characters or fewer.');
+      return;
+    }
+    if (!auth.currentUser) return;
+
+    setIsSavingAccount(true);
+    setAccountSaveError('');
+    try {
+      const userRef = doc(db, 'users', auth.currentUser.uid);
+      await updateDoc(userRef, {
+        displayName: trimmed,
+        updatedAt: new Date().toISOString(),
+      });
+      await updateProfile(auth.currentUser, { displayName: trimmed }).catch(() => undefined);
+      setIsEditingAccount(false);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `users/${auth.currentUser?.uid}`);
+      setAccountSaveError('Could not update your display name. Please try again.');
+    } finally {
+      setIsSavingAccount(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-10">
       <AnimatePresence>
@@ -235,9 +278,61 @@ export default function Profile({
               <Sparkle size={18} weight="duotone" className="mr-2" />
               AI Avatar Generator
             </button>
-            <button className="ios-button ios-button-gray w-full">Edit Account</button>
+            <button
+              type="button"
+              onClick={handleOpenEditAccount}
+              className="ios-button ios-button-gray w-full"
+            >
+              Edit Account
+            </button>
           </div>
         </div>
+
+        {isEditingAccount && (
+          <form
+            onSubmit={handleSaveAccount}
+            className="relative z-10 mt-6 pt-6 border-t border-[var(--separator)] flex flex-col sm:flex-row items-stretch sm:items-end gap-3"
+          >
+            <div className="flex-1 space-y-1">
+              <label
+                htmlFor="profile-display-name"
+                className="text-[12px] font-semibold text-[var(--label-secondary)]"
+              >
+                Display name
+              </label>
+              <input
+                id="profile-display-name"
+                type="text"
+                value={editDisplayName}
+                onChange={(e) => setEditDisplayName(e.target.value)}
+                maxLength={80}
+                placeholder="Your creator name"
+                className="w-full bg-[var(--bg-tertiary)] border border-[var(--separator)] rounded-xl px-3.5 py-2.5 text-[14px] text-[var(--label-primary)] outline-none focus:border-[var(--accent)]"
+              />
+              {accountSaveError && <p className="text-[12px] text-rose-500">{accountSaveError}</p>}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={isSavingAccount}
+                className="ios-button ios-button-filled"
+              >
+                {isSavingAccount ? 'Saving…' : 'Save'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditingAccount(false);
+                  setAccountSaveError('');
+                }}
+                disabled={isSavingAccount}
+                className="ios-button ios-button-gray"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
 
         <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-[var(--accent)]/5 rounded-full blur-[100px] -mr-20 -mt-20" />
       </section>
