@@ -612,7 +612,12 @@ export default function ContentEditorView({
             {isScoring ? (
               <Loader2 size={17} strokeWidth={1.5} className="mr-2 animate-spin" />
             ) : (
-              <BrandIcon variant="glyph" size={17} strokeWidth={1.5} className="mr-2 hidden sm:inline-block" />
+              <BrandIcon
+                variant="glyph"
+                size={17}
+                strokeWidth={1.5}
+                className="mr-2 hidden sm:inline-block"
+              />
             )}
             Score
           </button>

@@ -457,7 +457,12 @@ export default function AIToolPanel({
             className="p-4 flex items-center justify-between active:bg-[var(--separator)] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-3">
-              <BrandIcon variant="glyph" size={20} strokeWidth={1.5} className="text-[var(--label-secondary)]" />
+              <BrandIcon
+                variant="glyph"
+                size={20}
+                strokeWidth={1.5}
+                className="text-[var(--label-secondary)]"
+              />
               <span className="font-semibold">Global Brand Profile</span>
             </div>
             <ChevronRight size={18} strokeWidth={1.5} className="text-[var(--label-tertiary)]" />

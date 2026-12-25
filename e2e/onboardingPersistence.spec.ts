@@ -524,9 +524,7 @@ async function switchAwayAndBack(page: Page, expectDraft = false, recoveredSucce
   else if (recoveredSuccess)
     await expect(page.getByRole('heading', { name: 'Your Profile is Ready!' })).toBeVisible();
   else
-    await expect(
-      page.getByRole('heading', { name: "Let's Build Your Brand Kit" }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: "Let's Build Your Brand Kit" })).toBeVisible();
   await page.evaluate(() => {
     (window as any).test.reads = [];
     (window as any).test.writes = [];
@@ -565,9 +563,7 @@ for (const scenario of ['skip profile', 'kit profile', 'kit brand', 'retry'] as 
     expect(result.writes).toEqual([]);
     await expect(
       page.getByRole('heading', {
-        name: scenario.startsWith('kit')
-          ? 'Your Profile is Ready!'
-          : "Let's Build Your Brand Kit",
+        name: scenario.startsWith('kit') ? 'Your Profile is Ready!' : "Let's Build Your Brand Kit",
       }),
     ).toBeVisible();
   });

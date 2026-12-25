@@ -1,8 +1,6 @@
 # F4.1 — Real CI. Replaces the old "CreatorOS Runner Diagnostic" heartbeat.
 # Pipeline: install -> typecheck -> lint -> build -> artifact gate -> unit tests.
-# Prettier runs non-blocking (continue-on-error) until the one-time repo-wide
-# format pass lands (deliberately deferred to avoid merge conflicts with
-# in-flight branches — see F4.3).
+# Prettier is enforcing across the whole repo since the F4.3 format pass landed.
 name: CI
 
 on:
@@ -133,9 +131,8 @@ jobs:
         run: npm run test:rules
 
   format:
-    name: Prettier check (non-blocking until repo-wide format pass)
+    name: Prettier check
     runs-on: ubuntu-latest
-    continue-on-error: true # TODO: flip to enforcing after the one-time repo-wide `prettier --write` commit (deferred — see F4.3)
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

@@ -172,7 +172,12 @@ export default function Brand({ brand, setBrand, user }: { brand: any; setBrand:
                       </button>
                     </>
                   ) : (
-                    <BrandIcon variant="glyph" size={48} strokeWidth={1.5} className="text-[var(--accent)]" />
+                    <BrandIcon
+                      variant="glyph"
+                      size={48}
+                      strokeWidth={1.5}
+                      className="text-[var(--accent)]"
+                    />
                   )}
                 </div>
                 {!brand.logoUrl && (

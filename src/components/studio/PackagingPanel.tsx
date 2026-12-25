@@ -13,7 +13,8 @@ import {
 } from './packaging';
 
 /** Shown when the AI suggestion call fails or returns nothing usable. */
-export const TITLE_SUGGESTIONS_ERROR = "Suggestions didn't come through — your drafts are unchanged";
+export const TITLE_SUGGESTIONS_ERROR =
+  "Suggestions didn't come through — your drafts are unchanged";
 
 const inputClass =
   'w-full rounded-xl border border-[var(--separator)] bg-[var(--bg-primary)] px-3 py-2 text-[14px] text-[var(--label-primary)] outline-none placeholder:text-[var(--label-tertiary)] focus:border-[var(--accent)] disabled:opacity-60';
