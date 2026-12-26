@@ -1,5 +1,5 @@
 export const PUBLISH_UNAVAILABLE_MESSAGE =
-  'Publishing from CreatorOS is not available. Publish directly on the destination platform instead.';
+  'Publishing from Bravlo is not available. Publish directly on the destination platform instead.';
 
 export function clearSchedulingMessage(project: any): string {
   const resetStatus =

@@ -79,7 +79,7 @@ function extractOnboardingAnswers(uid: string, document: any): Record<string, st
   return answers;
 }
 
-test.describe('CreatorOS Onboarding → Dashboard handoff', () => {
+test.describe('Bravlo Onboarding → Dashboard handoff', () => {
   test('walks niche/audience/vibe onboarding, lands on Home, persists onboardingAnswers, and does not remount on reload', async ({
     page,
   }) => {

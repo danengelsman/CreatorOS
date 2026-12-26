@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react';
-import BrandIcon from '../BrandIcon';
+import BrandLockup from '../BrandLockup';
 import { ROADMAP_STEPS } from '../RoadmapStepper';
 
 interface PublicRoadmapPageProps {
@@ -46,10 +46,7 @@ export default function PublicRoadmapPage({ navigate }: PublicRoadmapPageProps) 
       <nav className="px-6 h-16 flex items-center border-b border-[var(--separator)]">
         <div className="max-w-5xl mx-auto w-full flex items-center justify-between">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
-            <div className="p-1.5 bg-[var(--accent)]/10 rounded-lg text-[var(--accent)]">
-              <BrandIcon size={20} strokeWidth={2} />
-            </div>
-            <span className="font-bold text-[20px] tracking-tight">CreatorOS</span>
+            <BrandLockup />
           </div>
           <button
             onClick={() => navigate('/')}
@@ -70,10 +67,10 @@ export default function PublicRoadmapPage({ navigate }: PublicRoadmapPageProps) 
             From your first post to your first dollar — here is the whole path.
           </h1>
           <p className="text-[16px] sm:text-[18px] text-[var(--label-secondary)] font-medium leading-relaxed">
-            Starting a YouTube channel can feel like guesswork. CreatorOS breaks the journey into
-            eight small steps, in order, and checks each one off from what you actually do inside
-            the app — not from what you say you did. This page shows the same roadmap you will see
-            when you sign in.
+            Starting a YouTube channel can feel like guesswork. Bravlo breaks the journey into eight
+            small steps, in order, and checks each one off from what you actually do inside the app
+            — not from what you say you did. This page shows the same roadmap you will see when you
+            sign in.
           </p>
         </header>
 
@@ -132,7 +129,7 @@ export default function PublicRoadmapPage({ navigate }: PublicRoadmapPageProps) 
               Ready when you are.
             </h2>
             <p className="text-[15px] text-[var(--label-secondary)] font-medium leading-relaxed max-w-md mx-auto">
-              CreatorOS is free during early access. Create your account and step one is waiting for
+              Bravlo is free during early access. Create your account and step one is waiting for
               you inside.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
@@ -151,7 +148,7 @@ export default function PublicRoadmapPage({ navigate }: PublicRoadmapPageProps) 
             </div>
           </div>
           <p className="text-center text-[12px] text-[var(--label-tertiary)] font-semibold mt-10">
-            © 2026 CreatorOS. All rights reserved.
+            © 2026 Bravlo. All rights reserved.
           </p>
         </section>
       </main>

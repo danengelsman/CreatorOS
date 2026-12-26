@@ -193,7 +193,7 @@ export default function Metrics({ user }: { user: any }) {
           </div>
           <p className="text-[13px] text-[var(--label-secondary)] leading-relaxed">
             This page reads your real views, watch time and subscribers from your YouTube channel.
-            Connect your channel once and your numbers show up here — CreatorOS can only read them,
+            Connect your channel once and your numbers show up here — Bravlo can only read them,
             never change anything on your channel.
           </p>
           <button

@@ -67,7 +67,7 @@ const columns: { id: PipelineColumn; title: string; empty: string }[] = [
     id: 'published',
     title: 'Published',
     empty:
-      "Videos you mark as published will appear here. CreatorOS can't check YouTube itself, so this list is based on what you tell it.",
+      "Videos you mark as published will appear here. Bravlo can't check YouTube itself, so this list is based on what you tell it.",
   },
 ];
 const focus =
@@ -398,7 +398,7 @@ export function StudioHubContent({
   };
 
   // Saves the user's own claim that they published this project on YouTube
-  // themselves. CreatorOS uploads nothing; see markProjectPublished.
+  // themselves. Bravlo uploads nothing; see markProjectPublished.
   const markPublished = async (project: any) => {
     if (statusLocks.current.has(project.id) || !user?.uid || project.userId !== user.uid) return;
     // Defense in depth behind the disabled Save button: never accept
@@ -681,9 +681,9 @@ export function StudioHubContent({
                               (publishFormId === project.id ? (
                                 <div className="mt-3 space-y-2 rounded-xl border border-[var(--separator)] p-3">
                                   <p className="text-xs leading-5 text-[var(--label-secondary)]">
-                                    CreatorOS cannot post to YouTube for you. If you already
-                                    uploaded this video on YouTube yourself, save that here — the
-                                    project moves to Published and your link is kept with it.
+                                    Bravlo cannot post to YouTube for you. If you already uploaded
+                                    this video on YouTube yourself, save that here — the project
+                                    moves to Published and your link is kept with it.
                                   </p>
                                   <label
                                     htmlFor={`publish-url-${project.id}`}
@@ -750,8 +750,8 @@ export function StudioHubContent({
                                       </label>
                                       <p className="mt-1 text-xs leading-5 text-[var(--label-secondary)]">
                                         Your roadmap&rsquo;s Launch step takes your word for this —
-                                        CreatorOS can&rsquo;t check YouTube descriptions. Checking
-                                        it is how a publish counts as your launch.
+                                        Bravlo can&rsquo;t check YouTube descriptions. Checking it
+                                        is how a publish counts as your launch.
                                       </p>
                                     </div>
                                   )}
@@ -817,7 +817,7 @@ export function StudioHubContent({
       <p className="mt-5 text-xs text-[var(--label-secondary)]">
         Studio stages organize work only; marking a project ready does not publish content or change
         its publication status. Marking a project as published only records that you published it
-        yourself — CreatorOS does not post content for you.
+        yourself — Bravlo does not post content for you.
       </p>
       <dialog
         ref={dialogRef}

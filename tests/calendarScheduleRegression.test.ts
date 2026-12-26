@@ -356,7 +356,7 @@ it.each([[[]], [[{ platform: 'youtube', profile: { name: 'test' } }]]])(
         selectedEvent: { id: 'x', userId: 'owner' },
       }),
     );
-    expect(html).toContain('Publishing from CreatorOS is not available');
+    expect(html).toContain('Publishing from Bravlo is not available');
     expect(html).not.toMatch(/unlock instant publishing|Instantly push/);
     expect(html).not.toContain('Sync to Platforms');
   },

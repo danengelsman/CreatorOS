@@ -131,7 +131,7 @@ describe('Public help center articles', () => {
     // its old placeholder, saying plainly the video is not in the app
     // yet. (Text callouts only — the old stock photos stay out.)
     const expectedTitles: Record<string, string> = {
-      'getting-started': 'OS Setup Walkthrough',
+      'getting-started': 'Bravlo Setup Walkthrough',
       branding: 'Designing Your Digital DNA',
       'studio-workflow': 'Writing Faster with AI',
       'scene-planner': 'Automated Shot Lists',

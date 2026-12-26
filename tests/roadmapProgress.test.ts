@@ -369,7 +369,7 @@ describe('deriveRoadmapProgress — launch completes on a publish that carried t
     expect(launch?.task?.why).toBeTruthy();
     // The mission names the act (the offer goes in a description) and
     // the finish copy labels the checkbox as the user's own report —
-    // CreatorOS cannot check YouTube descriptions (decision 5b's
+    // Bravlo cannot check YouTube descriptions (decision 5b's
     // honesty condition).
     expect(launch?.task?.mission).toContain('description');
     expect(launch?.task?.finish).toContain('cannot check');

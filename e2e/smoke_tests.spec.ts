@@ -15,7 +15,7 @@ function mockVideoDataUrl(): string {
   return `data:video/webm;base64,${bytes.toString('base64')}`;
 }
 
-test.describe('CreatorOS End-to-End System Smoke Tests', () => {
+test.describe('Bravlo End-to-End System Smoke Tests', () => {
   test('should authenticate against the Auth emulator and run the full mocked video generation flow', async ({
     page,
   }) => {
@@ -128,7 +128,7 @@ test.describe('CreatorOS End-to-End System Smoke Tests', () => {
 
     // 2. Load the landing page
     await page.goto('/');
-    await expect(page).toHaveTitle(/CreatorOS/i);
+    await expect(page).toHaveTitle(/Bravlo/i);
 
     // Verify presence of primary headers
     const mainHeading = page.locator('h1');

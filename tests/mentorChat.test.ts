@@ -23,9 +23,9 @@ describe('AI Coach chat prompt construction', () => {
     );
   });
 
-  it('frames the request as the CreatorOS AI Coach', () => {
+  it('frames the request as the Bravlo AI Coach', () => {
     const contents = buildMentorContents([{ role: 'user', text: 'Help me choose a topic' }]);
-    expect(contents).toContain('You are the CreatorOS AI Coach');
+    expect(contents).toContain('You are the Bravlo AI Coach');
     expect(contents).toContain('first dollar');
   });
 

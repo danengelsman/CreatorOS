@@ -2,7 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { List as Menu, X } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
-import BrandIcon from '../BrandIcon';
+import BrandLockup from '../BrandLockup';
 
 interface LandingHeaderProps {
   isScrolled: boolean;
@@ -31,10 +31,7 @@ export default function LandingHeader({
       >
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate?.('/')}>
-            <div className="p-1.5 bg-[var(--accent)]/10 rounded-lg text-[var(--accent)]">
-              <BrandIcon size={20} strokeWidth={2} />
-            </div>
-            <span className="font-bold text-[20px] tracking-tight">CreatorOS</span>
+            <BrandLockup />
           </div>
 
           {/* Desktop Links */}

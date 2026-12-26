@@ -73,7 +73,7 @@ export async function updateStudioStage(
 }
 
 // Records the user's own claim that they published this project on the
-// destination platform themselves. CreatorOS does not upload anything; this
+// destination platform themselves. Bravlo does not upload anything; this
 // only saves the claim, the optional link the user pasted, and the date.
 export async function markProjectPublished(
   db: Firestore,
@@ -128,7 +128,7 @@ export async function markProjectPublished(
       publishedPackaging,
       // Snapshot the offer self-report the same way: whether this
       // publish carried the user's described offer is a fact about
-      // this publish, recorded with it. CreatorOS cannot check a
+      // this publish, recorded with it. Bravlo cannot check a
       // YouTube description, so the field is the user's report and is
       // labeled self-reported wherever the roadmap describes it. A
       // publish made without the checkbox — or before the user had

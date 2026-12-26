@@ -53,8 +53,8 @@ export default function LandingHero({ onSignIn }: LandingHeroProps) {
           transition={{ duration: 0.5, delay: 0.2 }}
           className="text-[18px] sm:text-[21px] text-[var(--label-secondary)] font-medium max-w-3xl mx-auto leading-relaxed text-balance"
         >
-          CreatorOS is an AI coaching workspace that walks day-zero YouTube creators from their
-          first post to their first dollar, one small step at a time.
+          Bravlo gives you a daily plan and an AI coach to help you write, film and publish your
+          first YouTube video.
         </motion.p>
 
         <motion.div

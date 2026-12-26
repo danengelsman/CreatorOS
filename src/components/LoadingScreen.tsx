@@ -76,12 +76,12 @@ export default function LoadingScreen() {
         className="mt-8 text-center z-10"
       >
         <h1 className="font-serif font-bold text-2xl text-[var(--label-primary)] tracking-tight mb-2">
-          CreatorOS
+          Bravlo
         </h1>
         <div className="flex items-center justify-center gap-2">
           <div className="w-1 h-1 rounded-full bg-[var(--accent)] animate-pulse" />
           <span className="text-[10px] font-black text-[var(--label-tertiary)] tracking-[0.3em] uppercase">
-            Initializing System
+            Opening your workspace
           </span>
         </div>
       </motion.div>
