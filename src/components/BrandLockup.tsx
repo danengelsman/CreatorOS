@@ -4,10 +4,8 @@ import BrandIcon from './BrandIcon';
 export default function BrandLockup() {
   return (
     <div className="inline-flex items-center gap-2">
-      <div className="p-1.5 bg-[var(--accent)]/10 rounded-lg text-[var(--accent)]">
-        <BrandIcon size={20} />
-      </div>
-      <div className="font-serif font-bold text-[20px] tracking-[-0.02em]">Bravlo</div>
+      <BrandIcon size={30} />
+      <div className="font-serif font-bold text-[26px] tracking-[-0.02em]">Bravlo</div>
     </div>
   );
 }

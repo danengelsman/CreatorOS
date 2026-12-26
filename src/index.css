@@ -14,7 +14,7 @@
   }
 
   ::selection {
-    background-color: rgba(198, 154, 122, 0.3);
+    background-color: rgba(0, 180, 255, 0.3);
     color: inherit;
   }
 
@@ -30,35 +30,35 @@
     --text-caption: 12px;
 
     /* Layered Surfaces */
-    --surface-1: #050507;
-    --surface-2: #0a0a0f;
-    --surface-3: #12121a;
-    --surface-glass: rgba(18, 18, 26, 0.7);
+    --surface-1: #081220;
+    --surface-2: #0d1929;
+    --surface-3: #1b2433;
+    --surface-glass: rgba(27, 36, 51, 0.7);
 
-    /* Brand Palette — Copper Glacier (Muted Edition), from design-system/brand-tokens.css */
-    --brand-copper: #9c7358;
-    --brand-apricot: #c69a7a;
-    --brand-glacier: #8fbccb;
-    --brand-porcelain: #e9e4db;
-    --brand-obsidian: #050507;
-    --brand-midnight: #0a0a0f;
-    --brand-graphite: #12121a;
-    --brand-copper-shadow: #72503e;
-    --brand-glacier-shadow: #507c8b;
-    --brand-accent: var(--brand-copper);
-    --brand-interactive: var(--brand-apricot);
-    --brand-cool: var(--brand-glacier);
+    /* Bravlo Stack B */
+    --brand-deep-blue: #009ddb;
+    --brand-blue: #00b4ff;
+    --brand-ice: #a7e6ff;
+    --brand-white: #ffffff;
+    --brand-obsidian: #081220;
+    --brand-midnight: #0d1929;
+    --brand-graphite: #1b2433;
+    --brand-deep-blue-shadow: #07557b;
+    --brand-ice-shadow: #28789e;
+    --brand-accent: var(--brand-deep-blue);
+    --brand-interactive: var(--brand-blue);
+    --brand-cool: var(--brand-ice);
     --brand-on-accent: var(--brand-obsidian);
 
-    /* Accent System — interactive accent is brand apricot; copper stays decorative */
-    --accent: var(--brand-apricot);
-    --accent-soft: rgba(198, 154, 122, 0.15);
-    --accent-glow: rgba(198, 154, 122, 0.08);
-    --accent-edge: rgba(198, 154, 122, 0.3);
+    /* Interactive accents */
+    --accent: var(--brand-blue);
+    --accent-soft: rgba(0, 180, 255, 0.15);
+    --accent-glow: rgba(0, 180, 255, 0.08);
+    --accent-edge: rgba(0, 180, 255, 0.3);
 
     /* Ambient Lighting */
-    --ambient-warm: rgba(198, 154, 122, 0.04);
-    --ambient-cool: rgba(139, 92, 246, 0.03);
+    --ambient-blue: rgba(0, 180, 255, 0.04);
+    --ambient-cool: rgba(87, 214, 255, 0.03);
 
     /* Base Dark Mode Tokens */
     --bg-primary: var(--surface-1);
@@ -67,7 +67,7 @@
     --label-primary: #ffffff;
     --label-secondary: rgba(255, 255, 255, 0.7);
     --label-tertiary: rgba(255, 255, 255, 0.4);
-    --separator: rgba(255, 255, 255, 0.12);
+    --separator: #334155;
 
     /* System Colors */
     --system-green: #8faa6e;
@@ -78,7 +78,7 @@
     --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.3);
     --shadow-medium: 0 8px 24px rgba(0, 0, 0, 0.4);
     --shadow-strong: 0 16px 48px rgba(0, 0, 0, 0.5);
-    --shadow-glow: 0 0 24px rgba(198, 154, 122, 0.15);
+    --shadow-glow: 0 0 24px rgba(0, 180, 255, 0.15);
     --shadow-accent-edge: inset 0 1px 0 var(--accent-edge), var(--shadow-medium);
 
     /* Border Radius System */
@@ -119,7 +119,7 @@
       --label-primary: #ffffff;
       --label-secondary: rgba(255, 255, 255, 0.7);
       --label-tertiary: rgba(255, 255, 255, 0.4);
-      --separator: rgba(255, 255, 255, 0.12);
+      --separator: #334155;
     }
   }
 
@@ -207,17 +207,17 @@
 
   /* Standard iOS Material Classes (kept for compatibility) */
   .material-thin {
-    background: rgba(5, 5, 7, 0.72);
+    background: rgba(8, 18, 32, 0.72);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
   }
   .material-regular {
-    background: rgba(5, 5, 7, 0.82);
+    background: rgba(8, 18, 32, 0.82);
     backdrop-filter: blur(30px) saturate(180%);
     -webkit-backdrop-filter: blur(30px) saturate(180%);
   }
   .material-thick {
-    background: rgba(12, 12, 18, 0.94);
+    background: rgba(13, 25, 41, 0.94);
     backdrop-filter: blur(40px) saturate(180%);
     -webkit-backdrop-filter: blur(40px) saturate(180%);
   }
@@ -247,7 +247,7 @@
       color-mix(in srgb, var(--accent) 100%, white 8%) 0%,
       var(--accent) 100%
     );
-    /* Dark label on apricot fill per brand guidance (white on apricot is 2.53:1; obsidian is 8.05:1) */
+    /* Dark labels keep blue buttons readable. */
     color: var(--brand-on-accent);
     box-shadow:
       0 1px 0 rgba(255, 255, 255, 0.15) inset,

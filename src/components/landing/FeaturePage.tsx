@@ -114,7 +114,7 @@ export default function FeaturePage({ page, navigate }: FeaturePageProps) {
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3.5">
             {page.gets.map((item, i) => (
               <li key={i} className="flex gap-3">
-                <span className="shrink-0 w-5.5 h-5.5 rounded-full bg-[var(--brand-glacier)]/15 text-[var(--brand-glacier)] flex items-center justify-center mt-0.5">
+                <span className="shrink-0 w-5.5 h-5.5 rounded-full bg-[var(--brand-ice)]/15 text-[var(--brand-ice)] flex items-center justify-center mt-0.5">
                   <Check size={12} weight="bold" />
                 </span>
                 <span className="text-[15px] font-medium leading-relaxed">{item}</span>
@@ -190,18 +190,18 @@ function FeatureVisual({ path }: { path: FeaturePageData['path'] }) {
 
 function PublishingCalendarVisual() {
   const cells = [
-    { label: 'YouTube', color: 'var(--brand-copper)' },
+    { label: 'YouTube', color: 'var(--brand-deep-blue)' },
     null,
     { label: 'TikTok', color: 'var(--brand-obsidian)' },
     null,
     null,
-    { label: 'Instagram', color: 'var(--brand-apricot)' },
+    { label: 'Instagram', color: 'var(--brand-blue)' },
     null,
     null,
-    { label: 'YouTube', color: 'var(--brand-copper)' },
+    { label: 'YouTube', color: 'var(--brand-deep-blue)' },
     null,
     null,
-    { label: 'X', color: 'var(--brand-glacier)' },
+    { label: 'X', color: 'var(--brand-ice)' },
     null,
     null,
   ];
@@ -259,7 +259,7 @@ function PublishingCalendarVisual() {
         <span className="text-[12px] font-semibold text-[var(--label-secondary)]">
           Unscheduled Content — drag drafts onto dates
         </span>
-        <span className="text-[10.5px] font-bold px-2 py-1 rounded-md bg-[var(--brand-copper)]/20 text-[var(--brand-copper)]">
+        <span className="text-[10.5px] font-bold px-2 py-1 rounded-md bg-[var(--brand-deep-blue)]/20 text-[var(--brand-deep-blue)]">
           Draft · YouTube
         </span>
       </div>
@@ -413,10 +413,10 @@ function BrandKitVisual() {
         </span>
         <div className="flex gap-2.5">
           {[
-            { name: 'Primary', color: 'var(--brand-copper)' },
-            { name: 'Secondary', color: 'var(--brand-apricot)' },
-            { name: 'Accent', color: 'var(--brand-glacier)' },
-            { name: 'Base', color: 'var(--brand-porcelain)' },
+            { name: 'Primary', color: 'var(--brand-deep-blue)' },
+            { name: 'Secondary', color: 'var(--brand-blue)' },
+            { name: 'Accent', color: 'var(--brand-ice)' },
+            { name: 'Base', color: 'var(--brand-white)' },
             { name: 'Dark', color: 'var(--brand-obsidian)' },
           ].map((swatch) => (
             <div key={swatch.name} className="flex flex-col items-center gap-1.5">
@@ -465,8 +465,8 @@ function BrandKitVisual() {
 function VideoWriterVisual() {
   return (
     <div className="space-y-5" aria-hidden="true">
-      <div className="flex items-center gap-2.5 bg-[var(--brand-apricot)]/12 border border-[var(--brand-apricot)]/40 rounded-xl px-3.5 py-2.5">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--brand-apricot)] shrink-0">
+      <div className="flex items-center gap-2.5 bg-[var(--brand-blue)]/12 border border-[var(--brand-blue)]/40 rounded-xl px-3.5 py-2.5">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--brand-blue)] shrink-0">
           Packaging
         </span>
         <span className="text-[12px] font-semibold truncate">
@@ -487,7 +487,7 @@ function VideoWriterVisual() {
       <div className="border-t border-[var(--separator)] pt-5">
         <div className="flex items-center justify-between mb-3">
           <span className="text-[13px] font-bold">Retention Lab — your intro</span>
-          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[var(--brand-glacier)]/15 text-[var(--brand-glacier)]">
+          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[var(--brand-ice)]/15 text-[var(--brand-ice)]">
             Retention score
           </span>
         </div>
@@ -497,8 +497,8 @@ function VideoWriterVisual() {
               <span
                 className={
                   i < 2
-                    ? 'w-full rounded-t bg-[var(--brand-glacier)]'
-                    : 'w-full rounded-t bg-[var(--brand-apricot)]'
+                    ? 'w-full rounded-t bg-[var(--brand-ice)]'
+                    : 'w-full rounded-t bg-[var(--brand-blue)]'
                 }
                 style={{ height: `${h}%` }}
               />
@@ -532,7 +532,7 @@ function WritingHabitVisual() {
             Micro-habits compound into reach.
           </div>
         </div>
-        <span className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold border border-[var(--brand-apricot)]/40 bg-[var(--brand-apricot)]/12 text-[var(--brand-apricot)] shrink-0">
+        <span className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold border border-[var(--brand-blue)]/40 bg-[var(--brand-blue)]/12 text-[var(--brand-blue)] shrink-0">
           <Fire size={13} weight="fill" /> 1-day streak
         </span>
       </div>
@@ -545,7 +545,7 @@ function WritingHabitVisual() {
           <span className="font-mono font-bold text-[var(--accent)]">67%</span>
         </div>
         <div className="mt-2.5 h-2.5 w-full rounded-full bg-[var(--bg-tertiary)]">
-          <div className="h-full w-[67%] rounded-full bg-[var(--brand-copper)]" />
+          <div className="h-full w-[67%] rounded-full bg-[var(--brand-deep-blue)]" />
         </div>
       </div>
       <div className="space-y-2">

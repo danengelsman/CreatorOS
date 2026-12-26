@@ -1,8 +1,7 @@
 import React from 'react';
 import { cn } from '../lib/utils';
 
-export type BrandIconVariant =
-  'signature' | 'flat' | 'white' | 'black' | 'copper' | 'glacier' | 'glyph';
+export type BrandIconVariant = 'signature' | 'flat' | 'white' | 'black' | 'blue' | 'glyph';
 
 interface BrandIconProps {
   className?: string;
@@ -10,7 +9,7 @@ interface BrandIconProps {
   glow?: boolean;
   strokeWidth?: number;
   /**
-   * 'flat' (default) renders the supplied Copper Glacier mark artwork.
+   * 'signature' renders the two-tone Stack B.
    * 'glyph' renders the legacy currentColor stroke glyph — reserved for
    * functional UI-icon placements (score badges, button glyphs, feature
    * tiles) whose tint is driven by the surrounding text color.
@@ -24,7 +23,7 @@ export default function BrandIcon({
   size = 24,
   glow = false,
   strokeWidth = 1.5,
-  variant = 'flat',
+  variant = 'signature',
   alt = '',
 }: BrandIconProps) {
   if (variant === 'glyph') {
@@ -72,11 +71,11 @@ export default function BrandIcon({
         className={cn('relative z-10', className)}
         style={{
           objectFit: 'contain',
-          ...(glow ? { filter: 'drop-shadow(0 0 5px rgba(156, 115, 88, 0.35))' } : {}),
+          ...(glow ? { filter: 'drop-shadow(0 0 5px rgba(0, 180, 255, 0.35))' } : {}),
         }}
       />
       {glow && (
-        <div className="absolute inset-0 bg-[var(--brand-copper)] opacity-20 blur-[8px] rounded-full animate-pulse" />
+        <div className="absolute inset-0 bg-[var(--brand-deep-blue)] opacity-20 blur-[8px] rounded-full animate-pulse" />
       )}
     </div>
   );

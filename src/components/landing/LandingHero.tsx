@@ -9,13 +9,13 @@ interface LandingHeroProps {
 
 export default function LandingHero({ onSignIn }: LandingHeroProps) {
   return (
-    <section className="relative pt-[160px] pb-[100px] px-6 overflow-hidden">
+    <section className="relative pt-[120px] sm:pt-[160px] pb-[100px] px-6 overflow-hidden">
       {/* Quiet static depth — a faint brand tint, no glow orbs, no animation */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(ellipse 70% 45% at 50% 0%, color-mix(in srgb, var(--brand-glacier) 7%, transparent), transparent 70%), radial-gradient(ellipse 55% 40% at 50% 100%, color-mix(in srgb, var(--brand-copper) 6%, transparent), transparent 70%)',
+            'radial-gradient(ellipse 70% 45% at 50% 0%, color-mix(in srgb, var(--brand-ice) 7%, transparent), transparent 70%), radial-gradient(ellipse 55% 40% at 50% 100%, color-mix(in srgb, var(--brand-deep-blue) 6%, transparent), transparent 70%)',
         }}
       />
 
@@ -30,7 +30,7 @@ export default function LandingHero({ onSignIn }: LandingHeroProps) {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent)]"></span>
           </span>
-          Early Access · Under Active Development
+          Early access
         </motion.div>
 
         <motion.h1
@@ -41,7 +41,7 @@ export default function LandingHero({ onSignIn }: LandingHeroProps) {
         >
           From your first idea <br className="hidden sm:block" />
           to your{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--brand-copper)] via-[var(--brand-apricot)] to-[var(--brand-glacier)] animate-gradient-x">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--brand-deep-blue)] via-[var(--brand-blue)] to-[var(--brand-ice)] animate-gradient-x">
             first dollar
           </span>
           .

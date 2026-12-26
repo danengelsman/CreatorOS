@@ -23,7 +23,7 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
     >
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="text-center max-w-3xl mx-auto mb-20 space-y-4">
-          <span className="inline-block px-3 py-1 bg-[var(--brand-glacier)]/10 text-[var(--brand-glacier)] text-xs font-bold rounded-full uppercase tracking-widest">
+          <span className="inline-block px-3 py-1 bg-[var(--brand-ice)]/10 text-[var(--brand-ice)] text-xs font-bold rounded-full uppercase tracking-widest">
             Everything You Need
           </span>
           <h2 className="font-serif text-[38px] sm:text-[54px] md:text-[64px] font-extrabold tracking-[-0.03em] leading-[1.1] text-[var(--label-primary)]">
@@ -45,7 +45,7 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
             className="ios-card bg-[var(--bg-tertiary)] p-8 flex flex-col justify-between border border-[var(--separator)] group"
           >
             <div className="space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-glacier)]/10 text-[var(--brand-glacier)] flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-ice)]/10 text-[var(--brand-ice)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Palette size={24} weight="duotone" />
               </div>
               {/* UI snippet: a generated palette + type pairing */}
@@ -54,10 +54,10 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
                 className="rounded-xl border border-[var(--separator)]/70 bg-[var(--bg-secondary)]/60 p-3.5"
               >
                 <div className="flex gap-1.5">
-                  <span className="flex-1 h-7 rounded-md bg-[var(--brand-copper)]" />
-                  <span className="flex-1 h-7 rounded-md bg-[var(--brand-apricot)]" />
-                  <span className="flex-1 h-7 rounded-md bg-[var(--brand-glacier)]" />
-                  <span className="flex-1 h-7 rounded-md bg-[var(--brand-porcelain)] border border-[var(--separator)]" />
+                  <span className="flex-1 h-7 rounded-md bg-[var(--brand-deep-blue)]" />
+                  <span className="flex-1 h-7 rounded-md bg-[var(--brand-blue)]" />
+                  <span className="flex-1 h-7 rounded-md bg-[var(--brand-ice)]" />
+                  <span className="flex-1 h-7 rounded-md bg-[var(--brand-white)] border border-[var(--separator)]" />
                   <span className="flex-1 h-7 rounded-md bg-[var(--brand-obsidian)]" />
                 </div>
                 <div className="flex items-baseline gap-2.5 mt-3">
@@ -94,7 +94,7 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
             className="ios-card bg-[var(--bg-tertiary)] p-8 flex flex-col justify-between border border-[var(--separator)] group"
           >
             <div className="space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-apricot)]/10 text-[var(--brand-apricot)] flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-blue)]/10 text-[var(--brand-blue)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Sparkle size={24} weight="duotone" />
               </div>
               {/* UI snippet: a draft with hook feedback */}
@@ -107,10 +107,10 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
                 <div className="h-2 w-11/12 rounded-full bg-[var(--label-tertiary)]/40 mt-2" />
                 <div className="h-2 w-2/3 rounded-full bg-[var(--label-tertiary)]/40 mt-2" />
                 <div className="flex gap-1.5 mt-3">
-                  <span className="text-[9.5px] font-bold px-2 py-1 rounded-md bg-[var(--brand-glacier)]/15 text-[var(--brand-glacier)]">
+                  <span className="text-[9.5px] font-bold px-2 py-1 rounded-md bg-[var(--brand-ice)]/15 text-[var(--brand-ice)]">
                     Hook · Strong
                   </span>
-                  <span className="text-[9.5px] font-bold px-2 py-1 rounded-md bg-[var(--brand-apricot)]/15 text-[var(--brand-apricot)]">
+                  <span className="text-[9.5px] font-bold px-2 py-1 rounded-md bg-[var(--brand-blue)]/15 text-[var(--brand-blue)]">
                     ≈ 6 min read
                   </span>
                 </div>
@@ -141,7 +141,7 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
             className="ios-card bg-[var(--bg-tertiary)] p-8 flex flex-col justify-between border border-[var(--separator)] group"
           >
             <div className="space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-copper)]/10 text-[var(--brand-apricot)] flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-deep-blue)]/10 text-[var(--brand-blue)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Clock size={24} weight="duotone" />
               </div>
               {/* UI snippet: this week's habit dots */}
@@ -155,7 +155,7 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
                       <span
                         className={
                           i < 5
-                            ? 'w-5 h-5 rounded-full bg-[var(--brand-apricot)]'
+                            ? 'w-5 h-5 rounded-full bg-[var(--brand-blue)]'
                             : 'w-5 h-5 rounded-full border-2 border-[var(--separator)]'
                         }
                       />
@@ -167,7 +167,7 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
                 </div>
                 <div className="flex items-center gap-2 mt-3">
                   <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-tertiary)]">
-                    <div className="h-1.5 w-[40%] rounded-full bg-[var(--brand-copper)]" />
+                    <div className="h-1.5 w-[40%] rounded-full bg-[var(--brand-deep-blue)]" />
                   </div>
                   <span className="text-[9.5px] font-bold text-[var(--label-secondary)]">
                     Day 12 of 30
@@ -200,7 +200,7 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
             className="ios-card bg-[var(--bg-tertiary)] p-8 flex flex-col justify-between border border-[var(--separator)] group"
           >
             <div className="space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-glacier)]/10 text-[var(--brand-glacier)] flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-ice)]/10 text-[var(--brand-ice)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Globe size={24} weight="duotone" />
               </div>
               {/* UI snippet: a week on the publishing calendar */}
@@ -214,11 +214,11 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
                       key={i}
                       className={
                         i === 2
-                          ? 'h-6 rounded-md bg-[var(--brand-apricot)]/30 border border-[var(--brand-apricot)]/50'
+                          ? 'h-6 rounded-md bg-[var(--brand-blue)]/30 border border-[var(--brand-blue)]/50'
                           : i === 5
-                            ? 'h-6 rounded-md bg-[var(--brand-glacier)]/25 border border-[var(--brand-glacier)]/50'
+                            ? 'h-6 rounded-md bg-[var(--brand-ice)]/25 border border-[var(--brand-ice)]/50'
                             : i === 10
-                              ? 'h-6 rounded-md bg-[var(--brand-copper)]/25 border border-[var(--brand-copper)]/50'
+                              ? 'h-6 rounded-md bg-[var(--brand-deep-blue)]/25 border border-[var(--brand-deep-blue)]/50'
                               : 'h-6 rounded-md bg-[var(--bg-tertiary)]/60'
                       }
                     />
@@ -261,7 +261,7 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
             className="ios-card bg-[var(--bg-tertiary)] p-8 flex flex-col justify-between border border-[var(--separator)] group"
           >
             <div className="space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-apricot)]/10 text-[var(--brand-apricot)] flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-blue)]/10 text-[var(--brand-blue)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <TrendingUp size={24} weight="duotone" />
               </div>
               {/* UI snippet: progress bars against a weekly target */}
@@ -276,27 +276,27 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
                       style={{ height: '38%' }}
                     />
                     <span
-                      className="flex-1 rounded-t bg-[var(--brand-glacier)]/60"
+                      className="flex-1 rounded-t bg-[var(--brand-ice)]/60"
                       style={{ height: '52%' }}
                     />
                     <span
-                      className="flex-1 rounded-t bg-[var(--brand-glacier)]/80"
+                      className="flex-1 rounded-t bg-[var(--brand-ice)]/80"
                       style={{ height: '47%' }}
                     />
                     <span
-                      className="flex-1 rounded-t bg-[var(--brand-glacier)]"
+                      className="flex-1 rounded-t bg-[var(--brand-ice)]"
                       style={{ height: '68%' }}
                     />
                     <span
-                      className="flex-1 rounded-t bg-[var(--brand-apricot)]"
+                      className="flex-1 rounded-t bg-[var(--brand-blue)]"
                       style={{ height: '84%' }}
                     />
                     <span
-                      className="flex-1 rounded-t bg-[var(--brand-apricot)]"
+                      className="flex-1 rounded-t bg-[var(--brand-blue)]"
                       style={{ height: '100%' }}
                     />
                   </div>
-                  <div className="absolute left-0 right-0 top-[16%] border-t border-dashed border-[var(--brand-copper)]" />
+                  <div className="absolute left-0 right-0 top-[16%] border-t border-dashed border-[var(--brand-deep-blue)]" />
                 </div>
                 <div className="text-[9.5px] font-bold text-[var(--label-secondary)] mt-2">
                   Videos written per week · dashed line is your target
@@ -328,7 +328,7 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
             className="ios-card bg-[var(--bg-tertiary)] p-8 flex flex-col justify-between border border-[var(--separator)] group"
           >
             <div className="space-y-6">
-              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-copper)]/10 text-[var(--brand-apricot)] flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--brand-deep-blue)]/10 text-[var(--brand-blue)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <ChatCircleText size={24} weight="duotone" />
               </div>
               {/* UI snippet: the writing-settings toggles */}
@@ -337,9 +337,9 @@ export default function LandingFeatures({ navigate }: LandingFeaturesProps) {
                 className="rounded-xl border border-[var(--separator)]/70 bg-[var(--bg-secondary)]/60 p-3.5 space-y-2.5"
               >
                 {[
-                  { label: 'Video length · Long-form', on: true, hue: 'var(--brand-apricot)' },
-                  { label: 'Vocabulary · Plain & simple', on: true, hue: 'var(--brand-glacier)' },
-                  { label: 'Tone · Warm coach', on: false, hue: 'var(--brand-apricot)' },
+                  { label: 'Video length · Long-form', on: true, hue: 'var(--brand-blue)' },
+                  { label: 'Vocabulary · Plain & simple', on: true, hue: 'var(--brand-ice)' },
+                  { label: 'Tone · Warm coach', on: false, hue: 'var(--brand-blue)' },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between">
                     <span className="text-[10.5px] font-semibold text-[var(--label-secondary)]">

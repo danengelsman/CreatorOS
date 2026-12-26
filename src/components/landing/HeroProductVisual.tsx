@@ -8,8 +8,7 @@ import BrandIcon from '../BrandIcon';
  * from real Bravlo features (Today, Roadmap packaging step, AI Coach,
  * Metrics) — not a screenshot, and it carries no user data.
  *
- * Palette: Copper Glacier brand variables only (copper / apricot /
- * glacier on obsidian / midnight / graphite).
+ * Uses the shared Stack B palette.
  */
 export default function HeroProductVisual() {
   const reduceMotion = useReducedMotion();
@@ -40,7 +39,7 @@ export default function HeroProductVisual() {
         aria-hidden="true"
         style={{
           background:
-            'radial-gradient(ellipse 65% 60% at 50% 45%, color-mix(in srgb, var(--brand-glacier) 8%, transparent), transparent 75%)',
+            'radial-gradient(ellipse 65% 60% at 50% 45%, color-mix(in srgb, var(--brand-ice) 8%, transparent), transparent 75%)',
         }}
       />
 
@@ -84,8 +83,8 @@ export default function HeroProductVisual() {
                 <div className="px-2 py-1.5 text-[var(--label-secondary)]">Roadmap</div>
                 <div className="px-2 py-1.5 text-[var(--label-secondary)]">Metrics</div>
               </div>
-              <div className="mt-5 rounded-xl border border-[var(--brand-glacier)]/30 bg-[var(--brand-glacier)]/10 p-2.5">
-                <div className="text-[8.5px] font-bold tracking-[0.12em] text-[var(--brand-glacier)]">
+              <div className="mt-5 rounded-xl border border-[var(--brand-ice)]/30 bg-[var(--brand-ice)]/10 p-2.5">
+                <div className="text-[8.5px] font-bold tracking-[0.12em] text-[var(--brand-ice)]">
                   AI COACH
                 </div>
                 <p className="text-[9.5px] leading-relaxed text-[var(--label-secondary)] mt-1">
@@ -96,8 +95,8 @@ export default function HeroProductVisual() {
 
             {/* Main panel */}
             <div className="flex-1 px-4 sm:px-6 py-4 sm:py-5 bg-[var(--brand-obsidian)]">
-              <div className="text-[8.5px] sm:text-[9.5px] font-bold tracking-[0.14em] text-[var(--brand-glacier)]">
-                FROM FIRST POST TO FIRST DOLLAR
+              <div className="text-[8.5px] sm:text-[9.5px] font-bold tracking-[0.14em] text-[var(--brand-ice)]">
+                FROM FIRST IDEA TO FIRST DOLLAR
               </div>
               <div className="font-serif text-[17px] sm:text-[21px] font-bold tracking-tight text-[var(--label-primary)] mt-1">
                 Your next video, planned.
@@ -105,10 +104,10 @@ export default function HeroProductVisual() {
 
               {/* Roadmap progress — step 4 of 8, Packaging current */}
               <div className="flex items-center gap-1 mt-4" aria-hidden="true">
-                <span className="flex-1 h-[5px] rounded-full bg-[var(--brand-apricot)]" />
-                <span className="flex-1 h-[5px] rounded-full bg-[var(--brand-apricot)]" />
-                <span className="flex-1 h-[5px] rounded-full bg-[var(--brand-apricot)]" />
-                <span className="flex-1 h-[5px] rounded-full bg-[var(--brand-glacier)]" />
+                <span className="flex-1 h-[5px] rounded-full bg-[var(--brand-blue)]" />
+                <span className="flex-1 h-[5px] rounded-full bg-[var(--brand-blue)]" />
+                <span className="flex-1 h-[5px] rounded-full bg-[var(--brand-blue)]" />
+                <span className="flex-1 h-[5px] rounded-full bg-[var(--brand-ice)]" />
                 <span className="flex-1 h-[5px] rounded-full bg-[var(--bg-tertiary)]" />
                 <span className="flex-1 h-[5px] rounded-full bg-[var(--bg-tertiary)]" />
                 <span className="flex-1 h-[5px] rounded-full bg-[var(--bg-tertiary)]" />
@@ -116,12 +115,12 @@ export default function HeroProductVisual() {
               </div>
               <div className="flex items-center justify-between mt-1.5 text-[9px] sm:text-[10px] text-[var(--label-secondary)]">
                 <span>Step 4 of 8 · Packaging</span>
-                <span className="font-bold text-[var(--brand-apricot)]">On track</span>
+                <span className="font-bold text-[var(--brand-blue)]">On track</span>
               </div>
 
               {/* Today's small step */}
               <div className="mt-4 rounded-xl border border-[var(--separator)] bg-[var(--brand-midnight)] p-3.5 sm:p-4">
-                <div className="text-[8.5px] font-bold tracking-[0.12em] text-[var(--brand-apricot)]">
+                <div className="text-[8.5px] font-bold tracking-[0.12em] text-[var(--brand-blue)]">
                   TODAY'S SMALL STEP
                 </div>
                 <div className="text-[12px] sm:text-[13px] font-semibold text-[var(--label-primary)] mt-1">
@@ -135,7 +134,7 @@ export default function HeroProductVisual() {
                 </span>
               </div>
 
-              {/* Metrics bars — glacier / copper only */}
+              {/* Metrics bars */}
               <div className="flex items-end gap-1.5 h-9 mt-4 px-0.5" aria-hidden="true">
                 <span
                   className="flex-1 rounded-t bg-[var(--bg-tertiary)]"
@@ -146,23 +145,23 @@ export default function HeroProductVisual() {
                   style={{ height: '50%' }}
                 />
                 <span
-                  className="flex-1 rounded-t bg-[var(--brand-glacier)] opacity-60"
+                  className="flex-1 rounded-t bg-[var(--brand-ice)] opacity-60"
                   style={{ height: '45%' }}
                 />
                 <span
-                  className="flex-1 rounded-t bg-[var(--brand-glacier)] opacity-80"
+                  className="flex-1 rounded-t bg-[var(--brand-ice)] opacity-80"
                   style={{ height: '65%' }}
                 />
                 <span
-                  className="flex-1 rounded-t bg-[var(--brand-glacier)]"
+                  className="flex-1 rounded-t bg-[var(--brand-ice)]"
                   style={{ height: '58%' }}
                 />
                 <span
-                  className="flex-1 rounded-t bg-[var(--brand-apricot)]"
+                  className="flex-1 rounded-t bg-[var(--brand-blue)]"
                   style={{ height: '82%' }}
                 />
                 <span
-                  className="flex-1 rounded-t bg-[var(--brand-apricot)]"
+                  className="flex-1 rounded-t bg-[var(--brand-blue)]"
                   style={{ height: '100%' }}
                 />
               </div>
@@ -178,14 +177,14 @@ export default function HeroProductVisual() {
           className="absolute -right-3 sm:-right-6 -bottom-8 w-[124px] sm:w-[136px] rounded-[20px] border border-[var(--separator)] bg-[var(--brand-graphite)] shadow-[0_24px_48px_rgba(0,0,0,0.6)] p-3 hidden sm:block"
           aria-hidden="true"
         >
-          <div className="text-[8px] font-bold tracking-[0.12em] text-[var(--brand-glacier)]">
+          <div className="text-[8px] font-bold tracking-[0.12em] text-[var(--brand-ice)]">
             TODAY
           </div>
           <div className="text-[10.5px] font-semibold leading-snug text-[var(--label-primary)] mt-1">
             Record a 20-second intro
           </div>
           <div className="h-1 rounded-full bg-[var(--bg-tertiary)] mt-2.5">
-            <div className="h-1 w-[62%] rounded-full bg-[var(--brand-apricot)]" />
+            <div className="h-1 w-[62%] rounded-full bg-[var(--brand-blue)]" />
           </div>
           <div className="text-[8.5px] text-[var(--label-secondary)] mt-1.5">
             Day 12 · daily challenge
