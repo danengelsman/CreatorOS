@@ -1,10 +1,10 @@
 // Packaging — the title, thumbnail concept, and hook a creator locks in
-// BEFORE scripting (the Packaging step of the CreatorOS workflow).
+// BEFORE scripting (the Packaging step of the Bravlo workflow).
 //
 // Both creator-workflow researches behind the Workflow Framework agreed on
 // one thing above everything else: successful creators decide the title,
 // thumbnail, and opening hook before they film, so the video is made to
-// deliver on the promise its packaging makes. CreatorOS had no surface for
+// deliver on the promise its packaging makes. Bravlo had no surface for
 // that step at all; this module is its saved form.
 //
 // Packaging persists on the project document at `data.packaging` and rides

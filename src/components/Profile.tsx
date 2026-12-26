@@ -1,3 +1,4 @@
+import { planName } from '../lib/brand';
 import React, { useState, useRef } from 'react';
 import {
   UserCircle as User,
@@ -246,7 +247,7 @@ export default function Profile({
                 </h1>
                 <div className="flex gap-2 items-center">
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium text-[var(--label-secondary)] bg-[var(--bg-secondary)] border border-[var(--separator)]">
-                    Free Plan
+                    {planName(userData?.subscriptionTier)}
                   </span>
                 </div>
               </div>
@@ -428,7 +429,7 @@ export default function Profile({
                 <span className="text-[17px] font-medium">Current Plan</span>
               </div>
               <span className="text-[17px] font-serif italic text-[var(--label-primary)]">
-                Free Plan
+                {planName(userData?.subscriptionTier)}
               </span>
             </div>
             <div className="p-4 flex items-center justify-between">

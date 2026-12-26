@@ -5,7 +5,7 @@ import BrandIcon from '../BrandIcon';
 /**
  * HeroProductVisual — a stylized, pure JSX/CSS preview of the real app,
  * shown in the landing hero under the CTAs. It is an illustration built
- * from real CreatorOS features (Today, Roadmap packaging step, AI Coach,
+ * from real Bravlo features (Today, Roadmap packaging step, AI Coach,
  * Metrics) — not a screenshot, and it carries no user data.
  *
  * Palette: Copper Glacier brand variables only (copper / apricot /
@@ -32,7 +32,7 @@ export default function HeroProductVisual() {
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
       className="relative max-w-4xl mx-auto mt-16 sm:mt-20 text-left"
       role="img"
-      aria-label="Preview of the CreatorOS workspace: a roadmap at the packaging step, today's small step, an AI coach note, and a metrics chart."
+      aria-label="Preview of the Bravlo workspace: a roadmap at the packaging step, today's small step, an AI coach note, and a metrics chart."
     >
       {/* Quiet static depth behind the frame — a faint brand tint, no glow orbs */}
       <div
@@ -60,7 +60,7 @@ export default function HeroProductVisual() {
             <span className="w-2.5 h-2.5 rounded-full bg-[var(--label-tertiary)] inline-block" />
             <span className="w-2.5 h-2.5 rounded-full bg-[var(--label-tertiary)] inline-block" />
             <span className="ml-3 text-[10px] font-medium text-[var(--label-tertiary)]">
-              CreatorOS — your workspace
+              Bravlo — your workspace
             </span>
           </div>
 
@@ -71,8 +71,8 @@ export default function HeroProductVisual() {
                 <span className="p-1 bg-[var(--accent)]/10 rounded-md text-[var(--accent)]">
                   <BrandIcon size={14} strokeWidth={2} />
                 </span>
-                <span className="text-[11px] font-bold tracking-tight text-[var(--label-primary)]">
-                  CreatorOS
+                <span className="font-serif text-[11px] font-bold tracking-[-0.02em] text-[var(--label-primary)]">
+                  Bravlo
                 </span>
               </div>
               <div className="space-y-1 text-[10.5px] font-medium">

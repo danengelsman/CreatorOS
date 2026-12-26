@@ -1,6 +1,6 @@
 {
-  "name": "creator-os",
-  "description": "CreatorOS - The operating system for creators. Go from zero to your first dollar.",
+  "name": "bravlo-web",
+  "description": "Bravlo helps YouTube creators go from their first idea to their first dollar.",
   "private": true,
   "version": "0.1.0-beta",
   "type": "module",

@@ -277,7 +277,7 @@ export default function Login({
             onClick={() => navigate && navigate('/')}
           >
             <BrandIcon size={32} strokeWidth={1.5} className="text-[var(--accent)]" />
-            <span className="text-[24px] font-bold tracking-tight">CreatorOS</span>
+            <span className="font-serif text-[24px] font-bold tracking-[-0.02em]">Bravlo</span>
           </div>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -285,11 +285,11 @@ export default function Login({
             transition={{ duration: 0.8, delay: 0.2 }}
           >
             <h1 className="font-serif text-[44px] xl:text-[54px] font-semibold tracking-[-0.015em] leading-tight mb-6">
-              The OS for Modern Creators.
+              From your first idea to your first dollar.
             </h1>
             <p className="text-[20px] text-[var(--label-secondary)] leading-relaxed max-w-xl mb-12 font-medium">
-              Automate your workflow, generate high-quality content, and scale your audience with
-              AI.
+              Plan your next YouTube video, write the script and see what’s working with your
+              audience.
             </p>
             <div className="flex flex-col gap-6">
               <FeatureItem
@@ -331,9 +331,7 @@ export default function Login({
               >
                 <BrandIcon size={40} strokeWidth={1.5} className="text-[var(--accent)]" />
               </div>
-              <h1 className="font-serif text-[36px] font-semibold tracking-[-0.015em] mb-1">
-                CreatorOS
-              </h1>
+              <h1 className="font-serif text-[36px] font-bold tracking-[-0.015em] mb-1">Bravlo</h1>
               <p className="text-[17px] text-[var(--label-secondary)] font-medium">
                 Your AI Creator Workspace
               </p>

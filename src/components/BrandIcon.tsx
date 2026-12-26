@@ -65,7 +65,7 @@ export default function BrandIcon({
   return (
     <div className="relative flex items-center justify-center">
       <img
-        src={`/brand/logos/creatoros-mark-${variant}.svg`}
+        src={`/brand/logos/bravlo-mark-${variant}.svg`}
         width={size}
         height={size}
         alt={alt}

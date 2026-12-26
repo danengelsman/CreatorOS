@@ -150,7 +150,7 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
   const currentScreenName =
     NAV_ITEMS.filter((item) => location.pathname.startsWith(item.path)).sort(
       (a, b) => b.path.length - a.path.length,
-    )[0]?.label ?? 'CreatorOS';
+    )[0]?.label ?? 'Bravlo';
 
   // Same pipeline-column counts the Studio page and hub lists use, so the
   // side panel's stepper agrees with the columns it labels. The panel's
@@ -244,8 +244,8 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
                 <div className="flex lg:hidden items-center justify-between pb-2 border-b border-white/10">
                   <div className="flex items-center gap-2 text-[var(--accent)]">
                     <Menu size={24} strokeWidth={1.5} />
-                    <span className="font-bold text-lg tracking-tight text-[var(--label-primary)]">
-                      Creator<span className="text-[var(--accent)]">OS</span>
+                    <span className="font-serif font-bold text-lg tracking-[-0.02em] text-[var(--label-primary)]">
+                      Bravlo
                     </span>
                   </div>
                   <button
@@ -309,16 +309,15 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
 
       {/* Persistent Desktop Sidebar matching 3D Mockup */}
       <aside className="hidden lg:flex flex-col w-64 bg-[var(--surface-2)] border-r border-white/10 shrink-0 h-screen select-none z-30">
-        {/* Brand Wordmark & Hexagon Icon */}
+        {/* Brand wordmark */}
         <div className="h-16 flex items-center px-5 border-b border-white/10 gap-3 shrink-0">
           <BrandIcon size={24} strokeWidth={1.8} className="text-[var(--accent)]" />
           <div className="flex flex-col">
             <div className="flex items-center tracking-tight text-[17px] font-bold">
-              <span className="text-[var(--label-primary)]">Creator</span>
-              <span className="text-[var(--accent)]">OS</span>
+              <span className="font-serif text-[var(--label-primary)]">Bravlo</span>
             </div>
             <span className="text-micro font-semibold tracking-wider text-[var(--label-tertiary)] uppercase">
-              From First Post to First Dollar
+              From first idea to first dollar
             </span>
           </div>
         </div>
@@ -395,8 +394,8 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
               ) : (
                 <Menu size={22} strokeWidth={1.5} />
               )}
-              <span className="font-bold text-lg lg:hidden tracking-tight text-[var(--label-primary)]">
-                Creator<span className="text-[var(--accent)]">OS</span>
+              <span className="font-serif font-bold text-lg lg:hidden tracking-[-0.02em] text-[var(--label-primary)]">
+                Bravlo
               </span>
             </button>
 

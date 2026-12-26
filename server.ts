@@ -109,7 +109,7 @@ if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
     warnings.push('TIKTOK_CLIENT_KEY/SECRET missing — TikTok connect will fail');
   }
 
-  console.log('── CreatorOS boot: credential check ──');
+  console.log('── Bravlo boot: credential check ──');
   console.log(`GEMINI_API_KEY: ${process.env.GEMINI_API_KEY ? 'present' : 'MISSING'}`);
   console.log(
     `FIREBASE_SERVICE_ACCOUNT: ${process.env.FIREBASE_SERVICE_ACCOUNT ? 'present' : 'MISSING'}`,
@@ -183,7 +183,7 @@ async function startServer() {
   (globalThis as any).__creatoros_app = app;
   const PORT = 3000;
 
-  // F1.6d — Restrictive CORS. The API is same-origin only (plus CreatorOS
+  // F1.6d — Restrictive CORS. The API is same-origin only (plus Bravlo
   // Vercel preview deployments). Requests without an Origin (curl, mobile)
   // pass through — they still hit route-level auth below.
   const ALLOWED_ORIGINS = [process.env.APP_URL, 'https://creator-os-delta-lilac.vercel.app'].filter(

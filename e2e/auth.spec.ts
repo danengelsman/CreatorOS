@@ -18,7 +18,7 @@ import {
  * conventions: placeholder-driven inputs + button[type="submit"]).
  */
 
-test.describe('CreatorOS auth harness (emulator only)', () => {
+test.describe('Bravlo auth harness (emulator only)', () => {
   test('createEmulatorUser / signInEmulatorUser / requestPasswordReset drive the Auth emulator REST API', async () => {
     const email = uniqueEmulatorEmail('auth');
 

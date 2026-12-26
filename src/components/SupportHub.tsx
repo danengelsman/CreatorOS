@@ -1,3 +1,4 @@
+import { planName } from '../lib/brand';
 import { apiFetch } from '../firebase';
 import React, { useState, useEffect } from 'react';
 import {
@@ -105,14 +106,14 @@ export default function SupportHub({ user }: { user: any }) {
     setIsGenerating(true);
     try {
       const prompt = `
-        You are a highly professional customer support agent for "CreatorOS", a premium AI platform for content creators.
+        You are a highly professional customer support agent for "Bravlo", a premium AI platform for content creators.
         A user has submitted the following support ticket:
         
-        User Context: ${ticket.userData?.displayName || 'Anonymous'} (${ticket.userData?.subscriptionTier || 'Free'} plan)
+        User Context: ${ticket.userData?.displayName || 'Anonymous'} (${planName(ticket.userData?.subscriptionTier)} plan)
         Subject: ${ticket.subject}
         Message: ${ticket.message}
         
-        Provide a high-assurance, empathetic, and professional response that aligns with the premium brand "CreatorOS".
+        Provide a high-assurance, empathetic, and professional response that aligns with the premium brand "Bravlo".
         The response should be helpful, concise, and technical where necessary.
       `;
 
@@ -277,7 +278,7 @@ export default function SupportHub({ user }: { user: any }) {
                           {ticket.createdAt?.toDate().toLocaleDateString()}
                         </span>
                         <span className="uppercase font-bold tracking-widest">
-                          {ticket.userData?.subscriptionTier || 'Free'}
+                          {planName(ticket.userData?.subscriptionTier)}
                         </span>
                       </div>
                     </div>
@@ -695,7 +696,7 @@ export default function SupportHub({ user }: { user: any }) {
                         rel="noopener noreferrer"
                         className="text-[13px] font-mono font-bold mt-1 text-[var(--accent)] hover:underline break-all inline-block"
                       >
-                        creator-os-delta-lilac.vercel.app
+                        Open Bravlo
                       </a>
                       <p className="text-[11px] text-[var(--label-secondary)] mt-1">
                         Hosted on Vercel

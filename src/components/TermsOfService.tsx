@@ -42,9 +42,9 @@ export default function TermsOfService({ onBack }: { onBack: () => void }) {
               1. Acceptance of Terms
             </h2>
             <p>
-              By accessing or using CreatorOS (transitioning to the name Bravlo), you agree to be
-              bound by these Terms of Service and all applicable laws and regulations. If you do not
-              agree with any of these terms, do not access or use the service.
+              By accessing or using Bravlo, you agree to be bound by these Terms of Service and all
+              applicable laws and regulations. If you do not agree with any of these terms, do not
+              access or use the service.
             </p>
           </section>
 
@@ -53,9 +53,9 @@ export default function TermsOfService({ onBack }: { onBack: () => void }) {
               2. YouTube API Services
             </h2>
             <p>
-              CreatorOS uses YouTube API Services to display read-only channel and video analytics
-              when you connect your YouTube account. By connecting your YouTube channel or using
-              YouTube-connected features in CreatorOS, you also agree to be bound by the{' '}
+              Bravlo uses YouTube API Services to display read-only channel and video analytics when
+              you connect your YouTube account. By connecting your YouTube channel or using
+              YouTube-connected features in Bravlo, you also agree to be bound by the{' '}
               <a
                 href="https://www.youtube.com/t/terms"
                 target="_blank"
@@ -84,7 +84,7 @@ export default function TermsOfService({ onBack }: { onBack: () => void }) {
               4. AI-Generated Content
             </h2>
             <p>
-              CreatorOS provides tools for planning, writing, and rendering content using artificial
+              Bravlo provides tools for planning, writing, and rendering content using artificial
               intelligence. You retain ownership of the scripts, projects, and content you create,
               while acknowledging that AI-generated outputs may resemble outputs generated for other
               users and should be reviewed for accuracy before publication.
@@ -96,7 +96,7 @@ export default function TermsOfService({ onBack }: { onBack: () => void }) {
               5. Prohibited Uses
             </h2>
             <p>
-              You may not use CreatorOS for any unlawful or unauthorized purpose, to abuse or
+              You may not use Bravlo for any unlawful or unauthorized purpose, to abuse or
               circumvent rate limits or security controls, or to generate content that is unlawful,
               abusive, or infringes the rights of others.
             </p>
@@ -107,10 +107,10 @@ export default function TermsOfService({ onBack }: { onBack: () => void }) {
               6. Beta Access and Future Pricing
             </h2>
             <p>
-              CreatorOS is currently offered in free early-access beta ($0) with no payment
-              processing or recurring subscription charges active today. If paid plans are
-              introduced in the future, you will receive clear advance notice and will never be
-              charged unless you explicitly opt in to a paid subscription.
+              Bravlo is currently offered in free early-access beta ($0) with no payment processing
+              or recurring subscription charges active today. If paid plans are introduced in the
+              future, you will receive clear advance notice and will never be charged unless you
+              explicitly opt in to a paid subscription.
             </p>
           </section>
 
@@ -123,7 +123,7 @@ export default function TermsOfService({ onBack }: { onBack: () => void }) {
               violates these Terms of Service or threatens platform security. Questions regarding
               these Terms can be sent to{' '}
               <a
-                href="mailto:danengelsman@gmail.com?subject=CreatorOS%20Terms%20Question"
+                href="mailto:danengelsman@gmail.com?subject=Bravlo%20Terms%20Question"
                 className="text-[var(--accent)] font-bold underline"
               >
                 danengelsman@gmail.com

@@ -227,7 +227,7 @@ describe('POST /api/publish', () => {
       expect(res.status).toBe(501);
       expect(await res.json()).toEqual({
         error:
-          'Publishing from CreatorOS is not available. Publish directly on the destination platform instead.',
+          'Publishing from Bravlo is not available. Publish directly on the destination platform instead.',
       });
     }
     expect(fsState.listIntegrations).not.toHaveBeenCalled();

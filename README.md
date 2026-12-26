@@ -1,10 +1,8 @@
-# CreatorOS
+# Bravlo
 
 **From your first idea to your first dollar.**
 
-> **CreatorOS is becoming Bravlo.** Same product, same beta, new name — CreatorOS was already used by several other creator platforms, and Bravlo gives us a distinctive name of our own. The repository keeps the CreatorOS name internally during the transition.
-
-CreatorOS is a workspace for day-zero YouTube creators — people starting a channel from zero who need one place to go from an idea to a finished video.
+Bravlo is a workspace for day-zero YouTube creators — people starting a channel from zero who need one place to go from an idea to a finished video.
 
 The creation pipeline is built and working today:
 
@@ -45,7 +43,7 @@ The creation pipeline is built and working today:
 
 ### 📈 Growth & Analytics
 
-- **Home & Roadmap:** A visualised path from starting out to major milestones, with monetization-readiness guidance scaled to where you are (0–1K, 1K–10K, etc.). This is guidance, not revenue tracking — CreatorOS does not yet see or record money you earn.
+- **Home & Roadmap:** A visualised path from starting out to major milestones, with monetization-readiness guidance scaled to where you are (0–1K, 1K–10K, etc.). This is guidance, not revenue tracking — Bravlo does not yet see or record money you earn.
 - **Dashboard & Reports:** A unified view of your projects and content performance, with **YouTube** analytics for connected channels. TikTok analytics are **not** shipped (see Roadmap).
 
 ### ⚙️ System & Settings
@@ -131,7 +129,7 @@ npm run lint        # TypeScript type check + ESLint
 
 ## 🧠 AI Capabilities
 
-CreatorOS uses the **Gemini 3** family for responsive generative tasks, and **Replicate** for video:
+Bravlo uses the **Gemini 3** family for responsive generative tasks, and **Replicate** for video:
 
 - **Text & Script Generation:** Writing, polishing, and adapting video scripts.
 - **Structural Analysis:** The Retention Lab and Scene Planner parse creative text and output strict JSON structures for visual beat mapping and retention scoring.
@@ -144,9 +142,9 @@ These are planned or in progress. They are **not** in the product today, and not
 
 - **One-click publishing to YouTube** — today you download the finished MP4 and upload it yourself. Background one-click integrations with major platforms, with verified (not self-reported) metrics, are the planned direction.
 - **Billing & subscriptions** — there is no payment system in the product today and no way to manage a subscription. The planned model is $19/mo, starting when a creator reaches YouTube monetization eligibility (1,000 subscribers + 4,000 watch hours), after a 30-day gift window.
-- **Revenue / monetization tracking** — Home and the Roadmap give monetization guidance only; CreatorOS does not yet track earnings.
+- **Revenue / monetization tracking** — Home and the Roadmap give monetization guidance only; Bravlo does not yet track earnings.
 - **A real creator community** — the Community screen currently shows sample data (a placeholder leaderboard and feed). There is no chat and no live community backend yet.
-- **TikTok analytics** — TikTok OAuth scaffolding exists, but no real TikTok data flows into reports yet. CreatorOS is YouTube-only in practice today.
+- **TikTok analytics** — TikTok OAuth scaffolding exists, but no real TikTok data flows into reports yet. Bravlo is YouTube-only in practice today.
 - **Google app verification** — verification is still pending, which currently limits YouTube channel connections for creators other than the app owner.
 - **Voice cloning** — planned as a self-hosted, open-source addition; not shipped.
 - **A metrics page based on real past-posting performance**, with improvement recommendations — planned, building on the YouTube analytics already connected.

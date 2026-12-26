@@ -1,3 +1,4 @@
+import { PLAN_NAMES } from '../lib/brand';
 import { apiFetch, auth } from '../firebase';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
@@ -889,7 +890,7 @@ export default function Create({
 
   const handleFormat = async (targetPlatformId: string, label: string, isPro?: boolean) => {
     if (isPro) {
-      showToast(`Upgrade to Pro to unlock formatting for ${label}`);
+      showToast(`Formatting for ${label} is a ${PLAN_NAMES.pro} feature.`);
       return;
     }
     setPlatform(targetPlatformId);
@@ -1439,7 +1440,7 @@ export default function Create({
           >
             <div className="bg-[var(--system-green)] text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-3">
               <CheckCircle2 size={20} strokeWidth={1.5} />
-              <span className="font-bold tracking-tight">Saved to CreatorOS</span>
+              <span className="font-bold tracking-tight">Saved to Bravlo</span>
             </div>
           </motion.div>
         )}
