@@ -15,7 +15,7 @@ export default function LandingHero({ onSignIn }: LandingHeroProps) {
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(ellipse 70% 45% at 50% 0%, color-mix(in srgb, var(--brand-ice) 7%, transparent), transparent 70%), radial-gradient(ellipse 55% 40% at 50% 100%, color-mix(in srgb, var(--brand-deep-blue) 6%, transparent), transparent 70%)',
+            'radial-gradient(ellipse 70% 45% at 50% 0%, color-mix(in srgb, var(--brand-glacier) 7%, transparent), transparent 70%), radial-gradient(ellipse 55% 40% at 50% 100%, color-mix(in srgb, var(--brand-copper) 6%, transparent), transparent 70%)',
         }}
       />
 
@@ -41,7 +41,7 @@ export default function LandingHero({ onSignIn }: LandingHeroProps) {
         >
           From your first idea <br className="hidden sm:block" />
           to your{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--brand-deep-blue)] via-[var(--brand-blue)] to-[var(--brand-ice)] animate-gradient-x">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--brand-copper)] via-[var(--brand-apricot)] to-[var(--brand-glacier)] animate-gradient-x">
             first dollar
           </span>
           .

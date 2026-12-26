@@ -31,15 +31,16 @@ describe('Stack B assets', () => {
   it('ships the flat, outlined logos without a font dependency', () => {
     for (const variant of ['horizontal', 'stacked', 'stack-b']) {
       const svg = readFileSync(`public/brand/logos/${variant}-primary.svg`, 'utf8');
-      expect(svg).toContain('#00B4FF');
-      expect(svg).toContain('#FFFFFF');
+      expect(svg).toContain('#9C7358');
+      expect(svg).toContain('#8FBCCB');
+      if (variant !== 'stack-b') expect(svg).toContain('#E9E4DB');
       expect(svg).not.toMatch(/<(text|linearGradient|radialGradient|filter)\b/i);
     }
   });
 
-  it('uses the same navy for the browser and installed app and provides both icon sizes', () => {
+  it('uses the same obsidian background for the browser and installed app and provides both icon sizes', () => {
     const manifest = JSON.parse(readFileSync('public/brand/manifest.webmanifest', 'utf8'));
-    expect(manifest.theme_color).toBe('#0B1220');
+    expect(manifest.theme_color).toBe('#050507');
     expect(manifest.background_color).toBe(manifest.theme_color);
     expect(readFileSync('index.html', 'utf8')).toContain(
       `name="theme-color" content="${manifest.theme_color}"`,

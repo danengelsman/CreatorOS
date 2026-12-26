@@ -1,7 +1,13 @@
+/* Bravlo Stack B • Copper Glacier */
 :root {
-  --bravlo-primary: #00b4ff;
-  --bravlo-secondary: #ffffff;
-  --bravlo-obsidian: #0b1220;
-  --bravlo-graphite: #1b2433;
-  --bravlo-slate: #334155;
+  --brand-copper: #9c7358;
+  --brand-apricot: #c69a7a;
+  --brand-glacier: #8fbccb;
+  --brand-porcelain: #e9e4db;
+  --brand-obsidian: #050507;
+  --brand-midnight: #0a0a0f;
+  --brand-graphite: #12121a;
+  --brand-line: #28282f;
+  --brand-copper-shadow: #72503e;
+  --brand-glacier-shadow: #507c8b;
 }
