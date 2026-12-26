@@ -332,8 +332,8 @@ export default function Login({
                 <BrandIcon size={40} strokeWidth={1.5} className="text-[var(--accent)]" />
               </div>
               <h1 className="font-serif text-[36px] font-bold tracking-[-0.015em] mb-1">Bravlo</h1>
-              <p className="text-[17px] text-[var(--label-secondary)] font-medium">
-                Your AI Creator Workspace
+              <p className="text-[16px] text-[var(--label-secondary)] font-medium">
+                The Creator Operating System
               </p>
             </div>
 
@@ -341,7 +341,7 @@ export default function Login({
               <h2 className="font-serif text-[30px] font-semibold tracking-[-0.015em] mb-1">
                 {headings[view].title}
               </h2>
-              <p className="text-[17px] text-[var(--label-secondary)] font-medium">
+              <p className="text-[16px] text-[var(--label-secondary)] font-medium">
                 {headings[view].subtitle}
               </p>
             </div>
@@ -602,7 +602,7 @@ export default function Login({
             )}
 
             <div className="mt-8 pt-8 border-t border-[var(--separator)] space-y-4">
-              <p className="text-[12px] text-[var(--label-tertiary)] leading-relaxed font-medium">
+              <p className="text-[12px] text-[var(--label-secondary)] leading-relaxed font-medium text-balance">
                 By continuing, you agree to our{' '}
                 <a
                   href="/terms"
@@ -619,7 +619,7 @@ export default function Login({
                 </a>
                 .
               </p>
-              <MadeWithLove className="justify-start text-[11px]" />
+              <MadeWithLove className="text-[11px]" />
             </div>
           </div>
         </motion.div>
