@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import BrandIcon from '../BrandIcon';
+import BrandLockup from '../BrandLockup';
 
 /**
  * HeroProductVisual — a stylized, pure JSX/CSS preview of the real app,
@@ -66,13 +66,8 @@ export default function HeroProductVisual() {
           <div className="flex">
             {/* Sidebar */}
             <div className="w-[27%] shrink-0 bg-[var(--brand-midnight)] border-r border-[var(--separator)] px-3 py-4 hidden min-[480px]:block">
-              <div className="flex items-center gap-2 mb-4">
-                <span className="p-1 bg-[var(--accent)]/10 rounded-md text-[var(--accent)]">
-                  <BrandIcon size={14} strokeWidth={2} />
-                </span>
-                <span className="font-serif text-[11px] font-bold tracking-[-0.02em] text-[var(--label-primary)]">
-                  Bravlo
-                </span>
+              <div className="mb-4">
+                <BrandLockup width={120} />
               </div>
               <div className="space-y-1 text-[10.5px] font-medium">
                 <div className="px-2 py-1.5 rounded-lg bg-[var(--accent-soft)] text-[var(--label-primary)] font-semibold">

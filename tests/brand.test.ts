@@ -26,3 +26,30 @@ describe('Bravlo product naming', () => {
     expect(listings[0].offers.price).toBe('0');
   });
 });
+
+describe('Stack B assets', () => {
+  it('ships the flat, outlined logos without a font dependency', () => {
+    for (const variant of ['horizontal', 'stacked', 'stack-b']) {
+      const svg = readFileSync(`public/brand/logos/${variant}-primary.svg`, 'utf8');
+      expect(svg).toContain('#00B4FF');
+      expect(svg).toContain('#FFFFFF');
+      expect(svg).not.toMatch(/<(text|linearGradient|radialGradient|filter)\b/i);
+    }
+  });
+
+  it('uses the same navy for the browser and installed app and provides both icon sizes', () => {
+    const manifest = JSON.parse(readFileSync('public/brand/manifest.webmanifest', 'utf8'));
+    expect(manifest.theme_color).toBe('#0B1220');
+    expect(manifest.background_color).toBe(manifest.theme_color);
+    expect(readFileSync('index.html', 'utf8')).toContain(
+      `name="theme-color" content="${manifest.theme_color}"`,
+    );
+    for (const size of [192, 512]) {
+      const icon = manifest.icons.find(
+        (entry: { sizes: string }) => entry.sizes === `${size}x${size}`,
+      );
+      const png = readFileSync(`public/brand/${icon.src}`);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
+    }
+  });
+});

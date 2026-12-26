@@ -1,11 +1,18 @@
-import BrandIcon from './BrandIcon';
-
-/** Shared name and mark for public navigation and the footer. */
-export default function BrandLockup() {
+/** Use the kit's outlined lettering so the logo is independent of installed fonts. */
+export default function BrandLockup({
+  width = 160,
+  stacked = false,
+}: {
+  width?: number;
+  stacked?: boolean;
+}) {
   return (
-    <div className="inline-flex items-center gap-2">
-      <BrandIcon size={30} />
-      <div className="font-serif font-bold text-[26px] tracking-[-0.02em]">Bravlo</div>
-    </div>
+    <img
+      src={stacked ? '/brand/logos/stacked-primary.svg' : '/brand/logos/horizontal-primary.svg'}
+      width={width}
+      height={stacked ? width : width * 0.3}
+      className="block max-w-full h-auto"
+      alt="Bravlo"
+    />
   );
 }

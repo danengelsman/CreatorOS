@@ -23,7 +23,7 @@ import {
   EyeSlash,
 } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
-import BrandIcon from './BrandIcon';
+import BrandLockup from './BrandLockup';
 import MadeWithLove from './MadeWithLove';
 
 /** localStorage key for the "Remember email" checkbox (Phase A). */
@@ -276,8 +276,7 @@ export default function Login({
             className="flex items-center gap-3 mb-16 cursor-pointer hover:opacity-80 transition-opacity"
             onClick={() => navigate && navigate('/')}
           >
-            <BrandIcon size={32} strokeWidth={1.5} className="text-[var(--accent)]" />
-            <span className="font-serif text-[24px] font-bold tracking-[-0.02em]">Bravlo</span>
+            <BrandLockup />
           </div>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -325,13 +324,11 @@ export default function Login({
         >
           <div className="ios-card bg-[var(--bg-tertiary)] p-8 sm:p-12 ios-elevated text-center border-t border-[var(--separator)]">
             <div className="sm:hidden mb-10">
-              <div
-                className="w-20 h-20 bg-[var(--bg-secondary)] rounded-[22px] flex items-center justify-center mx-auto mb-6 border border-[var(--separator)] shadow-sm cursor-pointer hover:opacity-80 transition-opacity"
-                onClick={() => navigate && navigate('/')}
-              >
-                <BrandIcon size={40} strokeWidth={1.5} className="text-[var(--accent)]" />
-              </div>
-              <h1 className="font-serif text-[36px] font-bold tracking-[-0.015em] mb-1">Bravlo</h1>
+              <h1 className="mb-1">
+                <a href="/" aria-label="Bravlo home" className="inline-block">
+                  <BrandLockup stacked width={144} />
+                </a>
+              </h1>
               <p className="text-[16px] text-[var(--label-secondary)] font-medium">
                 The Creator Operating System
               </p>

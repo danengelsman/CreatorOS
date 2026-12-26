@@ -35,7 +35,7 @@ export default function LandingHeader({
           </div>
 
           {/* Desktop Links */}
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden lg:flex items-center gap-8">
             <a
               href="#features"
               className="text-[14px] font-semibold text-[var(--label-secondary)] hover:text-[var(--accent)] transition-colors"
@@ -83,7 +83,7 @@ export default function LandingHeader({
 
           {/* Mobile Menu Button */}
           <div
-            className="md:hidden p-2 text-[var(--label-secondary)] cursor-pointer hover:bg-[var(--separator)] rounded-xl transition-colors"
+            className="lg:hidden p-2 text-[var(--label-secondary)] cursor-pointer hover:bg-[var(--separator)] rounded-xl transition-colors"
             role="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           >
@@ -101,14 +101,14 @@ export default function LandingHeader({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="fixed inset-0 z-80 bg-black/40 backdrop-blur-md md:hidden"
+              className="fixed inset-0 z-80 bg-black/40 backdrop-blur-md lg:hidden"
             />
             <motion.div
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed top-0 right-0 bottom-0 w-[80%] max-w-[360px] z-[90] bg-[var(--bg-secondary)] border-l border-[var(--separator)] p-6 pt-24 flex flex-col gap-6 md:hidden shadow-2xl"
+              className="fixed top-0 right-0 bottom-0 w-[80%] max-w-[360px] z-[90] bg-[var(--bg-secondary)] border-l border-[var(--separator)] p-6 pt-24 flex flex-col gap-6 lg:hidden shadow-2xl"
             >
               <div className="flex flex-col gap-4">
                 <a

@@ -30,7 +30,7 @@ import { watchRoadmapOffer } from '@/services/roadmapOffer';
 import { type RoadmapOffer } from '@/roadmapOffer';
 import VerificationBanner from '@/components/VerificationBanner';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
-import BrandIcon from '@/components/BrandIcon';
+import BrandLockup from '@/components/BrandLockup';
 import MadeWithLove from '@/components/MadeWithLove';
 import { ContentStudioWorkflow } from '@/components/ContentStudioWorkflow';
 import {
@@ -310,16 +310,11 @@ export default function LayoutShell({ children, user }: { children: React.ReactN
       {/* Persistent Desktop Sidebar matching 3D Mockup */}
       <aside className="hidden lg:flex flex-col w-64 bg-[var(--surface-2)] border-r border-white/10 shrink-0 h-screen select-none z-30">
         {/* Brand wordmark */}
-        <div className="h-16 flex items-center px-5 border-b border-white/10 gap-3 shrink-0">
-          <BrandIcon size={24} strokeWidth={1.8} className="text-[var(--accent)]" />
-          <div className="flex flex-col">
-            <div className="flex items-center tracking-tight text-[17px] font-bold">
-              <span className="font-serif text-[var(--label-primary)]">Bravlo</span>
-            </div>
-            <span className="text-micro font-semibold tracking-wider text-[var(--label-tertiary)] uppercase">
-              From first idea to first dollar
-            </span>
-          </div>
+        <div className="flex flex-col items-start px-5 py-3 border-b border-white/10 shrink-0">
+          <BrandLockup />
+          <span className="text-micro font-semibold tracking-wider text-[var(--label-secondary)] uppercase">
+            From first idea to first dollar
+          </span>
         </div>
 
         {/* Navigation list */}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from '../lib/utils';
 
-export type BrandIconVariant = 'signature' | 'flat' | 'white' | 'black' | 'blue' | 'glyph';
+export type BrandIconVariant = 'signature' | 'glyph';
 
 interface BrandIconProps {
   className?: string;
@@ -62,21 +62,12 @@ export default function BrandIcon({
   }
 
   return (
-    <div className="relative flex items-center justify-center">
-      <img
-        src={`/brand/logos/bravlo-mark-${variant}.svg`}
-        width={size}
-        height={size}
-        alt={alt}
-        className={cn('relative z-10', className)}
-        style={{
-          objectFit: 'contain',
-          ...(glow ? { filter: 'drop-shadow(0 0 5px rgba(0, 180, 255, 0.35))' } : {}),
-        }}
-      />
-      {glow && (
-        <div className="absolute inset-0 bg-[var(--brand-deep-blue)] opacity-20 blur-[8px] rounded-full animate-pulse" />
-      )}
-    </div>
+    <img
+      src="/brand/logos/stack-b-primary.svg"
+      width={size}
+      height={size}
+      alt={alt}
+      className={cn('object-contain', className)}
+    />
   );
 }

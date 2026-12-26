@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 @import 'tailwindcss';
+@import './styles/brand.css';
 
 @theme {
   --font-sans:
@@ -30,19 +31,19 @@
     --text-caption: 12px;
 
     /* Layered Surfaces */
-    --surface-1: #081220;
+    --surface-1: var(--bravlo-obsidian);
     --surface-2: #0d1929;
-    --surface-3: #1b2433;
+    --surface-3: var(--bravlo-graphite);
     --surface-glass: rgba(27, 36, 51, 0.7);
 
     /* Bravlo Stack B */
     --brand-deep-blue: #009ddb;
-    --brand-blue: #00b4ff;
+    --brand-blue: var(--bravlo-primary);
     --brand-ice: #a7e6ff;
-    --brand-white: #ffffff;
-    --brand-obsidian: #081220;
+    --brand-white: var(--bravlo-secondary);
+    --brand-obsidian: var(--bravlo-obsidian);
     --brand-midnight: #0d1929;
-    --brand-graphite: #1b2433;
+    --brand-graphite: var(--bravlo-graphite);
     --brand-deep-blue-shadow: #07557b;
     --brand-ice-shadow: #28789e;
     --brand-accent: var(--brand-deep-blue);
@@ -67,7 +68,7 @@
     --label-primary: #ffffff;
     --label-secondary: rgba(255, 255, 255, 0.7);
     --label-tertiary: rgba(255, 255, 255, 0.4);
-    --separator: #334155;
+    --separator: var(--bravlo-slate);
 
     /* System Colors */
     --system-green: #8faa6e;
@@ -119,7 +120,7 @@
       --label-primary: #ffffff;
       --label-secondary: rgba(255, 255, 255, 0.7);
       --label-tertiary: rgba(255, 255, 255, 0.4);
-      --separator: #334155;
+      --separator: var(--bravlo-slate);
     }
   }
 
@@ -207,12 +208,12 @@
 
   /* Standard iOS Material Classes (kept for compatibility) */
   .material-thin {
-    background: rgba(8, 18, 32, 0.72);
+    background: rgba(11, 18, 32, 0.72);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
   }
   .material-regular {
-    background: rgba(8, 18, 32, 0.82);
+    background: rgba(11, 18, 32, 0.82);
     backdrop-filter: blur(30px) saturate(180%);
     -webkit-backdrop-filter: blur(30px) saturate(180%);
   }
