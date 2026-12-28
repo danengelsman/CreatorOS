@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   CircleNotch as Loader2,
@@ -12,11 +12,19 @@ import {
   FilmScript,
   Lightning,
   FloppyDisk as Save,
+  SpeakerHigh,
+  Stop,
 } from '@phosphor-icons/react';
 import { cn } from '../lib/utils';
 import BrandIcon from './BrandIcon';
 import { apiFetch } from '../firebase';
-import { quickPolish, remixContent, generateContentIdeas } from '../services/gemini';
+import {
+  quickPolish,
+  remixContent,
+  generateContentIdeas,
+  generateSpeechWavBytes,
+} from '../services/gemini';
+import { prepareVoiceoverPreviewText } from '../lib/wavAudio';
 import { getFriendlyError } from '../lib/friendlyError';
 
 // Extracted from ContentStudio.tsx
@@ -112,6 +120,56 @@ export default function ContentEditorView({
 
   const [isRecording, setIsRecording] = useState(false);
   const [, setIsTranscribing] = useState(false);
+  const [isGeneratingVoiceover, setIsGeneratingVoiceover] = useState(false);
+  const [voiceoverUrl, setVoiceoverUrl] = useState<string | null>(null);
+  const voiceoverUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    voiceoverUrlRef.current = voiceoverUrl;
+  }, [voiceoverUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (voiceoverUrlRef.current) {
+        try {
+          URL.revokeObjectURL(voiceoverUrlRef.current);
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, []);
+
+  const handlePreviewVoiceover = async () => {
+    if (voiceoverUrl) {
+      try {
+        URL.revokeObjectURL(voiceoverUrl);
+      } catch {
+        // ignore
+      }
+      setVoiceoverUrl(null);
+      return;
+    }
+    const prepared = prepareVoiceoverPreviewText(body);
+    if (!prepared.text) {
+      showToast('Write a script first to preview its voiceover.');
+      return;
+    }
+    setIsGeneratingVoiceover(true);
+    try {
+      const { bytes, mimeType } = await generateSpeechWavBytes(prepared.text);
+      const blob = new Blob([bytes], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      setVoiceoverUrl(url);
+      if (prepared.truncated) {
+        showToast('Previewing the opening section of your script.');
+      }
+    } catch (err: any) {
+      showToast(getFriendlyError(err));
+    } finally {
+      setIsGeneratingVoiceover(false);
+    }
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorder = useRef<MediaRecorder | null>(null);
@@ -502,6 +560,29 @@ export default function ContentEditorView({
         </div>
       </div>
 
+      {voiceoverUrl && (
+        <div className="px-6 py-3 border-t border-[var(--separator)] bg-[var(--bg-secondary)]/60 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[12px] font-semibold text-[var(--label-secondary)] flex items-center gap-1.5">
+            <SpeakerHigh size={15} weight="duotone" className="text-[var(--accent)]" />
+            Voiceover Preview
+          </span>
+          <audio
+            controls
+            autoPlay
+            src={voiceoverUrl}
+            aria-label="Script voiceover preview"
+            className="flex-1 min-w-[220px] h-9"
+          />
+          <button
+            type="button"
+            onClick={() => void handlePreviewVoiceover()}
+            className="text-[12px] font-semibold text-[var(--label-secondary)] hover:text-[var(--label-primary)]"
+          >
+            Close
+          </button>
+        </div>
+      )}
+
       <div className="px-6 py-4 border-t border-[var(--separator)] flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
         <div className="flex flex-wrap gap-2 sm:gap-5 text-[var(--accent)]">
           <button
@@ -538,6 +619,25 @@ export default function ContentEditorView({
             title="Voice Dictation"
           >
             <Mic size={17} strokeWidth={1.5} />
+          </button>
+          <button
+            type="button"
+            onClick={() => void handlePreviewVoiceover()}
+            disabled={isGeneratingVoiceover || (!body.trim() && !voiceoverUrl)}
+            className={cn(
+              'ios-button ios-button-gray px-3',
+              voiceoverUrl && 'text-[var(--accent)] border-[var(--accent)]/40',
+            )}
+            title={voiceoverUrl ? 'Close Voiceover Preview' : 'Preview Voiceover'}
+            aria-label={voiceoverUrl ? 'Close Voiceover Preview' : 'Preview Voiceover'}
+          >
+            {isGeneratingVoiceover ? (
+              <Loader2 size={17} className="animate-spin" />
+            ) : voiceoverUrl ? (
+              <Stop size={17} weight="fill" />
+            ) : (
+              <SpeakerHigh size={17} strokeWidth={1.5} />
+            )}
           </button>
           <button
             onClick={handleGenerateScript}

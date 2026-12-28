@@ -87,6 +87,23 @@ test.describe('CreatorOS End-to-End System Smoke Tests', () => {
     await page.route('**/api/onboarding/**', async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
     });
+    await page.route('**/api/quota/today', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          available: true,
+          usedToday: 0,
+          dailyBudget: 250000,
+          remainingTokens: 250000,
+          clipCost: 60000,
+          assembleCost: 20000,
+          clipsRemaining: 4,
+          assembliesRemaining: 12,
+          retryAfterSeconds: 36000,
+        }),
+      });
+    });
 
     // 1. Mock the Gemini video generation API, extending the established
     //    video-route pattern: submit → two in-progress polls → completed.

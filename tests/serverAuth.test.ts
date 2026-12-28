@@ -344,6 +344,34 @@ describe('protectAIRoute middleware (AI routes)', () => {
     expect(diagRes.status).toBe(429);
     expect(diagRes.headers.get('x-ratelimit-limit')).toBe('10');
   });
+
+  it('serves GET /api/quota/today with real remaining clip and assembly counts without debiting quota', async () => {
+    expect((await get('/api/quota/today')).status).toBe(401);
+
+    fsState.quotaDoc = {
+      uid: 'user-quota-read',
+      day: new Date().toISOString().slice(0, 10),
+      usedToday: 400,
+      routes: {},
+      updated_at: new Date().toISOString(),
+    };
+    const okRes = await get('/api/quota/today', 'valid.user-quota-read');
+    expect(okRes.status).toBe(200);
+    const body = await okRes.json();
+    expect(body.available).toBe(true);
+    expect(body.usedToday).toBe(400);
+    expect(body.dailyBudget).toBe(1000);
+    expect(body.remainingTokens).toBe(600);
+    expect(body.clipCost).toBe(60_000);
+    expect(body.assembleCost).toBe(20_000);
+    expect(body.clipsRemaining).toBe(0);
+    expect(body.retryAfterSeconds).toBeGreaterThan(0);
+
+    fsState.quotaFail = true;
+    const unavailableRes = await get('/api/quota/today', 'valid.user-quota-read');
+    expect(unavailableRes.status).toBe(200);
+    expect((await unavailableRes.json()).available).toBe(false);
+  });
 });
 
 // ---------------------------------------------------------------------------
