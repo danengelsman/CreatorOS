@@ -26,12 +26,8 @@
     <link rel="manifest" href="/brand/manifest.webmanifest" />
     <meta name="theme-color" content="#050507" />
 
-    <style>
-      /* Hide React root by default on landing page */
-      #root:empty {
-        display: none;
-      }
-    </style>
+    <link rel="stylesheet" href="/src/styles/launch.css" />
+    <link rel="preload" as="image" href="/brand/logos/stack-b-primary.svg" />
 
     <!-- Schema.org JSON-LD -->
     <script type="application/ld+json">
@@ -75,7 +71,15 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="bravlo-launch" role="status" aria-label="Opening Bravlo">
+        <img src="/brand/logos/stack-b-primary.svg" width="136" height="136" alt="Bravlo" />
+        <div class="bravlo-launch-feedback">
+          Opening your workspace
+          <div class="bravlo-launch-track" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

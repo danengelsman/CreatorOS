@@ -15,6 +15,7 @@ export const router = createRouter({
   // loading screen used at boot while a route chunk is in flight instead of
   // a blank content area.
   defaultPendingComponent: LoadingScreen,
+  defaultPendingMinMs: 0,
   context: {
     auth: {
       user: null,
