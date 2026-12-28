@@ -1,6 +1,12 @@
-import React, { useState } from 'react';
-import { CircleNotch as Loader2, VideoCamera, Faders } from '@phosphor-icons/react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { CircleNotch as Loader2, VideoCamera, Faders, Gauge } from '@phosphor-icons/react';
 import { cn } from '../lib/utils';
+import { authorizedFetch } from '../firebase';
+import {
+  computeRenderQuotaSummary,
+  isQuotaTodayPayload,
+  type RenderQuotaSummary,
+} from '../lib/quotaSummary';
 import { useVideoGeneration } from '../hooks/useVideoGeneration';
 import { useSceneClipGeneration } from '../hooks/useSceneClipGeneration';
 import { useFinalAssembly } from '../hooks/useFinalAssembly';
@@ -26,6 +32,37 @@ interface VideoStudioProps {
   projectId?: string | null;
 }
 
+export function RenderQuotaBadge({ quota }: { quota: RenderQuotaSummary | null }) {
+  if (!quota) return null;
+  const toneClass =
+    quota.status === 'exhausted'
+      ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+      : quota.status === 'low'
+        ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+        : 'bg-[var(--bg-secondary)] text-[var(--label-secondary)] border-[var(--separator)]';
+
+  const clipsText =
+    quota.clipsRemaining === 0
+      ? '0 clip renders left today'
+      : `${quota.clipsRemaining} ${quota.clipsRemaining === 1 ? 'clip render' : 'clip renders'} left today`;
+
+  return (
+    <div
+      data-testid="daily-render-quota"
+      title={`Daily AI allowance: ${quota.usedToday.toLocaleString()} / ${quota.dailyBudget.toLocaleString()} units used (${quota.assembliesRemaining} assemblies remaining). ${quota.resetHint}.`}
+      className={cn(
+        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold',
+        toneClass,
+      )}
+    >
+      <Gauge size={13} weight="bold" />
+      <span>
+        {clipsText} · {quota.resetHint}
+      </span>
+    </div>
+  );
+}
+
 export default function VideoStudio({
   body,
   title,
@@ -41,6 +78,19 @@ export default function VideoStudio({
   projectId,
 }: VideoStudioProps) {
   const [showSettings, setShowSettings] = useState(false);
+  const [quotaSummary, setQuotaSummary] = useState<RenderQuotaSummary | null>(null);
+
+  const refreshQuota = useCallback(async () => {
+    if (!user?.uid) return;
+    try {
+      const payload = await authorizedFetch('/api/quota/today');
+      if (isQuotaTodayPayload(payload)) {
+        setQuotaSummary(computeRenderQuotaSummary(payload));
+      }
+    } catch {
+      // Non-blocking UI hint: never interrupt studio work if quota check fails.
+    }
+  }, [user?.uid]);
 
   const videoGen = useVideoGeneration({
     body,
@@ -71,6 +121,13 @@ export default function VideoStudio({
     showToast,
   });
 
+  const activeSceneJobs = Object.keys(sceneClips.sceneClipProgress || {}).length;
+  const isAssembling = Boolean(finalAssembly.assemblyProgress);
+
+  useEffect(() => {
+    void refreshQuota();
+  }, [refreshQuota, videoGen.isVideoGenerating, activeSceneJobs, isAssembling]);
+
   return (
     <div className="space-y-4 w-full">
       <StoryboardPanel
@@ -81,6 +138,8 @@ export default function VideoStudio({
         sceneClipProgress={sceneClips.sceneClipProgress}
         onAssembleFinalVideo={user?.uid && projectId ? finalAssembly.assembleFinalVideo : undefined}
         assemblyProgress={finalAssembly.assemblyProgress}
+        quotaSummary={quotaSummary}
+        showToast={showToast}
       />
 
       <div className="flex flex-col gap-4 bg-[var(--bg-tertiary)] p-5 rounded-2xl ios-card">
@@ -89,7 +148,8 @@ export default function VideoStudio({
             <VideoCamera size={24} className="text-[var(--accent)]" weight="fill" />
             <h3 className="font-semibold text-[17px]">Video Studio</h3>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <RenderQuotaBadge quota={quotaSummary} />
             <button
               onClick={() => setShowSettings(!showSettings)}
               className={cn(

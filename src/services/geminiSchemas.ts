@@ -172,6 +172,20 @@ export const titleSuggestionsSchema = z.object({
 });
 export type TitleSuggestions = z.infer<typeof titleSuggestionsSchema>;
 
+// generateReportInsights — channel & video insights grounded in real 28-day YouTube metrics.
+export const reportInsightsSchema = z.object({
+  headline: z.string(),
+  summary: z.string(),
+  insights: z.array(
+    z.object({
+      title: z.string(),
+      observation: z.string(),
+      nextAction: z.string(),
+    }),
+  ),
+});
+export type ReportInsights = z.infer<typeof reportInsightsSchema>;
+
 /** Friendly-retry error thrown when model output violates its contract. */
 export const MODEL_OUTPUT_ERROR = 'The AI returned a malformed response. Please try again.';
 
