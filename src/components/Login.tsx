@@ -23,7 +23,7 @@ import {
   EyeSlash,
 } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
-import BrandIcon from './BrandIcon';
+import BrandLockup from './BrandLockup';
 import MadeWithLove from './MadeWithLove';
 
 /** localStorage key for the "Remember email" checkbox (Phase A). */
@@ -276,8 +276,7 @@ export default function Login({
             className="flex items-center gap-3 mb-16 cursor-pointer hover:opacity-80 transition-opacity"
             onClick={() => navigate && navigate('/')}
           >
-            <BrandIcon size={32} strokeWidth={1.5} className="text-[var(--accent)]" />
-            <span className="text-[24px] font-bold tracking-tight">CreatorOS</span>
+            <BrandLockup />
           </div>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -285,11 +284,11 @@ export default function Login({
             transition={{ duration: 0.8, delay: 0.2 }}
           >
             <h1 className="font-serif text-[44px] xl:text-[54px] font-semibold tracking-[-0.015em] leading-tight mb-6">
-              The OS for Modern Creators.
+              From your first idea to your first dollar.
             </h1>
             <p className="text-[20px] text-[var(--label-secondary)] leading-relaxed max-w-xl mb-12 font-medium">
-              Automate your workflow, generate high-quality content, and scale your audience with
-              AI.
+              Plan your next YouTube video, write the script and see what’s working with your
+              audience.
             </p>
             <div className="flex flex-col gap-6">
               <FeatureItem
@@ -325,17 +324,13 @@ export default function Login({
         >
           <div className="ios-card bg-[var(--bg-tertiary)] p-8 sm:p-12 ios-elevated text-center border-t border-[var(--separator)]">
             <div className="sm:hidden mb-10">
-              <div
-                className="w-20 h-20 bg-[var(--bg-secondary)] rounded-[22px] flex items-center justify-center mx-auto mb-6 border border-[var(--separator)] shadow-sm cursor-pointer hover:opacity-80 transition-opacity"
-                onClick={() => navigate && navigate('/')}
-              >
-                <BrandIcon size={40} strokeWidth={1.5} className="text-[var(--accent)]" />
-              </div>
-              <h1 className="font-serif text-[36px] font-semibold tracking-[-0.015em] mb-1">
-                CreatorOS
+              <h1 className="mb-1">
+                <a href="/" aria-label="Bravlo home" className="inline-block">
+                  <BrandLockup stacked width={144} />
+                </a>
               </h1>
-              <p className="text-[17px] text-[var(--label-secondary)] font-medium">
-                Your AI Creator Workspace
+              <p className="text-[16px] text-[var(--label-secondary)] font-medium">
+                The Creator Operating System
               </p>
             </div>
 
@@ -343,7 +338,7 @@ export default function Login({
               <h2 className="font-serif text-[30px] font-semibold tracking-[-0.015em] mb-1">
                 {headings[view].title}
               </h2>
-              <p className="text-[17px] text-[var(--label-secondary)] font-medium">
+              <p className="text-[16px] text-[var(--label-secondary)] font-medium">
                 {headings[view].subtitle}
               </p>
             </div>
@@ -604,7 +599,7 @@ export default function Login({
             )}
 
             <div className="mt-8 pt-8 border-t border-[var(--separator)] space-y-4">
-              <p className="text-[12px] text-[var(--label-tertiary)] leading-relaxed font-medium">
+              <p className="text-[12px] text-[var(--label-secondary)] leading-relaxed font-medium text-balance">
                 By continuing, you agree to our{' '}
                 <a
                   href="/terms"
@@ -621,7 +616,7 @@ export default function Login({
                 </a>
                 .
               </p>
-              <MadeWithLove className="justify-start text-[11px]" />
+              <MadeWithLove className="text-[11px]" />
             </div>
           </div>
         </motion.div>

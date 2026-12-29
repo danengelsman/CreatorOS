@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight, Check, Fire, Palette } from '@phosphor-icons/react';
-import BrandIcon from '../BrandIcon';
+import BrandLockup from '../BrandLockup';
 import type { FeaturePageData } from './featurePageData';
 
 interface FeaturePageProps {
@@ -19,10 +19,7 @@ export default function FeaturePage({ page, navigate }: FeaturePageProps) {
       <nav className="px-6 h-16 flex items-center border-b border-[var(--separator)]">
         <div className="max-w-5xl mx-auto w-full flex items-center justify-between">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
-            <div className="p-1.5 bg-[var(--accent)]/10 rounded-lg text-[var(--accent)]">
-              <BrandIcon size={20} strokeWidth={2} />
-            </div>
-            <span className="font-bold text-[20px] tracking-tight">CreatorOS</span>
+            <BrandLockup />
           </div>
           <button
             onClick={() => navigate('/')}
@@ -153,7 +150,7 @@ export default function FeaturePage({ page, navigate }: FeaturePageProps) {
               Ready when you are.
             </h2>
             <p className="text-[15px] text-[var(--label-secondary)] font-medium leading-relaxed max-w-md mx-auto">
-              CreatorOS is free during early access. Create your account and this is the first thing
+              Bravlo is free during early access. Create your account and this is the first thing
               waiting for you inside.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
@@ -172,7 +169,7 @@ export default function FeaturePage({ page, navigate }: FeaturePageProps) {
             </div>
           </div>
           <p className="text-center text-[12px] text-[var(--label-tertiary)] font-semibold mt-10">
-            © 2026 CreatorOS. All rights reserved.
+            © 2026 Bravlo. All rights reserved.
           </p>
         </section>
       </main>

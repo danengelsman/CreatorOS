@@ -286,7 +286,7 @@ export default function AvatarGenerator({
   const downloadAvatar = (url: string) => {
     const link = document.createElement('a');
     link.href = url;
-    link.download = `creatoros-avatar-${Date.now()}.png`;
+    link.download = `bravlo-avatar-${Date.now()}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -319,7 +319,7 @@ export default function AvatarGenerator({
             <div>
               <h2 className="text-2xl font-serif font-bold tracking-tight">AI Avatar Generator</h2>
               <p className="text-sm text-[var(--label-secondary)]">
-                Design your digital identity with CreatorOS AI
+                Design your digital identity with Bravlo AI
               </p>
             </div>
           </div>

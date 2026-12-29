@@ -1,6 +1,6 @@
 import React from 'react';
 import { GithubLogo } from '@phosphor-icons/react';
-import BrandIcon from '../BrandIcon';
+import BrandLockup from '../BrandLockup';
 import MadeWithLove from '../MadeWithLove';
 
 interface LandingFooterProps {
@@ -16,10 +16,7 @@ export default function LandingFooter({ navigate }: LandingFooterProps) {
             className="flex items-center gap-2 justify-center sm:justify-start cursor-pointer"
             onClick={() => navigate?.('/')}
           >
-            <div className="p-1.5 bg-[var(--accent)]/10 rounded-lg text-[var(--accent)]">
-              <BrandIcon size={18} />
-            </div>
-            <span className="font-bold text-[19px] tracking-tight">CreatorOS</span>
+            <BrandLockup />
           </div>
           <p className="text-[14px] text-[var(--label-secondary)] font-medium leading-relaxed max-w-xs mx-auto sm:mx-0">
             The simple writing and design workspace built to help you create beautiful content and
@@ -112,7 +109,7 @@ export default function LandingFooter({ navigate }: LandingFooterProps) {
 
       <div className="max-w-7xl mx-auto pt-10 mt-10 border-t border-[var(--separator)] flex flex-col sm:flex-row items-center justify-between gap-4">
         <p className="text-[13px] text-[var(--label-tertiary)] font-semibold">
-          © 2026 CreatorOS. All rights reserved.
+          © 2026 Bravlo. All rights reserved.
         </p>
         <MadeWithLove className="text-[13px]" />
         <a

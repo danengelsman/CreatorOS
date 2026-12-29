@@ -34,7 +34,7 @@
 //   offer record existed, with the user's own checkbox report —
 //   "I put my offer in this video's description" — snapshotted onto
 //   the project by the Mark as Published write, the same honesty
-//   pattern the app already uses for publishing itself (CreatorOS
+//   pattern the app already uses for publishing itself (Bravlo
 //   cannot check a YouTube description, so the report is labeled
 //   self-reported everywhere it is described).
 // - The current step is the first step, in roadmap order, that is not

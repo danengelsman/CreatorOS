@@ -1,15 +1,14 @@
 import React, { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import BrandIcon from '../BrandIcon';
+import BrandLockup from '../BrandLockup';
 
 /**
  * HeroProductVisual — a stylized, pure JSX/CSS preview of the real app,
  * shown in the landing hero under the CTAs. It is an illustration built
- * from real CreatorOS features (Today, Roadmap packaging step, AI Coach,
+ * from real Bravlo features (Today, Roadmap packaging step, AI Coach,
  * Metrics) — not a screenshot, and it carries no user data.
  *
- * Palette: Copper Glacier brand variables only (copper / apricot /
- * glacier on obsidian / midnight / graphite).
+ * Uses the shared Stack B palette.
  */
 export default function HeroProductVisual() {
   const reduceMotion = useReducedMotion();
@@ -32,7 +31,7 @@ export default function HeroProductVisual() {
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
       className="relative max-w-4xl mx-auto mt-16 sm:mt-20 text-left"
       role="img"
-      aria-label="Preview of the CreatorOS workspace: a roadmap at the packaging step, today's small step, an AI coach note, and a metrics chart."
+      aria-label="Preview of the Bravlo workspace: a roadmap at the packaging step, today's small step, an AI coach note, and a metrics chart."
     >
       {/* Quiet static depth behind the frame — a faint brand tint, no glow orbs */}
       <div
@@ -60,20 +59,15 @@ export default function HeroProductVisual() {
             <span className="w-2.5 h-2.5 rounded-full bg-[var(--label-tertiary)] inline-block" />
             <span className="w-2.5 h-2.5 rounded-full bg-[var(--label-tertiary)] inline-block" />
             <span className="ml-3 text-[10px] font-medium text-[var(--label-tertiary)]">
-              CreatorOS — your workspace
+              Bravlo — your workspace
             </span>
           </div>
 
           <div className="flex">
             {/* Sidebar */}
             <div className="w-[27%] shrink-0 bg-[var(--brand-midnight)] border-r border-[var(--separator)] px-3 py-4 hidden min-[480px]:block">
-              <div className="flex items-center gap-2 mb-4">
-                <span className="p-1 bg-[var(--accent)]/10 rounded-md text-[var(--accent)]">
-                  <BrandIcon size={14} strokeWidth={2} />
-                </span>
-                <span className="text-[11px] font-bold tracking-tight text-[var(--label-primary)]">
-                  CreatorOS
-                </span>
+              <div className="mb-4">
+                <BrandLockup width={120} />
               </div>
               <div className="space-y-1 text-[10.5px] font-medium">
                 <div className="px-2 py-1.5 rounded-lg bg-[var(--accent-soft)] text-[var(--label-primary)] font-semibold">
@@ -97,7 +91,7 @@ export default function HeroProductVisual() {
             {/* Main panel */}
             <div className="flex-1 px-4 sm:px-6 py-4 sm:py-5 bg-[var(--brand-obsidian)]">
               <div className="text-[8.5px] sm:text-[9.5px] font-bold tracking-[0.14em] text-[var(--brand-glacier)]">
-                FROM FIRST POST TO FIRST DOLLAR
+                FROM FIRST IDEA TO FIRST DOLLAR
               </div>
               <div className="font-serif text-[17px] sm:text-[21px] font-bold tracking-tight text-[var(--label-primary)] mt-1">
                 Your next video, planned.
@@ -135,7 +129,7 @@ export default function HeroProductVisual() {
                 </span>
               </div>
 
-              {/* Metrics bars — glacier / copper only */}
+              {/* Metrics bars */}
               <div className="flex items-end gap-1.5 h-9 mt-4 px-0.5" aria-hidden="true">
                 <span
                   className="flex-1 rounded-t bg-[var(--bg-tertiary)]"

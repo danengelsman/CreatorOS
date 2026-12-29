@@ -506,7 +506,7 @@ export default function VideoIdeas({
           >
             <div className="bg-emerald-500 text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-3">
               <CheckCircle2 size={20} strokeWidth={1.5} />
-              <span className="font-bold tracking-tight">Saved to CreatorOS Projects</span>
+              <span className="font-bold tracking-tight">Saved to Bravlo Projects</span>
             </div>
           </motion.div>
         )}

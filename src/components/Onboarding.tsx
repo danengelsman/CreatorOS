@@ -634,7 +634,7 @@ export default function Onboarding({ onComplete, isCurrent, user }: OnboardingPr
 
           <div className="z-10 space-y-4 lg:space-y-6">
             <div className="p-2.5 lg:p-3 bg-white/10 backdrop-blur-xl rounded-2xl border border-white/10 w-fit">
-              <BrandIcon size={26} className="text-white animate-pulse" />
+              <BrandIcon size={40} />
             </div>
 
             <div className="space-y-2">

@@ -151,8 +151,8 @@ export const SANDBOX_PRESETS: Record<string, Record<string, any>> = {
 
 export const FAQS = [
   {
-    q: 'Do I need any design or coding experience to use CreatorOS?',
-    a: 'Absolutely not! CreatorOS is designed with simplicity in mind. Our AI Design Assistant automatically picks matching colors, selects beautiful fonts, and organizes your entire brand theme so you can focus 100% on making your videos.',
+    q: 'Do I need any design or coding experience to use Bravlo?',
+    a: 'Absolutely not! Bravlo is designed with simplicity in mind. Our AI Design Assistant automatically picks matching colors, selects beautiful fonts, and organizes your entire brand theme so you can focus 100% on making your videos.',
   },
   {
     q: 'How does the AI Video Intro Maker work?',
@@ -164,6 +164,6 @@ export const FAQS = [
   },
   {
     q: 'Can I cancel my plan at any time?',
-    a: 'There is nothing to cancel right now: CreatorOS is completely free during early access and has no subscription. If paid plans are ever introduced, that will be announced clearly before anything changes — and any early-access decision you make will be yours.',
+    a: 'There is nothing to cancel right now: Bravlo is completely free during early access and has no subscription. If paid plans are ever introduced, that will be announced clearly before anything changes — and any early-access decision you make will be yours.',
   },
 ];

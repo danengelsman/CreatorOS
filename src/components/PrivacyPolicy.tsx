@@ -38,9 +38,8 @@ export default function PrivacyPolicy({ onBack }: { onBack: () => void }) {
           <p className="text-[var(--label-primary)] font-bold">Effective Date: December 25, 2026</p>
 
           <p>
-            This Privacy Policy explains how CreatorOS (transitioning to the name Bravlo) collects,
-            uses, stores, and protects your information when you use our web application and connect
-            third-party creator accounts.
+            This Privacy Policy explains how Bravlo collects, uses, stores, and protects your
+            information when you use our web application and connect third-party creator accounts.
           </p>
 
           <section className="space-y-4">
@@ -76,9 +75,9 @@ export default function PrivacyPolicy({ onBack }: { onBack: () => void }) {
               2. YouTube API Services and Google User Data
             </h2>
             <p>
-              CreatorOS uses YouTube API Services when you choose to connect your YouTube channel.
-              By connecting your YouTube channel, you acknowledge that Google&apos;s handling of
-              your data is governed by the{' '}
+              Bravlo uses YouTube API Services when you choose to connect your YouTube channel. By
+              connecting your YouTube channel, you acknowledge that Google&apos;s handling of your
+              data is governed by the{' '}
               <a
                 href="http://www.google.com/policies/privacy"
                 target="_blank"
@@ -117,9 +116,9 @@ export default function PrivacyPolicy({ onBack }: { onBack: () => void }) {
               </li>
             </ul>
             <p>
-              CreatorOS never uploads, edits, or deletes videos on your channel and never modifies
-              your YouTube account. We do not store your Google password; OAuth access and refresh
-              tokens are encrypted at rest using AES-256-GCM before being stored in our server-only
+              Bravlo never uploads, edits, or deletes videos on your channel and never modifies your
+              YouTube account. We do not store your Google password; OAuth access and refresh tokens
+              are encrypted at rest using AES-256-GCM before being stored in our server-only
               database collection.
             </p>
           </section>
@@ -129,7 +128,7 @@ export default function PrivacyPolicy({ onBack }: { onBack: () => void }) {
               3. Google API Services User Data Policy (Limited Use)
             </h2>
             <p>
-              CreatorOS&apos;s use and transfer to any other app of information received from Google
+              Bravlo&apos;s use and transfer to any other app of information received from Google
               APIs will adhere to the{' '}
               <a
                 href="https://developers.google.com/terms/api-services-user-data-policy"
@@ -171,7 +170,7 @@ export default function PrivacyPolicy({ onBack }: { onBack: () => void }) {
               remains active or until you disconnect the integration or request deletion.
             </p>
             <p>
-              In addition to our normal account deletion process, you can revoke CreatorOS&apos;s
+              In addition to our normal account deletion process, you can revoke Bravlo&apos;s
               access to your Google and YouTube data at any time through the Google security
               settings page at{' '}
               <a
@@ -185,10 +184,10 @@ export default function PrivacyPolicy({ onBack }: { onBack: () => void }) {
               .
             </p>
             <p>
-              To request full deletion of your CreatorOS account, workspace projects, and stored
+              To request full deletion of your Bravlo account, workspace projects, and stored
               integration records, email us directly at{' '}
               <a
-                href="mailto:danengelsman@gmail.com?subject=CreatorOS%20Data%20Deletion%20Request"
+                href="mailto:danengelsman@gmail.com?subject=Bravlo%20Data%20Deletion%20Request"
                 className="text-[var(--accent)] font-bold underline"
               >
                 danengelsman@gmail.com
@@ -206,7 +205,7 @@ export default function PrivacyPolicy({ onBack }: { onBack: () => void }) {
               your personal data. If you have any questions about this Privacy Policy or our Google
               API data practices, contact us at{' '}
               <a
-                href="mailto:danengelsman@gmail.com?subject=CreatorOS%20Privacy%20Question"
+                href="mailto:danengelsman@gmail.com?subject=Bravlo%20Privacy%20Question"
                 className="text-[var(--accent)] font-bold underline"
               >
                 danengelsman@gmail.com

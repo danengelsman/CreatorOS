@@ -14,14 +14,14 @@ export default function LandingContact() {
               Have a question?
             </h3>
             <p className="text-[15px] text-[var(--label-secondary)] font-medium">
-              CreatorOS is built by one developer early in its journey. The honest answer beats a
-              fake form: reach out directly and it will be read.
+              Bravlo is built by one developer early in its journey. The honest answer beats a fake
+              form: reach out directly and it will be read.
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <a
-              href="mailto:danengelsman@gmail.com?subject=CreatorOS%20question"
+              href="mailto:danengelsman@gmail.com?subject=Bravlo%20question"
               className="ios-button ios-button-filled w-full sm:w-auto h-14 px-10 text-[15px] font-bold flex items-center justify-center gap-2 shadow-lg shadow-[var(--accent)]/10"
             >
               Email the Builder

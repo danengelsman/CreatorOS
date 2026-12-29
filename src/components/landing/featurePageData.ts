@@ -292,7 +292,7 @@ export const FEATURE_PAGES: Record<string, FeaturePageData> = {
     headline:
       'Every video you plan, on one calendar — drag a draft onto a date and it is scheduled.',
     intro:
-      'A publishing calendar is simply a calendar where each video gets its day. Inside CreatorOS it lives in the Studio, next to your drafts: the videos you have written but not dated yet sit in a list on the left, and the month ahead sits on the right. You plan YouTube, TikTok, Instagram, and X posts side by side — and you still press publish yourself on each platform, because this calendar is for planning, not auto-posting.',
+      'A publishing calendar is simply a calendar where each video gets its day. Inside Bravlo it lives in the Studio, next to your drafts: the videos you have written but not dated yet sit in a list on the left, and the month ahead sits on the right. You plan YouTube, TikTok, Instagram, and X posts side by side — and you still press publish yourself on each platform, because this calendar is for planning, not auto-posting.',
     visualTitle: 'Publishing Calendar — Studio Calendar tab',
     visualCaption:
       'A recreation of the real calendar screen — the unscheduled list, the month grid, and the heatmap choices, in the same layout.',
@@ -366,7 +366,7 @@ export const FEATURE_PAGES: Record<string, FeaturePageData> = {
     eyebrow: 'Simple Progress Charts',
     headline: 'One chart shows whether you actually made more this week than last.',
     intro:
-      'Beginners quit when progress is invisible. The Reports page in CreatorOS turns the videos you are making into one simple chart: the last six weeks, one bar per week, split into drafts, scheduled, and published videos — with a line showing your whole library growing on top. No spreadsheets, and no vanity numbers: this page tracks what you make, not how famous you are getting. (Your channel views and watch time live on a separate Metrics page.)',
+      'Beginners quit when progress is invisible. The Reports page in Bravlo turns the videos you are making into one simple chart: the last six weeks, one bar per week, split into drafts, scheduled, and published videos — with a line showing your whole library growing on top. No spreadsheets, and no vanity numbers: this page tracks what you make, not how famous you are getting. (Your channel views and watch time live on a separate Metrics page.)',
     visualTitle: 'Reports — weekly output chart',
     visualCaption:
       'A recreation of the real Reports chart — the same four totals, the same stacked weekly bars, and the same library-growth line.',

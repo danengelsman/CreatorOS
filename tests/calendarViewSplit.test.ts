@@ -105,7 +105,7 @@ describe('CalendarView split (F5.4)', () => {
         selectedEvent: sampleBlock,
       }),
     );
-    expect(html).toContain('Publishing from CreatorOS is not available');
+    expect(html).toContain('Publishing from Bravlo is not available');
     expect(html).toContain('Saved auto-publish flag');
     expect(html).not.toContain('Sync to Platforms');
     expect(authorizedFetch).not.toHaveBeenCalled();

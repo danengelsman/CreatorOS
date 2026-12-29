@@ -35,7 +35,7 @@ export const HELP_CENTER_SECTIONS = [
   {
     id: 'getting-started',
     title: 'Getting Started',
-    description: 'Learn the fundamentals and OS setup.',
+    description: 'Set up your Bravlo workspace.',
   },
   {
     id: 'branding',
@@ -95,7 +95,7 @@ export const HELP_CENTER_ARTICLES: Record<
     blocks: [
       {
         type: 'paragraph',
-        text: 'Welcome to CreatorOS! This guide will help you set up your workspace, connect your accounts, and start creating content that converts.',
+        text: 'Welcome to Bravlo! This guide will help you set up your workspace, connect your accounts, and start creating content that converts.',
       },
       { type: 'heading', text: '1. Profile & Connections' },
       {
@@ -109,11 +109,11 @@ export const HELP_CENTER_ARTICLES: Record<
       },
       {
         type: 'tip',
-        text: 'Pro Tip: Your Brand Voice is used across the OS. If you find your generated scripts sound too formal, adjust your Brand Voice in your Brand Kit to be "casual" or "witty."',
+        text: 'Pro Tip: Your Brand Voice is used throughout Bravlo. If you find your generated scripts sound too formal, adjust your Brand Voice in your Brand Kit to be "casual" or "witty."',
       },
       {
         type: 'coming-soon',
-        title: "On the way: the 'OS Setup Walkthrough' video",
+        title: "On the way: the 'Bravlo Setup Walkthrough' video",
         text: 'A walkthrough video for this topic is planned — setting up your workspace and connecting your accounts, shown on screen step by step. It is not in the app yet; the written guide above covers the same steps today.',
       },
     ],
@@ -144,7 +144,7 @@ export const HELP_CENTER_ARTICLES: Record<
       { type: 'heading', text: 'AI Avatar Generator' },
       {
         type: 'paragraph',
-        text: 'Need a profile picture for your CreatorOS account? Open the **Profile** page and click the **AI Avatar Generator** button to create a custom profile picture using text prompts or photo transformations.',
+        text: 'Need a profile picture for your Bravlo account? Open the **Profile** page and click the **AI Avatar Generator** button to create a custom profile picture using text prompts or photo transformations.',
       },
       {
         type: 'coming-soon',

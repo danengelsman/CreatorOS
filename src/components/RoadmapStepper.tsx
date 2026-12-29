@@ -129,7 +129,7 @@ export const ROADMAP_STEPS: RoadmapStep[] = [
     // whose publish carried the user's self-report checkbox ("I put my
     // offer in this video's description"), snapshotted by the Mark as
     // Published write in Studio. The finish copy labels that report
-    // as the user's own word — CreatorOS cannot check a YouTube
+    // as the user's own word — Bravlo cannot check a YouTube
     // description, the same honesty pattern as Mark as Published
     // itself.
     task: {
@@ -137,7 +137,7 @@ export const ROADMAP_STEPS: RoadmapStep[] = [
         'Publish your next piece in Studio with your offer in its YouTube description — the link or the words someone needs to take it up. When you mark the project published, check the box that says you put your offer in the description.',
       why: 'An offer nobody meets cannot earn anything. Putting it in front of the viewers a video already reaches is the launch — everything after this is improving a loop that is running.',
       finish:
-        'This step completes when a project is marked published with the offer checkbox checked. That checkbox is your own report — CreatorOS cannot check YouTube descriptions, so your roadmap takes your word for it.',
+        'This step completes when a project is marked published with the offer checkbox checked. That checkbox is your own report — Bravlo cannot check YouTube descriptions, so your roadmap takes your word for it.',
     },
   },
 ];

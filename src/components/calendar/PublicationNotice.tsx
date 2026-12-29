@@ -100,7 +100,7 @@ export default function PublicationNotice({
       {isPublished(project) && !corrected && (
         <>
           <p>
-            Published — destination publication is not verified by CreatorOS. Check the destination
+            Published — destination publication is not verified by Bravlo. Check the destination
             platform; this record alone does not establish whether a post went live.
           </p>
           <button
@@ -115,7 +115,7 @@ export default function PublicationNotice({
       )}
       {project.autoPublish && (
         <p>
-          Saved auto-publish flag — CreatorOS does not run automatic posting. The historical flag is
+          Saved auto-publish flag — Bravlo does not run automatic posting. The historical flag is
           retained until you explicitly clear scheduling.
         </p>
       )}

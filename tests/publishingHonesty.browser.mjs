@@ -30,7 +30,7 @@ function App(){const [uid,setUid]=useState('a');const [mode,setMode]=useState('c
 createRoot(document.getElementById('root')).render(<App/>);
 `;
 const mocks = {
-  firebase: `export const db={}; export const auth={currentUser:{uid:'a'}}; export const serverTimestamp=()=>({stamp:true}); export const apiFetch=async()=>{throw Error('unexpected AI')}; export const authorizedFetch=async(url,options,owner)=>{window.requests.push({url,options,uid:owner?.uid}); if(url==='/api/accounts') return window.connected?[{platform:'youtube',profile:{name:'channel'}}]:[]; throw Error('Publishing from CreatorOS is not available. Publish directly on the destination platform instead.');};`,
+  firebase: `export const db={}; export const auth={currentUser:{uid:'a'}}; export const serverTimestamp=()=>({stamp:true}); export const apiFetch=async()=>{throw Error('unexpected AI')}; export const authorizedFetch=async(url,options,owner)=>{window.requests.push({url,options,uid:owner?.uid}); if(url==='/api/accounts') return window.connected?[{platform:'youtube',profile:{name:'channel'}}]:[]; throw Error('Publishing from Bravlo is not available. Publish directly on the destination platform instead.');};`,
   decorations: `import React from 'react';const Div=({initial,animate,exit,...props})=>React.createElement('div',props);export const motion={div:Div};export const AnimatePresence=({children})=>children;`,
   firestore: `export const collection=(_db,path)=>({path});export const query=(...args)=>args;export const where=(...args)=>args;export const orderBy=(...args)=>args;export const doc=(_db,path,id)=>({path,id});export const serverTimestamp=()=>({stamp:true});export class Timestamp{};
  export const getDocs=async(q)=>({docs:Object.values(window.records).filter(p=>p.userId===q[1][2]).map(p=>({id:p.id,data:()=>({...p,scheduledDate:p.scheduledDate?{toDate:()=>p.scheduledDate}:null})}))});
@@ -111,7 +111,7 @@ try {
   const open = async (name) => {
     await page.getByText(name, { exact: true }).first().click();
     await expect(
-      page.getByText('Publishing from CreatorOS is not available.', { exact: false }),
+      page.getByText('Publishing from Bravlo is not available.', { exact: false }),
     ).toBeVisible();
   };
   const noPublishing = async () => {

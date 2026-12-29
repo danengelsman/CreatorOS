@@ -3,33 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CreatorOS | Architect Your Creator Brand</title>
+    <title>Bravlo | From your first idea to your first dollar</title>
     <meta
       name="description"
-      content="The AI-powered operating system for modern creators to design, score, and scale their digital identity."
+      content="Plan your first YouTube video, write a script and track your progress with Bravlo’s AI coach."
     />
-    <link rel="icon" type="image/svg+xml" href="/brand/favicons/favicon.svg" />
-    <link rel="alternate icon" href="/brand/favicons/favicon.ico" />
+    <meta name="application-name" content="Bravlo" />
+    <meta name="apple-mobile-web-app-title" content="Bravlo" />
+    <meta property="og:site_name" content="Bravlo" />
+    <meta property="og:title" content="Bravlo | From your first idea to your first dollar" />
+    <meta
+      property="og:description"
+      content="Plan, write and produce your first YouTube video with a personal AI coach."
+    />
+    <link rel="icon" type="image/svg+xml" href="/brand/favicons/favicon.svg?v=copper-glacier" />
+    <link rel="alternate icon" href="/brand/favicons/favicon.ico?v=copper-glacier" />
     <link
       rel="apple-touch-icon"
       sizes="180x180"
-      href="/brand/app-icons/creatoros-app-dark-180.png"
+      href="/brand/app-icons/icon-180.png?v=copper-glacier"
     />
+    <link rel="manifest" href="/brand/manifest.webmanifest" />
     <meta name="theme-color" content="#050507" />
 
-    <style>
-      /* Hide React root by default on landing page */
-      #root:empty {
-        display: none;
-      }
-    </style>
+    <link rel="stylesheet" href="/src/styles/launch.css" />
+    <link rel="preload" as="image" href="/brand/logos/stack-b-primary.svg" />
 
     <!-- Schema.org JSON-LD -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        "name": "CreatorOS",
+        "name": "Bravlo",
         "applicationCategory": "ProductivityApplication",
         "operatingSystem": "Web",
         "offers": {
@@ -41,7 +46,7 @@
         "url": "https://creator-os-delta-lilac.vercel.app",
         "author": {
           "@type": "Organization",
-          "name": "CreatorOS"
+          "name": "Bravlo"
         }
       }
     </script>
@@ -50,9 +55,9 @@
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
-        "name": "CreatorOS",
+        "name": "Bravlo",
         "url": "https://creator-os-delta-lilac.vercel.app/",
-        "description": "The AI-powered operating system for modern creators."
+        "description": "A guided workspace for first-time YouTube creators."
       }
     </script>
 
@@ -60,13 +65,21 @@
       {
         "@context": "https://schema.org",
         "@type": "Organization",
-        "name": "CreatorOS",
+        "name": "Bravlo",
         "url": "https://creator-os-delta-lilac.vercel.app/"
       }
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="bravlo-launch" role="status" aria-label="Opening Bravlo">
+        <img src="/brand/logos/stack-b-primary.svg" width="136" height="136" alt="Bravlo" />
+        <div class="bravlo-launch-feedback">
+          Opening your workspace
+          <div class="bravlo-launch-track" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

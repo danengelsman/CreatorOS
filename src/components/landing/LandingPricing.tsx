@@ -1,4 +1,5 @@
 import React from 'react';
+import { PLAN_NAMES } from '../../lib/brand';
 import { Check } from '@phosphor-icons/react';
 
 interface LandingPricingProps {
@@ -17,7 +18,7 @@ export default function LandingPricing({ onSignIn }: LandingPricingProps) {
             Early Access
           </span>
           <h2 className="font-serif text-[38px] sm:text-[54px] md:text-[64px] font-extrabold tracking-[-0.03em] leading-[1.1] text-[var(--label-primary)]">
-            Free while CreatorOS is in early access.
+            Free while Bravlo is in early access.
           </h2>
           <p className="text-[16px] sm:text-[18px] text-[var(--label-secondary)] font-medium leading-relaxed">
             Every feature you see is included at no cost during early access. If paid plans are ever
@@ -26,6 +27,7 @@ export default function LandingPricing({ onSignIn }: LandingPricingProps) {
         </div>
 
         <div className="bg-[var(--bg-tertiary)] p-8 rounded-[32px] border border-[var(--separator)] shadow-sm space-y-6">
+          <h3 className="font-serif text-2xl font-bold">{PLAN_NAMES.lite}</h3>
           <div className="flex items-baseline gap-2 flex-wrap">
             <span className="text-5xl font-serif font-bold">$0</span>
             <span className="text-sm text-[var(--label-secondary)] font-bold uppercase tracking-wider">

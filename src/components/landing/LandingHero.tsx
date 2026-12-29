@@ -9,7 +9,7 @@ interface LandingHeroProps {
 
 export default function LandingHero({ onSignIn }: LandingHeroProps) {
   return (
-    <section className="relative pt-[160px] pb-[100px] px-6 overflow-hidden">
+    <section className="relative pt-[120px] sm:pt-[160px] pb-[100px] px-6 overflow-hidden">
       {/* Quiet static depth — a faint brand tint, no glow orbs, no animation */}
       <div
         className="absolute inset-0 pointer-events-none"
@@ -30,7 +30,7 @@ export default function LandingHero({ onSignIn }: LandingHeroProps) {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent)]"></span>
           </span>
-          Early Access · Under Active Development
+          Early access
         </motion.div>
 
         <motion.h1
@@ -53,8 +53,8 @@ export default function LandingHero({ onSignIn }: LandingHeroProps) {
           transition={{ duration: 0.5, delay: 0.2 }}
           className="text-[18px] sm:text-[21px] text-[var(--label-secondary)] font-medium max-w-3xl mx-auto leading-relaxed text-balance"
         >
-          CreatorOS is an AI coaching workspace that walks day-zero YouTube creators from their
-          first post to their first dollar, one small step at a time.
+          Bravlo gives you a daily plan and an AI coach to help you write, film and publish your
+          first YouTube video.
         </motion.p>
 
         <motion.div

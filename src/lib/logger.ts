@@ -112,5 +112,5 @@ export function initErrorMonitoring(): void {
     });
   });
 
-  console.log('CreatorOS Production Error Monitoring Pipeline Enabled.');
+  console.log('Bravlo Production Error Monitoring Pipeline Enabled.');
 }

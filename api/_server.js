@@ -3,7 +3,7 @@ import express from "express";
 import { randomUUID } from "node:crypto";
 
 // src/lib/publishing.ts
-var PUBLISH_UNAVAILABLE_MESSAGE = "Publishing from CreatorOS is not available. Publish directly on the destination platform instead.";
+var PUBLISH_UNAVAILABLE_MESSAGE = "Publishing from Bravlo is not available. Publish directly on the destination platform instead.";
 
 // src/lib/metrics.ts
 function parseIso8601DurationSeconds(raw) {
@@ -569,7 +569,7 @@ if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
   if (!process.env.TIKTOK_CLIENT_KEY || !process.env.TIKTOK_CLIENT_SECRET) {
     warnings.push("TIKTOK_CLIENT_KEY/SECRET missing \u2014 TikTok connect will fail");
   }
-  console.log("\u2500\u2500 CreatorOS boot: credential check \u2500\u2500");
+  console.log("\u2500\u2500 Bravlo boot: credential check \u2500\u2500");
   console.log(`GEMINI_API_KEY: ${process.env.GEMINI_API_KEY ? "present" : "MISSING"}`);
   console.log(
     `FIREBASE_SERVICE_ACCOUNT: ${process.env.FIREBASE_SERVICE_ACCOUNT ? "present" : "MISSING"}`

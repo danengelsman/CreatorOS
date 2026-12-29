@@ -364,7 +364,7 @@ try {
   await editor.evaluate(() => window.mount('canvas'));
   await editor.getByLabel('Project script').fill('Ordinary Alice save');
   await editor.getByRole('button', { name: 'Save', exact: true }).click();
-  await editor.getByText('Saved to CreatorOS', { exact: true }).waitFor();
+  await editor.getByText('Saved to Bravlo', { exact: true }).waitFor();
   assert.equal(
     (await read('projects/browser-p')).data.mapValue.fields.body.stringValue,
     'Ordinary Alice save',

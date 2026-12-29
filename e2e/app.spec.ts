@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('CreatorOS E2E System Integrity Checks', () => {
+test.describe('Bravlo E2E System Integrity Checks', () => {
   test('should load landing page and display brand branding elements', async ({ page }) => {
     // Navigate to the root path
     await page.goto('/');
 
-    // Check that the page title contains CreatorOS
-    await expect(page).toHaveTitle(/CreatorOS/i);
+    // Check that the page title contains Bravlo
+    await expect(page).toHaveTitle(/Bravlo/i);
 
     // Verify presence of primary headers
     const mainHeading = page.locator('h1');

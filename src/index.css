@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 @import 'tailwindcss';
+@import './styles/brand.css';
 
 @theme {
   --font-sans:
@@ -30,27 +31,17 @@
     --text-caption: 12px;
 
     /* Layered Surfaces */
-    --surface-1: #050507;
-    --surface-2: #0a0a0f;
-    --surface-3: #12121a;
+    --surface-1: var(--brand-obsidian);
+    --surface-2: var(--brand-midnight);
+    --surface-3: var(--brand-graphite);
     --surface-glass: rgba(18, 18, 26, 0.7);
 
-    /* Brand Palette — Copper Glacier (Muted Edition), from design-system/brand-tokens.css */
-    --brand-copper: #9c7358;
-    --brand-apricot: #c69a7a;
-    --brand-glacier: #8fbccb;
-    --brand-porcelain: #e9e4db;
-    --brand-obsidian: #050507;
-    --brand-midnight: #0a0a0f;
-    --brand-graphite: #12121a;
-    --brand-copper-shadow: #72503e;
-    --brand-glacier-shadow: #507c8b;
     --brand-accent: var(--brand-copper);
     --brand-interactive: var(--brand-apricot);
     --brand-cool: var(--brand-glacier);
     --brand-on-accent: var(--brand-obsidian);
 
-    /* Accent System — interactive accent is brand apricot; copper stays decorative */
+    /* Interactive accents */
     --accent: var(--brand-apricot);
     --accent-soft: rgba(198, 154, 122, 0.15);
     --accent-glow: rgba(198, 154, 122, 0.08);
@@ -58,16 +49,16 @@
 
     /* Ambient Lighting */
     --ambient-warm: rgba(198, 154, 122, 0.04);
-    --ambient-cool: rgba(139, 92, 246, 0.03);
+    --ambient-cool: rgba(143, 188, 203, 0.03);
 
     /* Base Dark Mode Tokens */
     --bg-primary: var(--surface-1);
     --bg-secondary: var(--surface-2);
     --bg-tertiary: var(--surface-3);
-    --label-primary: #ffffff;
+    --label-primary: var(--brand-porcelain);
     --label-secondary: rgba(255, 255, 255, 0.7);
     --label-tertiary: rgba(255, 255, 255, 0.4);
-    --separator: rgba(255, 255, 255, 0.12);
+    --separator: var(--brand-line);
 
     /* System Colors */
     --system-green: #8faa6e;
@@ -116,10 +107,10 @@
       --bg-primary: var(--surface-1);
       --bg-secondary: var(--surface-2);
       --bg-tertiary: var(--surface-3);
-      --label-primary: #ffffff;
+      --label-primary: var(--brand-porcelain);
       --label-secondary: rgba(255, 255, 255, 0.7);
       --label-tertiary: rgba(255, 255, 255, 0.4);
-      --separator: rgba(255, 255, 255, 0.12);
+      --separator: var(--brand-line);
     }
   }
 
@@ -247,7 +238,7 @@
       color-mix(in srgb, var(--accent) 100%, white 8%) 0%,
       var(--accent) 100%
     );
-    /* Dark label on apricot fill per brand guidance (white on apricot is 2.53:1; obsidian is 8.05:1) */
+    /* Dark labels keep apricot buttons readable. */
     color: var(--brand-on-accent);
     box-shadow:
       0 1px 0 rgba(255, 255, 255, 0.15) inset,
