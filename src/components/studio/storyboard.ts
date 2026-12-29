@@ -338,6 +338,7 @@ export function updateScenePrompt(
 
 /** The patch shape accepted by updateSceneClip (clip fields only). */
 export type SceneClipPatch = Partial<{
+  seconds: number;
   clipStatus: SceneClipStatus;
   clipStoragePath: string;
   clipUrl: string;

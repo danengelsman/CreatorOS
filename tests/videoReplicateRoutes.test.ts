@@ -113,7 +113,15 @@ interface RepCall {
   body: any;
 }
 
+const googleRender = vi.hoisted(() => vi.fn());
+vi.mock('@google/genai', () => ({
+  GoogleGenAI: class {
+    models = { generateVideos: googleRender };
+  },
+}));
+
 const rep = {
+  schema: undefined as any,
   calls: [] as RepCall[],
   versions: {} as Record<string, string>,
   modelGetStatus: 200,
@@ -148,7 +156,7 @@ async function fetchStub(input: any, init?: any): Promise<Response> {
     }
     const version = rep.versions[decodeURIComponent(modelMatch[1])];
     if (!version) return repResponse(404, { detail: 'Not found.' });
-    return repResponse(200, { latest_version: { id: version } });
+    return repResponse(200, { latest_version: { id: version, openapi_schema: rep.schema } });
   }
   if (method === 'POST' && url === 'https://api.replicate.com/v1/predictions') {
     if (rep.createStatus < 200 || rep.createStatus >= 300) {
@@ -193,6 +201,9 @@ afterAll(async () => {
 }, 30_000);
 
 afterEach(() => {
+  delete process.env.GOOGLE_VIDEO_MODEL;
+  rep.schema = undefined;
+  googleRender.mockReset();
   rep.calls = [];
   rep.versions = {};
   rep.modelGetStatus = 200;
@@ -341,5 +352,169 @@ describe('POST /api/gemini/assemble-video (Replicate path)', () => {
     expect(rep.calls[1].body.input.files).toEqual(clipUrls);
     expect(rep.calls[1].body.input.max_attempts).toBe(3);
     expect(rep.calls[1].body.input.prompt).toContain('Concatenate the input videos');
+  });
+});
+
+// Minimal marker fixtures for the JPEG header checks. The browser test
+// separately exercises real JPEG encoding, crops and submission.
+function sampleFrame(pixel: number) {
+  return Buffer.from([
+    255,
+    216,
+    255,
+    192,
+    0,
+    11,
+    8,
+    2,
+    208,
+    5,
+    0,
+    1,
+    1,
+    17,
+    0,
+    255,
+    218,
+    0,
+    8,
+    1,
+    1,
+    0,
+    0,
+    63,
+    0,
+    pixel,
+    255,
+    217,
+  ]).toString('base64');
+}
+const photoBody = {
+  provider: 'Replicate',
+  prompt: 'Orbit',
+  aspectRatio: '16:9',
+  durationSeconds: 8,
+  firstFrame: sampleFrame(1),
+};
+const photoPath = '/api/gemini/animate-video';
+const optionsPath = '/api/gemini/animation-options';
+function setupModel() {
+  rep.versions = { 'prunaai/p-video': 'verified-version' };
+  rep.schema = {
+    components: {
+      schemas: {
+        Input: {
+          properties: {
+            image: { type: 'string', format: 'uri' },
+            prompt: { type: 'string' },
+            duration: { type: 'integer', minimum: 1, maximum: 8 },
+            aspect_ratio: { type: 'string' },
+          },
+        },
+      },
+    },
+  };
+}
+describe('photo animation', () => {
+  it('requires authentication before provider lookup or submission', async () => {
+    expect((await postJson(photoPath, photoBody)).status).toBe(401);
+    expect((await realFetch(baseUrl + optionsPath)).status).toBe(401);
+    expect(rep.calls).toEqual([]);
+  });
+  it('submits the exact first frame to the checked model version', async () => {
+    setupModel();
+    const options = await realFetch(baseUrl + optionsPath, {
+      headers: { Authorization: 'Bearer valid.photo' },
+    });
+    expect(await options.json()).toEqual({
+      provider: 'Replicate',
+      lastFrame: false,
+      durations: [5, 6, 7, 8],
+    });
+    const res = await postJson(photoPath, photoBody, 'valid.photo');
+    expect(res.status).toBe(200);
+    expect(rep.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([
+      {
+        version: 'verified-version',
+        input: {
+          image: 'data:image/jpeg;base64,' + photoBody.firstFrame,
+          prompt: 'Orbit',
+          duration: 8,
+          aspect_ratio: '16:9',
+        },
+      },
+    ]);
+  });
+  it('uses supported end images and schema-specific durations', async () => {
+    setupModel();
+    const fields = rep.schema.components.schemas.Input.properties;
+    fields.last_frame = { anyOf: [{ type: 'string', format: 'uri' }, { type: 'null' }] };
+    fields.duration = { type: 'string', enum: ['8'] };
+    const res = await postJson(
+      photoPath,
+      { ...photoBody, lastFrame: sampleFrame(2) },
+      'valid.last',
+    );
+    expect(res.status).toBe(200);
+    expect(rep.calls.at(-1)?.body.input).toMatchObject({
+      last_frame: 'data:image/jpeg;base64,' + sampleFrame(2),
+      duration: '8',
+    });
+  });
+  it('sends first and last frames to Veo on the correct SDK fields', async () => {
+    process.env.GOOGLE_VIDEO_MODEL = 'veo-3.1-generate-preview';
+    googleRender.mockResolvedValue({ name: 'op-1', done: false });
+    const res = await postJson(
+      photoPath,
+      { ...photoBody, provider: 'Google', lastFrame: sampleFrame(2) },
+      'valid.google',
+    );
+    expect(await res.json()).toMatchObject({ operationName: 'veo:op-1', done: false });
+    expect(googleRender).toHaveBeenCalledWith({
+      model: process.env.GOOGLE_VIDEO_MODEL,
+      prompt: 'Orbit',
+      image: { imageBytes: sampleFrame(1), mimeType: 'image/jpeg' },
+      config: {
+        durationSeconds: 8,
+        aspectRatio: '16:9',
+        numberOfVideos: 1,
+        lastFrame: { imageBytes: sampleFrame(2), mimeType: 'image/jpeg' },
+      },
+    });
+    expect(rep.calls).toEqual([]);
+  });
+  it('rejects unsupported schemas without starting a text job', async () => {
+    rep.versions = { 'prunaai/p-video': 'unverified' };
+    expect((await postJson(photoPath, photoBody, 'valid.unknown')).status).toBe(422);
+    expect((await postJson('/api/gemini/generate-video', photoBody, 'valid.old')).status).toBe(400);
+    expect(rep.calls.filter((c) => c.method === 'POST')).toEqual([]);
+  });
+  it.each([
+    { aspectRatio: '9:16' },
+    { provider: 'Google' },
+    { lastFrame: sampleFrame(1) },
+    { firstFrame: 'https://example.invalid/test.jpg' },
+    { firstFrame: undefined },
+    { durationSeconds: 9 },
+    { prompt: '   ' },
+    { firstFrame: 'a'.repeat(1600001) },
+  ])('rejects invalid inputs before submission %#', async (patch) => {
+    setupModel();
+    const res = await postJson(
+      photoPath,
+      { ...photoBody, ...patch },
+      'valid.bad-' + Object.keys(patch)[0] + String(Object.values(patch)[0]).length,
+    );
+    expect(res.status).toBe(400);
+    expect(rep.calls.filter((c) => c.method === 'POST')).toEqual([]);
+  });
+  it('never echoes upstream photo data on provider failure', async () => {
+    setupModel();
+    rep.createStatus = 422;
+    rep.createErrorDetail = photoBody.firstFrame;
+    const res = await postJson(photoPath, photoBody, 'valid.sensitive');
+    expect(res.status).toBe(502);
+    expect(await res.text()).not.toContain(photoBody.firstFrame);
+    expect(rep.calls.filter((c) => c.method === 'POST')).toHaveLength(1);
   });
 });
