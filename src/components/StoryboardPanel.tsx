@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   FilmScript,
   Clock,
@@ -9,6 +9,8 @@ import {
   WarningCircle,
   FilmReel,
   DownloadSimple,
+  SpeakerHigh,
+  Stop,
 } from '@phosphor-icons/react';
 import {
   assembleEligibility,
@@ -20,6 +22,11 @@ import {
 } from './studio/storyboard';
 import type { SceneClipProgress } from '../hooks/useSceneClipGeneration';
 import type { FinalAssemblyProgress } from '../hooks/useFinalAssembly';
+import type { RenderQuotaSummary } from '../lib/quotaSummary';
+import { RenderQuotaBadge } from './VideoStudio';
+import { generateSpeechWavBytes } from '../services/gemini';
+import { prepareVoiceoverPreviewText } from '../lib/wavAudio';
+import { getFriendlyError } from '../lib/friendlyError';
 
 interface StoryboardPanelProps {
   storyboard?: Storyboard | null;
@@ -35,6 +42,10 @@ interface StoryboardPanelProps {
   onAssembleFinalVideo?: () => void;
   /** Stage 4: live progress while this session is assembling. */
   assemblyProgress?: FinalAssemblyProgress | null;
+  /** Optional daily render quota badge summary. */
+  quotaSummary?: RenderQuotaSummary | null;
+  /** Optional toast callback for voiceover preview errors. */
+  showToast?: (msg: string) => void;
 }
 
 export default function StoryboardPanel({
@@ -45,8 +56,72 @@ export default function StoryboardPanel({
   sceneClipProgress,
   onAssembleFinalVideo,
   assemblyProgress,
+  quotaSummary,
+  showToast,
 }: StoryboardPanelProps) {
   const scenes = storyboard?.scenes ?? [];
+  const [loadingVoiceSceneId, setLoadingVoiceSceneId] = useState<string | null>(null);
+  const [sceneVoiceUrls, setSceneVoiceUrls] = useState<Record<string, string>>({});
+  const urlsRef = useRef<Record<string, string>>({});
+
+  useEffect(() => {
+    urlsRef.current = sceneVoiceUrls;
+  }, [sceneVoiceUrls]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(urlsRef.current).forEach((url) => {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          // ignore
+        }
+      });
+    };
+  }, []);
+
+  const handlePreviewSceneVoiceover = async (scene: StoryboardScene) => {
+    if (!scene.narration?.trim() || loadingVoiceSceneId) return;
+    const prepared = prepareVoiceoverPreviewText(scene.narration);
+    if (!prepared.text) return;
+
+    setLoadingVoiceSceneId(scene.id);
+    try {
+      const { bytes, mimeType } = await generateSpeechWavBytes(prepared.text);
+      const blob = new Blob([bytes], { type: mimeType });
+      const nextUrl = URL.createObjectURL(blob);
+      setSceneVoiceUrls((prev) => {
+        if (prev[scene.id]) {
+          try {
+            URL.revokeObjectURL(prev[scene.id]);
+          } catch {
+            // ignore
+          }
+        }
+        return { ...prev, [scene.id]: nextUrl };
+      });
+    } catch (err: any) {
+      showToast?.(getFriendlyError(err));
+    } finally {
+      setLoadingVoiceSceneId((curr) => (curr === scene.id ? null : curr));
+    }
+  };
+
+  const handleClearSceneVoiceover = (sceneId: string) => {
+    setSceneVoiceUrls((prev) => {
+      const existing = prev[sceneId];
+      if (existing) {
+        try {
+          URL.revokeObjectURL(existing);
+        } catch {
+          // ignore
+        }
+      }
+      const next = { ...prev };
+      delete next[sceneId];
+      return next;
+    });
+  };
 
   return (
     <div className="flex flex-col gap-4 bg-[var(--bg-tertiary)] p-5 rounded-2xl ios-card">
@@ -55,12 +130,15 @@ export default function StoryboardPanel({
           <FilmScript size={24} className="text-[var(--accent)]" weight="fill" />
           <h3 className="font-semibold text-[17px]">Storyboard</h3>
         </div>
-        {storyboard && scenes.length > 0 && (
-          <span className="text-[12px] font-medium text-[var(--label-tertiary)]">
-            {scenes.length} {scenes.length === 1 ? 'scene' : 'scenes'} ·{' '}
-            {storyboardTotalSeconds(storyboard)}s total
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {storyboard && scenes.length > 0 && (
+            <span className="text-[12px] font-medium text-[var(--label-tertiary)]">
+              {scenes.length} {scenes.length === 1 ? 'scene' : 'scenes'} ·{' '}
+              {storyboardTotalSeconds(storyboard)}s total
+            </span>
+          )}
+          <RenderQuotaBadge quota={quotaSummary ?? null} />
+        </div>
       </div>
 
       {!storyboard || scenes.length === 0 ? (
@@ -99,15 +177,61 @@ export default function StoryboardPanel({
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] font-semibold text-[var(--label-tertiary)] flex items-center gap-1">
-                  <Clock size={12} /> {scene.seconds}s
-                </span>
+                <div className="flex items-center gap-2">
+                  {scene.narration?.trim() && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        sceneVoiceUrls[scene.id]
+                          ? handleClearSceneVoiceover(scene.id)
+                          : void handlePreviewSceneVoiceover(scene)
+                      }
+                      disabled={loadingVoiceSceneId !== null && loadingVoiceSceneId !== scene.id}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg-tertiary)] border border-[var(--separator)] text-[11px] font-semibold text-[var(--label-secondary)] hover:text-[var(--label-primary)] transition-colors disabled:opacity-50"
+                      title="Preview spoken narration for this scene"
+                    >
+                      {loadingVoiceSceneId === scene.id ? (
+                        <>
+                          <CircleNotch size={11} className="animate-spin text-[var(--accent)]" />
+                          <span>Generating voice…</span>
+                        </>
+                      ) : sceneVoiceUrls[scene.id] ? (
+                        <>
+                          <Stop size={11} weight="fill" className="text-rose-400" />
+                          <span>Close voiceover</span>
+                        </>
+                      ) : (
+                        <>
+                          <SpeakerHigh
+                            size={12}
+                            weight="duotone"
+                            className="text-[var(--accent)]"
+                          />
+                          <span>Preview voiceover</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                  <span className="text-[11px] font-semibold text-[var(--label-tertiary)] flex items-center gap-1">
+                    <Clock size={12} /> {scene.seconds}s
+                  </span>
+                </div>
               </div>
 
               {scene.narration && (
                 <p className="text-[13px] font-medium text-[var(--label-primary)] leading-relaxed italic bg-[var(--bg-tertiary)]/50 p-2.5 rounded-lg border border-[var(--separator)]/50">
-                  "{scene.narration}"
+                  &ldquo;{scene.narration}&rdquo;
                 </p>
+              )}
+
+              {sceneVoiceUrls[scene.id] && (
+                <audio
+                  controls
+                  autoPlay
+                  src={sceneVoiceUrls[scene.id]}
+                  aria-label={`Scene ${index + 1} voiceover preview`}
+                  className="w-full h-9"
+                />
               )}
 
               <div>

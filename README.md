@@ -22,7 +22,7 @@ The creation pipeline is built and working today:
 
 ### Studio & Content Creation
 
-- **Content Studio & Editor:** A rich text editor with AI quick polish, script formatting, and audio transcription. Projects are organised as Ideas / Drafts / Published.
+- **Content Studio & Editor:** A rich text editor with AI quick polish, script formatting, audio transcription, and spoken voiceover previews. Projects are organised as Ideas / Drafts / Published.
 - **Scene Planner:** Segments your scripts into timed visual beats, assigns camera shot lists, estimates video lengths, and generates Plan A (Stock Query) and Plan B (AI Image Prompt) visual ideas.
 - **Storyboard Panel:** Plan your scenes visually alongside the Scene Planner in Studio.
 - **Video Studio:** Generates a video clip for each scene using AI (via Replicate), then assembles the clips into one finished, downloadable MP4, re-hosted in Firebase Storage. This is a real finished video — not a mockup or prototype.
@@ -44,7 +44,7 @@ The creation pipeline is built and working today:
 ### 📈 Growth & Analytics
 
 - **Home & Roadmap:** A visualised path from starting out to major milestones, with monetization-readiness guidance scaled to where you are (0–1K, 1K–10K, etc.). This is guidance, not revenue tracking — Bravlo does not yet see or record money you earn.
-- **Dashboard & Reports:** A unified view of your projects and content performance, with **YouTube** analytics for connected channels. TikTok analytics are **not** shipped (see Roadmap).
+- **Dashboard, Metrics & Reports:** A unified view of your projects and content performance, with real 28-day **YouTube** analytics and data-grounded AI Insights for connected channels. TikTok analytics are **not** shipped (see Roadmap).
 
 ### ⚙️ System & Settings
 
@@ -133,7 +133,7 @@ Bravlo uses the **Gemini 3** family for responsive generative tasks, and **Repli
 
 - **Text & Script Generation:** Writing, polishing, and adapting video scripts.
 - **Structural Analysis:** The Retention Lab and Scene Planner parse creative text and output strict JSON structures for visual beat mapping and retention scoring.
-- **Asset Generation:** Brand logos, avatars, and dynamic images for scenes.
+- **Asset Generation:** Script & per-scene voiceover previews (Gemini TTS), brand logos, avatars, and dynamic images for scenes.
 - **Video Generation & Assembly:** Per-scene AI clips generated via Replicate, assembled with FFmpeg into a single MP4.
 
 ## 🗺️ Roadmap / Not yet shipped

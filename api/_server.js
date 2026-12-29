@@ -694,13 +694,16 @@ async function startServer() {
   const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024;
   const ALLOWED_GEMINI_MODELS = /* @__PURE__ */ new Set([
     "gemini-3.8-flash",
+    "gemini-3.8-flash-tts",
     "gemini-3.7-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash",
     "gemini-3.1-flash-lite",
+    "gemini-3.1-flash-tts",
     "gemini-4-hydrogen",
     "gemini-flash-latest",
     "gemini-2.5-flash",
+    "gemini-2.5-flash-preview-tts",
     "gemini-2.5-pro"
   ]);
   const rateBuckets = /* @__PURE__ */ new Map();
@@ -887,6 +890,8 @@ async function startServer() {
         model = "gemini-3.8-flash";
       }
       const ai = await getAI();
+      const wantsAudio = Array.isArray(config?.responseModalities) && config.responseModalities.includes("AUDIO");
+      const fallbackModel = wantsAudio ? "gemini-2.5-flash-preview-tts" : "gemini-3.1-flash-lite";
       let response;
       try {
         response = await ai.models.generateContent({
@@ -896,13 +901,13 @@ async function startServer() {
         });
         recordQuota(req, "/api/gemini/generate", response);
       } catch (firstAttemptError) {
-        const isTransientOrRetired = firstAttemptError?.status === 503 || firstAttemptError?.status === 404 || firstAttemptError?.message?.includes("high demand") || firstAttemptError?.message?.includes("no longer available");
-        if (isTransientOrRetired && model !== "gemini-3.1-flash-lite") {
+        const isTransientOrRetired = firstAttemptError?.status === 503 || firstAttemptError?.status === 404 || firstAttemptError?.message?.includes("high demand") || firstAttemptError?.message?.includes("no longer available") || firstAttemptError?.message?.includes("not found");
+        if (isTransientOrRetired && model !== fallbackModel) {
           console.warn(
-            `Model ${model} unavailable (${firstAttemptError.message}), cascading to gemini-3.1-flash-lite...`
+            `Model ${model} unavailable (${firstAttemptError.message}), cascading to ${fallbackModel}...`
           );
           response = await ai.models.generateContent({
-            model: "gemini-3.1-flash-lite",
+            model: fallbackModel,
             contents,
             config
           });
@@ -911,7 +916,13 @@ async function startServer() {
           throw firstAttemptError;
         }
       }
-      res.json({ text: response.text, candidates: response.candidates });
+      let text;
+      try {
+        text = response.text;
+      } catch {
+        text = void 0;
+      }
+      res.json({ text, candidates: response.candidates });
     } catch (error) {
       console.error("Gemini Generate Error:", error);
       res.status(500).json({ error: formatGeminiError(error) });
@@ -1721,6 +1732,25 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       console.error("TikTok OAuth Error:", error);
       res.status(500).send("TikTok Authentication failed");
     }
+  });
+  app.get("/api/quota/today", authenticateUser, async (req, res) => {
+    const check = await quotaLedger.check(req.user.uid);
+    const clipCost = ROUTE_COST_ESTIMATES["/api/gemini/generate-video"] ?? 6e4;
+    const assembleCost = ROUTE_COST_ESTIMATES["/api/gemini/assemble-video"] ?? 2e4;
+    const available = check.usedToday >= 0;
+    const usedToday = available ? check.usedToday : 0;
+    const remainingTokens = available ? Math.max(0, check.dailyBudget - usedToday) : 0;
+    res.json({
+      available,
+      usedToday,
+      dailyBudget: check.dailyBudget,
+      remainingTokens,
+      clipCost,
+      assembleCost,
+      clipsRemaining: available ? Math.floor(remainingTokens / clipCost) : 0,
+      assembliesRemaining: available ? Math.floor(remainingTokens / assembleCost) : 0,
+      retryAfterSeconds: check.retryAfterSeconds
+    });
   });
   app.get("/api/accounts", authenticateUser, async (req, res) => {
     try {

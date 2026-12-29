@@ -1,10 +1,13 @@
 import { apiFetch } from '../firebase';
 import type { ApiRequestOwner } from '../lib/apiClient';
+import { pcmBase64ToWavBytes } from '../lib/wavAudio';
 import {
   brandKitSchema,
   contentIdeasSchema,
   contentScoreSchema,
   parseModelJson,
+  reportInsightsSchema,
+  type ReportInsights,
   repurposingIdeasSchema,
   retentionAnalysisSchema,
   scenePlanSchema,
@@ -359,35 +362,86 @@ export const repurposeContent = async (content: string, owner?: ApiRequestOwner)
   return parseModelJson(repurposingIdeasSchema, data.text, 'content repurposing');
 };
 
-export const generateSpeech = async (text: string, voice: string = 'Kore') => {
-  const response = await apiFetch('/api/gemini/generate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'gemini-3.8-flash',
-      contents: [{ parts: [{ text: `Say naturally: ${text}` }] }],
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: voice },
+export const generateSpeech = async (
+  text: string,
+  voice: string = 'Kore',
+  owner?: ApiRequestOwner,
+) => {
+  const response = await apiFetch(
+    '/api/gemini/generate',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'gemini-3.8-flash-tts',
+        contents: [{ parts: [{ text: `Say naturally: ${text}` }] }],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: voice },
+            },
           },
         },
-      },
-    }),
-  });
+      }),
+    },
+    owner,
+  );
   if (!response.ok) {
     const errText = await response.text();
     try {
       const errJson = JSON.parse(errText);
       throw new Error(errJson.error || 'API Error');
-    } catch (e) {
+    } catch {
       throw new Error(errText);
     }
   }
   const data = await response.json();
   const base64Audio = data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
   return base64Audio;
+};
+
+export const generateSpeechWavBytes = async (
+  text: string,
+  voice: string = 'Kore',
+  owner?: ApiRequestOwner,
+): Promise<{ bytes: Uint8Array; mimeType: string }> => {
+  const response = await apiFetch(
+    '/api/gemini/generate',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'gemini-3.8-flash-tts',
+        contents: [{ parts: [{ text: `Say naturally: ${text}` }] }],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: voice },
+            },
+          },
+        },
+      }),
+    },
+    owner,
+  );
+  if (!response.ok) {
+    const errText = await response.text();
+    let message = errText;
+    try {
+      const errJson = JSON.parse(errText);
+      message = errJson.error || 'Failed to generate voiceover preview.';
+    } catch {
+      // keep raw text
+    }
+    throw new Error(message);
+  }
+  const data = await response.json();
+  const inlineData = data.candidates?.[0]?.content?.parts?.find(
+    (p: any) => p?.inlineData,
+  )?.inlineData;
+  return pcmBase64ToWavBytes(inlineData?.data || '', inlineData?.mimeType);
 };
 
 export const transcribeAudio = async (base64Audio: string, mimeType: string = 'audio/wav') => {
@@ -973,4 +1027,137 @@ Keep it highly scannable, elegant, and ready to be used as a source of truth by 
 
   const data = await response.json();
   return data.text;
+};
+
+export interface ReportInsightsInput {
+  channel: {
+    views: number;
+    watchTimeHours: number;
+    subscribersGained: number;
+    averageViewDurationSeconds: number;
+  } | null;
+  videos: Array<{
+    projectName: string;
+    title: string | null;
+    durationSeconds: number | null;
+    views: number | null;
+    averageViewDurationSeconds: number | null;
+  }>;
+  production: {
+    published: number;
+    scheduled: number;
+    drafts: number;
+  };
+  brand?: {
+    name?: string;
+    archetype?: string;
+    personality?: string;
+  } | null;
+}
+
+export const generateReportInsights = async (
+  input: ReportInsightsInput,
+  owner?: ApiRequestOwner,
+): Promise<ReportInsights> => {
+  const brandLine = input.brand?.name
+    ? `Creator Brand: ${input.brand.name} (${input.brand.archetype || 'Creator'}${input.brand.personality ? ` — ${input.brand.personality}` : ''})`
+    : 'Creator Brand: Not configured yet';
+
+  const channelBlock = input.channel
+    ? `Last 28 Days Channel Totals (verified YouTube Analytics API):
+- Views: ${input.channel.views}
+- Watch time: ${input.channel.watchTimeHours} hours
+- New subscribers: ${input.channel.subscribersGained}
+- Average view duration: ${input.channel.averageViewDurationSeconds} seconds`
+    : 'Last 28 Days Channel Totals: No channel aggregate row returned by YouTube yet.';
+
+  const videosBlock =
+    input.videos.length > 0
+      ? input.videos
+          .map((v, idx) => {
+            const label = v.title || v.projectName;
+            const views = v.views != null ? `${v.views} views` : 'views: no data yet';
+            const avd =
+              v.averageViewDurationSeconds != null
+                ? `avg watch ${v.averageViewDurationSeconds}s`
+                : 'avg watch: no data yet';
+            const len =
+              v.durationSeconds != null ? `length ${v.durationSeconds}s` : 'length unknown';
+            return `${idx + 1}. "${label}" — ${views}, ${avd}, ${len}`;
+          })
+          .join('\n')
+      : 'Linked Published Videos: None linked with YouTube URLs yet.';
+
+  const prompt = `You are the Bravlo AI Performance Analyst for a YouTube creator.
+Analyze the creator's REAL last-28-days YouTube performance and workspace production cadence below, and return 3 concrete, encouraging, data-grounded insights.
+
+HARD HONESTY RULES:
+1. Reference ONLY the exact numbers provided below. Never invent CTR, impressions, revenue, or industry averages that are not in the input.
+2. If a video metric says "no data yet", acknowledge that plainly instead of guessing.
+3. Connect post-publish watch behavior back to concrete pre-production actions in Bravlo (e.g. tightening the first 5-15 seconds in Retention Lab, sharpening titles in Packaging, or pacing visual beats in Scene Planner).
+
+${brandLine}
+
+${channelBlock}
+
+Linked Published Videos (last 28 days):
+${videosBlock}
+
+Workspace Production Pipeline:
+- Published projects: ${input.production.published}
+- Scheduled projects: ${input.production.scheduled}
+- Drafts in progress: ${input.production.drafts}
+
+Output strict JSON matching the provided schema.`;
+
+  const response = await apiFetch(
+    '/api/gemini/generate',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'gemini-3.8-flash',
+        contents: prompt,
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              headline: { type: 'STRING' },
+              summary: { type: 'STRING' },
+              insights: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    title: { type: 'STRING' },
+                    observation: { type: 'STRING' },
+                    nextAction: { type: 'STRING' },
+                  },
+                  required: ['title', 'observation', 'nextAction'],
+                },
+              },
+            },
+            required: ['headline', 'summary', 'insights'],
+          },
+        },
+      }),
+    },
+    owner,
+  );
+
+  if (!response.ok) {
+    const errText = await response.text();
+    let message = errText;
+    try {
+      const errJson = JSON.parse(errText);
+      message = errJson.error || 'Failed to generate AI insights.';
+    } catch {
+      // keep raw text
+    }
+    throw new Error(message);
+  }
+
+  const data = await response.json();
+  return parseModelJson(reportInsightsSchema, data.text || '', 'report insights');
 };
