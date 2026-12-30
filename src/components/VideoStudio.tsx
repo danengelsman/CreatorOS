@@ -131,6 +131,7 @@ export default function VideoStudio({
   return (
     <div className="space-y-4 w-full">
       <StoryboardPanel
+        key={JSON.stringify([user?.uid, projectId])}
         storyboard={storyboard}
         onStoryboardChange={onStoryboardChange}
         onOpenScenePlanner={onOpenScenePlanner}

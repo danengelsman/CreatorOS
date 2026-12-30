@@ -1,5 +1,117 @@
 // server.ts
 import express from "express";
+
+// src/server/photoMotion.ts
+var seconds = [5, 6, 7, 8];
+function googleMotion(model) {
+  if (!/^veo-(2\.0|3\.0|3\.1)-(fast-)?generate-(\d+|preview)$/.test(model)) return null;
+  return {
+    provider: "Google",
+    model,
+    durations: model.startsWith("veo-2.") ? seconds : [8],
+    first: "image",
+    last: model.startsWith("veo-3.1-") ? "lastFrame" : void 0
+  };
+}
+function replicateMotion(version) {
+  const input = version?.openapi_schema?.components?.schemas?.Input;
+  const fields = input?.properties;
+  const schema = (prop) => {
+    const type = prop?.allOf?.[0] ?? prop?.anyOf?.find((v) => v.type !== "null") ?? prop;
+    return type?.$ref ? version.openapi_schema?.components?.schemas?.[type.$ref.split("/").at(-1)] : type;
+  };
+  if (!fields || typeof version?.id !== "string" || !version.id || !fields.prompt || !fields.duration)
+    return null;
+  const imageKey = (keys) => keys.find(
+    (k) => schema(fields[k])?.type === "string" && (!schema(fields[k]).format || schema(fields[k]).format === "uri")
+  );
+  const first = imageKey([
+    "first_frame",
+    "first_frame_image",
+    "start_image",
+    "start_frame",
+    "image"
+  ]);
+  if (!first) return null;
+  const last = imageKey(["last_frame", "last_frame_image", "end_image", "end_frame"]);
+  const d = schema(fields.duration);
+  if (!d || !["integer", "number", "string"].includes(d.type)) return null;
+  const durationString = d.type === "string";
+  if (durationString && !Array.isArray(d.enum)) return null;
+  const durations = seconds.filter(
+    (n) => n >= (d.minimum ?? 1) && n <= (d.maximum ?? 20) && (!d.enum || d.enum.includes(durationString ? String(n) : n))
+  );
+  const ratio = fields.aspect_ratio ? "aspect_ratio" : void 0;
+  if (!durations.length || input.required?.some((k) => !["prompt", "duration", first, ratio].includes(k)))
+    return null;
+  return {
+    provider: "Replicate",
+    model: version.id,
+    first,
+    last,
+    ratio,
+    durations,
+    durationString
+  };
+}
+function motionOptions(engine) {
+  return { provider: engine.provider, durations: engine.durations, lastFrame: !!engine.last };
+}
+function frame(value, portrait) {
+  const invalid = () => new InvalidMotion();
+  if (typeof value !== "string" || value.length > 16e5 || value.length < 32) throw invalid();
+  const data = Buffer.from(value, "base64");
+  if (data.toString("base64") !== value || data.readUInt16BE(0) !== 65496 || data.readUInt16BE(data.length - 2) !== 65497)
+    throw invalid();
+  let dimensions = false;
+  for (let at = 2; at + 4 < data.length; ) {
+    if (data[at] !== 255) throw invalid();
+    const marker = data[at + 1], length = data.readUInt16BE(at + 2);
+    if (length < 2 || at + 2 + length >= data.length - 2) throw invalid();
+    if (marker === 192 || marker === 194) {
+      if (dimensions || length < 11 || data.readUInt16BE(at + 5) !== (portrait ? 1280 : 720) || data.readUInt16BE(at + 7) !== (portrait ? 720 : 1280))
+        throw invalid();
+      dimensions = true;
+    }
+    if (marker === 218 && dimensions && length >= 8) return value;
+    at += 2 + length;
+  }
+  throw invalid();
+}
+var InvalidMotion = class extends Error {
+};
+function motionInput(engine, body) {
+  if (body?.provider !== engine.provider || !engine.durations.includes(body.durationSeconds) || !["9:16", "16:9"].includes(body.aspectRatio) || typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 1500 || body.lastFrame !== void 0 && !engine.last)
+    throw new InvalidMotion();
+  const { aspectRatio, durationSeconds } = body;
+  const prompt = body.prompt.trim();
+  const first = frame(body.firstFrame, aspectRatio === "9:16");
+  const last = body.lastFrame === void 0 ? void 0 : frame(body.lastFrame, aspectRatio === "9:16");
+  if (engine.provider === "Google") {
+    const image = (imageBytes) => ({ imageBytes, mimeType: "image/jpeg" });
+    return {
+      model: engine.model,
+      prompt,
+      image: image(first),
+      config: {
+        aspectRatio,
+        durationSeconds,
+        numberOfVideos: 1,
+        ...last ? { lastFrame: image(last) } : {}
+      }
+    };
+  }
+  const uri = (v) => "data:image/jpeg;base64," + v;
+  return {
+    prompt,
+    duration: engine.durationString ? String(durationSeconds) : durationSeconds,
+    [engine.first]: uri(first),
+    ...engine.ratio ? { [engine.ratio]: aspectRatio } : {},
+    ...last && engine.last ? { [engine.last]: uri(last) } : {}
+  };
+}
+
+// server.ts
 import { randomUUID } from "node:crypto";
 
 // src/lib/publishing.ts
@@ -10,11 +122,11 @@ function parseIso8601DurationSeconds(raw) {
   if (typeof raw !== "string") return null;
   const match = raw.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?)?$/);
   if (!match) return null;
-  const [, days, hours, minutes, seconds] = match;
-  if (days === void 0 && hours === void 0 && minutes === void 0 && seconds === void 0) {
+  const [, days, hours, minutes, seconds2] = match;
+  if (days === void 0 && hours === void 0 && minutes === void 0 && seconds2 === void 0) {
     return null;
   }
-  const total = Number(days ?? 0) * 86400 + Number(hours ?? 0) * 3600 + Number(minutes ?? 0) * 60 + Number(seconds ?? 0);
+  const total = Number(days ?? 0) * 86400 + Number(hours ?? 0) * 3600 + Number(minutes ?? 0) * 60 + Number(seconds2 ?? 0);
   return Number.isFinite(total) ? Math.round(total) : null;
 }
 
@@ -757,7 +869,7 @@ async function startServer() {
   const quotaLedger = new QuotaLedger({ firestore: serverFirestore() });
   const quotaGuard = quotaGuardMiddleware(quotaLedger);
   const protectAIRoute = async (req, res, next) => {
-    const route = req.path;
+    const route = /^\/api\/gemini\/(?:animate|generate)-video\/?$/i.test(req.path) ? "/api/gemini/generate-video" : req.path;
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith("Bearer ")) {
       return res.status(401).json({ error: "Authentication required" });
@@ -1320,7 +1432,9 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
     return model;
   }
   async function createReplicatePrediction(model, input) {
-    const version = await resolveReplicateVersion(model);
+    return postPrediction(await resolveReplicateVersion(model), input);
+  }
+  async function postPrediction(version, input) {
     const r = await fetch(`${REPLICATE_API}/predictions`, {
       method: "POST",
       headers: replicateHeaders(),
@@ -1330,29 +1444,111 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
     if (!r.ok) throw new Error(`Render provider error (${r.status}): ${text.slice(0, 300)}`);
     return JSON.parse(text);
   }
+  function videoProvider() {
+    const requestedProvider = (process.env.VIDEO_PROVIDER || "").toLowerCase();
+    const hasGoogleModel = Boolean(
+      process.env.GOOGLE_VIDEO_MODEL || process.env.GEMINI_VIDEO_MODEL
+    );
+    const repToken = getReplicateToken();
+    const useGoogle = requestedProvider === "google" || requestedProvider === "gemini" || hasGoogleModel && requestedProvider !== "replicate" || !repToken && requestedProvider !== "replicate";
+    return { useGoogle, repToken };
+  }
+  async function photoEngine() {
+    const { useGoogle, repToken } = videoProvider();
+    if (useGoogle) {
+      if (!process.env.GEMINI_API_KEY) return null;
+      return googleMotion(
+        process.env.GOOGLE_VIDEO_MODEL || process.env.GEMINI_VIDEO_MODEL || "veo-2.0-generate-001"
+      );
+    }
+    if (!repToken) return null;
+    const [model, pinned] = (process.env.REPLICATE_VIDEO_MODEL || "prunaai/p-video").split(":");
+    if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(model)) return null;
+    const response = await fetch(
+      REPLICATE_API + "/models/" + model + (pinned ? "/versions/" + encodeURIComponent(pinned) : ""),
+      {
+        headers: replicateHeaders(),
+        signal: AbortSignal.timeout(1e4),
+        redirect: "error"
+      }
+    );
+    if (!response.ok) return null;
+    const info = await response.json();
+    return replicateMotion(pinned ? info : info.latest_version);
+  }
+  const unavailable = {
+    error: "The selected video model cannot animate this photo. Check the video settings."
+  };
+  app.get("/api/gemini/animation-options", protectAIRoute, async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    try {
+      const engine = await photoEngine();
+      if (!engine) return res.status(422).json(unavailable);
+      return res.json(motionOptions(engine));
+    } catch {
+      return res.status(503).json(unavailable);
+    }
+  });
+  app.post("/api/gemini/animate-video", protectAIRoute, async (req, res) => {
+    try {
+      const engine = await photoEngine();
+      if (!engine) return res.status(422).json(unavailable);
+      const input = motionInput(engine, req.body);
+      if (engine.provider === "Replicate") {
+        const pred = await postPrediction(engine.model, input);
+        if (!pred?.id) throw new Error("Missing job");
+        recordQuota(req, "/api/gemini/generate-video", null);
+        return res.json({
+          done: false,
+          provider: "replicate",
+          operationName: "replicate:" + pred.id,
+          renderStatus: pred.status
+        });
+      }
+      const ai = await getAI();
+      const job = await ai.models.generateVideos(input);
+      recordQuota(req, "/api/gemini/generate-video", null);
+      if (job.done) {
+        const video = job.response?.generatedVideos?.[0]?.video;
+        const data = video?.videoBytes ? "data:video/mp4;base64," + video.videoBytes : video?.uri;
+        if (!data) throw new Error("No clip");
+        return res.json({ done: true, provider: "google", data });
+      }
+      if (!job.name) throw new Error("Missing job");
+      return res.json({
+        done: false,
+        provider: "google",
+        operationName: "veo:" + job.name,
+        renderStatus: "processing"
+      });
+    } catch (error) {
+      if (error instanceof InvalidMotion)
+        return res.status(400).json({ error: "Check the frames, provider, motion and duration." });
+      return res.status(502).json({
+        error: "Photo animation did not return a clip or job. Check render history before trying again."
+      });
+    }
+  });
   app.post("/api/gemini/generate-video", protectAIRoute, async (req, res) => {
     try {
+      if (req.body?.firstFrame !== void 0 || req.body?.lastFrame !== void 0)
+        return res.status(400).json({ error: "Use photo animation for frames." });
       const { prompt, aspectRatio, durationSeconds } = req.body;
-      const requestedProvider = (process.env.VIDEO_PROVIDER || "").toLowerCase();
-      const hasGoogleModel = Boolean(
-        process.env.GOOGLE_VIDEO_MODEL || process.env.GEMINI_VIDEO_MODEL
-      );
-      const repToken = getReplicateToken();
-      const useGoogle = requestedProvider === "google" || requestedProvider === "gemini" || hasGoogleModel && requestedProvider !== "replicate" || !repToken && requestedProvider !== "replicate";
+      const { useGoogle, repToken } = videoProvider();
       if (!useGoogle && repToken) {
         const VIDEO_MODEL = process.env.REPLICATE_VIDEO_MODEL || "prunaai/p-video";
-        const seconds = Math.min(20, Math.max(1, Number(durationSeconds) || 5));
+        const seconds2 = Math.min(20, Math.max(1, Number(durationSeconds) || 5));
         const input = VIDEO_MODEL.startsWith("prunaai/p-video") ? {
           prompt,
           aspect_ratio: aspectRatio === "9:16" ? "9:16" : "16:9",
           resolution: "720p",
-          duration: seconds,
+          duration: seconds2,
           fps: 24
         } : {
           // wan-video/wan-2.2-t2v-fast: 81..121 frames @ 16fps -> 5s..7.5s
           prompt,
           aspect_ratio: aspectRatio === "9:16" ? "9:16" : "16:9",
-          num_frames: seconds >= 7 ? 113 : 81,
+          num_frames: seconds2 >= 7 ? 113 : 81,
           resolution: "480p"
         };
         const pred = await createReplicatePrediction(VIDEO_MODEL, input);
@@ -1368,14 +1564,14 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       const googleModel = process.env.GOOGLE_VIDEO_MODEL || process.env.GEMINI_VIDEO_MODEL || "veo-2.0-generate-001";
       const ai = await getAI();
       if (googleModel.toLowerCase().includes("veo")) {
-        const seconds = Math.min(20, Math.max(5, Number(durationSeconds) || 5));
+        const seconds2 = Math.min(20, Math.max(5, Number(durationSeconds) || 5));
         const operation = await ai.models.generateVideos({
           model: googleModel,
           prompt,
           config: {
             numberOfVideos: 1,
             aspectRatio: aspectRatio === "9:16" ? "9:16" : "16:9",
-            durationSeconds: seconds
+            durationSeconds: seconds2
           }
         });
         recordQuota(req, "/api/gemini/generate-video", operation);

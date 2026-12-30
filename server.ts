@@ -1,4 +1,12 @@
 import express from 'express';
+import {
+  googleMotion,
+  replicateMotion,
+  motionOptions,
+  motionInput,
+  InvalidMotion,
+  type MotionEngine,
+} from './src/server/photoMotion';
 import { randomUUID } from 'node:crypto';
 import { PUBLISH_UNAVAILABLE_MESSAGE } from './src/lib/publishing';
 import { parseIso8601DurationSeconds } from './src/lib/metrics';
@@ -370,7 +378,9 @@ async function startServer() {
   const quotaGuard = quotaGuardMiddleware(quotaLedger);
 
   const protectAIRoute = async (req: any, res: any, next: any) => {
-    const route = req.path;
+    const route = /^\/api\/gemini\/(?:animate|generate)-video\/?$/i.test(req.path)
+      ? '/api/gemini/generate-video'
+      : req.path;
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) {
       return res.status(401).json({ error: 'Authentication required' });
@@ -1070,7 +1080,9 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
     model: string,
     input: Record<string, unknown>,
   ): Promise<any> {
-    const version = await resolveReplicateVersion(model);
+    return postPrediction(await resolveReplicateVersion(model), input);
+  }
+  async function postPrediction(version: string, input: Record<string, unknown>): Promise<any> {
     const r = await fetch(`${REPLICATE_API}/predictions`, {
       method: 'POST',
       headers: replicateHeaders(),
@@ -1081,22 +1093,113 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
     return JSON.parse(text);
   }
 
+  function videoProvider() {
+    const requestedProvider = (process.env.VIDEO_PROVIDER || '').toLowerCase();
+    const hasGoogleModel = Boolean(
+      process.env.GOOGLE_VIDEO_MODEL || process.env.GEMINI_VIDEO_MODEL,
+    );
+    const repToken = getReplicateToken();
+
+    const useGoogle =
+      requestedProvider === 'google' ||
+      requestedProvider === 'gemini' ||
+      (hasGoogleModel && requestedProvider !== 'replicate') ||
+      (!repToken && requestedProvider !== 'replicate');
+
+    return { useGoogle, repToken };
+  }
+
+  async function photoEngine(): Promise<MotionEngine | null> {
+    const { useGoogle, repToken } = videoProvider();
+    if (useGoogle) {
+      if (!process.env.GEMINI_API_KEY) return null;
+      return googleMotion(
+        process.env.GOOGLE_VIDEO_MODEL || process.env.GEMINI_VIDEO_MODEL || 'veo-2.0-generate-001',
+      );
+    }
+    if (!repToken) return null;
+    const [model, pinned] = (process.env.REPLICATE_VIDEO_MODEL || 'prunaai/p-video').split(':');
+    if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(model)) return null;
+    const response = await fetch(
+      REPLICATE_API +
+        '/models/' +
+        model +
+        (pinned ? '/versions/' + encodeURIComponent(pinned) : ''),
+      {
+        headers: replicateHeaders(),
+        signal: AbortSignal.timeout(10000),
+        redirect: 'error',
+      },
+    );
+    if (!response.ok) return null;
+    const info = await response.json();
+    return replicateMotion(pinned ? info : info.latest_version);
+  }
+
+  const unavailable = {
+    error: 'The selected video model cannot animate this photo. Check the video settings.',
+  };
+  app.get('/api/gemini/animation-options', protectAIRoute, async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+      const engine = await photoEngine();
+      if (!engine) return res.status(422).json(unavailable);
+      return res.json(motionOptions(engine));
+    } catch {
+      return res.status(503).json(unavailable);
+    }
+  });
+
+  app.post('/api/gemini/animate-video', protectAIRoute, async (req: any, res) => {
+    try {
+      const engine = await photoEngine();
+      if (!engine) return res.status(422).json(unavailable);
+      const input = motionInput(engine, req.body);
+      if (engine.provider === 'Replicate') {
+        const pred = await postPrediction(engine.model, input);
+        if (!pred?.id) throw new Error('Missing job');
+        recordQuota(req, '/api/gemini/generate-video', null);
+        return res.json({
+          done: false,
+          provider: 'replicate',
+          operationName: 'replicate:' + pred.id,
+          renderStatus: pred.status,
+        });
+      }
+      const ai = await getAI();
+      const job = await ai.models.generateVideos(input);
+      recordQuota(req, '/api/gemini/generate-video', null);
+      if (job.done) {
+        const video = job.response?.generatedVideos?.[0]?.video;
+        const data = video?.videoBytes ? 'data:video/mp4;base64,' + video.videoBytes : video?.uri;
+        if (!data) throw new Error('No clip');
+        return res.json({ done: true, provider: 'google', data });
+      }
+      if (!job.name) throw new Error('Missing job');
+      return res.json({
+        done: false,
+        provider: 'google',
+        operationName: 'veo:' + job.name,
+        renderStatus: 'processing',
+      });
+    } catch (error) {
+      if (error instanceof InvalidMotion)
+        return res.status(400).json({ error: 'Check the frames, provider, motion and duration.' });
+      // Provider messages can include image bytes. Never echo or log them.
+      return res.status(502).json({
+        error:
+          'Photo animation did not return a clip or job. Check render history before trying again.',
+      });
+    }
+  });
+
   app.post('/api/gemini/generate-video', protectAIRoute, async (req: any, res) => {
     try {
+      if (req.body?.firstFrame !== undefined || req.body?.lastFrame !== undefined)
+        return res.status(400).json({ error: 'Use photo animation for frames.' });
       const { prompt, aspectRatio, durationSeconds } = req.body;
 
-      const requestedProvider = (process.env.VIDEO_PROVIDER || '').toLowerCase();
-      const hasGoogleModel = Boolean(
-        process.env.GOOGLE_VIDEO_MODEL || process.env.GEMINI_VIDEO_MODEL,
-      );
-      const repToken = getReplicateToken();
-
-      const useGoogle =
-        requestedProvider === 'google' ||
-        requestedProvider === 'gemini' ||
-        (hasGoogleModel && requestedProvider !== 'replicate') ||
-        (!repToken && requestedProvider !== 'replicate');
-
+      const { useGoogle, repToken } = videoProvider();
       if (!useGoogle && repToken) {
         const VIDEO_MODEL = process.env.REPLICATE_VIDEO_MODEL || 'prunaai/p-video';
         const seconds = Math.min(20, Math.max(1, Number(durationSeconds) || 5));

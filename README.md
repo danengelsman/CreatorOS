@@ -152,3 +152,15 @@ These are planned or in progress. They are **not** in the product today, and not
 ## 📄 License
 
 Proprietary software. All rights reserved.
+
+## Photo animation in Video Studio
+
+Open a saved project's storyboard, then choose **Animate a photo** on a scene. Choose the first photo, review the crop, add an ending photo if offered, and describe the motion. Choose **Animate** to send the displayed frames and motion to the named provider. Each submission uses the shared video allowance and can incur provider charges. The displayed clip estimate is based on Bravlo's allowance. Actual provider pricing varies.
+
+- Text-only generation remains separate. Cancelling clears selected photos. Original files and frame data are excluded from the saved storyboard. The resulting clip follows the existing video storage flow.
+- The browser accepts JPEG, WebP or PNG up to 20 MB. It sends the displayed crops as new JPEGs up to 1.2 MB each, at 1280 × 720 or 720 × 1280. Build 7 uses the same request format on iPhone.
+- Both routes require Firebase sign-in. The client reads `GET /api/gemini/animation-options` before requesting `POST /api/gemini/animate-video`. The server checks the current provider again. Unsupported configurations stop before creating a prediction. Existing video status and download routes handle the result.
+- Provider selection follows the text video configuration. For Replicate, the configured version must declare starting image, prompt and duration fields. Ending frames require a recognized end-image field. Google Veo 3.1 allows an optional last frame in the eight-second flow. Use a model available to your own account. Model selection does not verify billing or provider entitlement.
+- Deploy the matching server and site together before testing the iPhone app. Confirm the signed-in options response, then use a non-sensitive test photo for any approved live render. Do not resubmit a timed-out job until you have checked the provider's job history.
+
+For local verification run `npm run test:unit`, `npm run build` and `node tests/photoMotion.browser.mjs` with Playwright Chromium installed. Set `CHROME_PATH` if using a system Chromium binary. The browser test blocks network requests and compares submitted bytes to the visible previews.

@@ -1,3 +1,4 @@
+import { animatePhoto, type PhotoRequest } from '../services/photoMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { generateVideo, getOperationStatus, fetchVideoDownloadResponse } from '../services/gemini';
 import { uploadSceneClip } from '../services/sceneClipStorage';
@@ -87,14 +88,14 @@ export function useSceneClipGeneration({
   );
 
   const generateSceneClip = useCallback(
-    async (scene: StoryboardScene) => {
+    async (scene: StoryboardScene, photo?: PhotoRequest) => {
       const uid = user?.uid as string | undefined;
       if (!uid || !projectId || !onStoryboardChange) {
         showToast('Open a saved project to generate clips.');
         return;
       }
       if (inFlightRef.current.has(scene.id)) return;
-      if (!scene.videoPrompt.trim()) {
+      if (!photo && !scene.videoPrompt.trim()) {
         applyClipPatch(scene.id, {
           clipStatus: 'failed',
           clipError: 'This scene has no video prompt yet — add one above, then generate.',
@@ -110,6 +111,7 @@ export function useSceneClipGeneration({
       const aspectRatio: '16:9' | '9:16' =
         latestStoryboardRef.current?.aspectRatio === '9:16' ? '9:16' : '16:9';
 
+      if (photo && (photo.aspectRatio !== aspectRatio || !owner.isCurrent())) return;
       inFlightRef.current.add(scene.id);
       applyClipPatch(scene.id, { clipStatus: 'generating', clipError: '' });
       const startedAt = Date.now();
@@ -134,7 +136,7 @@ export function useSceneClipGeneration({
       // Time-based progress curve, same shape as the legacy hook: ease-out
       // toward a per-scene render budget, never claiming 100 until the clip
       // actually exists. A real percent from the status poll wins when sent.
-      const renderBudgetMs = scene.seconds * 60_000;
+      const renderBudgetMs = (photo?.durationSeconds ?? scene.seconds) * 60_000;
       const curvePct = () => {
         const elapsed = Date.now() - startedAt;
         const frac = 1 - Math.exp(-elapsed / (renderBudgetMs * 0.45));
@@ -150,7 +152,9 @@ export function useSceneClipGeneration({
       try {
         let operation;
         try {
-          operation = await generateVideo(scene.videoPrompt, aspectRatio, scene.seconds, owner);
+          operation = photo
+            ? await animatePhoto(photo, owner)
+            : await generateVideo(scene.videoPrompt, aspectRatio, scene.seconds, owner);
         } catch (createErr: any) {
           if (TIER_LIMIT_RE.test(String(createErr?.message || createErr))) {
             throw new Error(TIER_LIMIT_MSG);
@@ -209,18 +213,27 @@ export function useSceneClipGeneration({
         if (!owner.isCurrent()) return;
 
         const { storagePath, url } = await uploadSceneClip(uid, projectId, scene.id, videoBlob);
+        if (!owner.isCurrent()) return;
         applyClipPatch(scene.id, {
+          ...(photo ? { seconds: photo.durationSeconds } : {}),
           clipStatus: 'ready',
           clipStoragePath: storagePath,
           clipUrl: url,
           clipError: '',
         });
       } catch (error: any) {
-        console.error(`Scene clip generation failed (${scene.id}):`, error);
+        if (!photo) console.error(`Scene clip generation failed (${scene.id}):`, error);
         if (owner.isCurrent()) {
+          if (photo && scene.clipStatus === 'ready' && scene.clipUrl) {
+            applyClipPatch(scene.id, { clipStatus: 'ready', clipError: '' });
+            showToast('Animation did not finish. Check render history before trying again.');
+            return;
+          }
           applyClipPatch(scene.id, {
             clipStatus: 'failed',
-            clipError: getFriendlyError(error),
+            clipError: photo
+              ? 'Animation did not finish. Check render history before trying again. Select your photo again to animate it.'
+              : getFriendlyError(error),
           });
         }
       } finally {

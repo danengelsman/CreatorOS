@@ -1,3 +1,5 @@
+import { PhotoAnimator } from './PhotoAnimator';
+import type { PhotoRequest } from '../services/photoMotion';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   FilmScript,
@@ -35,7 +37,7 @@ interface StoryboardPanelProps {
   /** Switches the studio to the Scene Planner (empty-state action). */
   onOpenScenePlanner?: () => void;
   /** Stage 3: start (or retry) clip generation for one scene. */
-  onGenerateSceneClip?: (scene: StoryboardScene) => void;
+  onGenerateSceneClip?: (scene: StoryboardScene, photo?: PhotoRequest) => void;
   /** Stage 3: live progress for scenes generating in this session. */
   sceneClipProgress?: Record<string, SceneClipProgress>;
   /** Stage 4: start (or retry) stitching the ready clips into the final video. */
@@ -253,11 +255,26 @@ export default function StoryboardPanel({
                 />
               </div>
 
-              <SceneClipControls
-                scene={scene}
-                onGenerate={onGenerateSceneClip}
-                progress={sceneClipProgress?.[scene.id]}
-              />
+              {onGenerateSceneClip &&
+              !sceneClipProgress?.[scene.id] &&
+              scene.clipStatus !== 'generating' ? (
+                <PhotoAnimator
+                  key={storyboard.aspectRatio}
+                  aspectRatio={storyboard.aspectRatio === '9:16' ? '9:16' : '16:9'}
+                  seconds={scene.seconds}
+                  remaining={quotaSummary?.available ? quotaSummary.clipsRemaining : undefined}
+                  replacing={!!scene.clipUrl}
+                  submit={(request) => onGenerateSceneClip(scene, request)}
+                >
+                  <SceneClipControls scene={scene} onGenerate={onGenerateSceneClip} />
+                </PhotoAnimator>
+              ) : (
+                <SceneClipControls
+                  scene={scene}
+                  onGenerate={onGenerateSceneClip}
+                  progress={sceneClipProgress?.[scene.id]}
+                />
+              )}
             </div>
           ))}
 
@@ -499,7 +516,7 @@ function SceneClipControls({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-tertiary)] border border-[var(--separator)] text-[12px] font-bold text-[var(--label-secondary)] hover:text-[var(--label-primary)] transition-colors"
             >
               <ArrowClockwise size={13} weight="bold" />
-              <span>Regenerate</span>
+              <span>Regenerate from text</span>
             </button>
           </div>
         )}
@@ -520,7 +537,7 @@ function SceneClipControls({
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--accent)] text-[#17100b] text-[12px] font-bold shadow-sm hover:opacity-95 transition-opacity"
           >
             <ArrowClockwise size={13} weight="bold" />
-            <span>Retry</span>
+            <span>Retry from text</span>
           </button>
         )}
       </div>
