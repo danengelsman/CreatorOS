@@ -77,6 +77,13 @@ export function useFinalAssembly({
   // render AND updated synchronously inside applyFinalPatch — the same
   // pattern as the scene-clip hook, so an assembly finishing alongside a
   // scene edit never builds on a stale copy.
+  const epoch = useRef(0);
+  useEffect(
+    () => () => {
+      epoch.current++;
+    },
+    [user?.uid, projectId],
+  );
   const latestStoryboardRef = useRef<Storyboard | null>(storyboard);
   useEffect(() => {
     latestStoryboardRef.current = storyboard;
@@ -107,16 +114,37 @@ export function useFinalAssembly({
       return;
     }
 
+    const startedEpoch = epoch.current;
     const owner: ApiRequestOwner = {
       uid,
       isCurrent: () =>
-        !!user?.uid && auth.currentUser?.uid === user.uid && (isCurrentOwner?.() ?? false),
+        startedEpoch === epoch.current &&
+        !!user?.uid &&
+        auth.currentUser?.uid === user.uid &&
+        (isCurrentOwner?.() ?? false),
     };
     const sceneIds = ready.map((scene) => scene.id);
     const clipUrls = ready.map((scene) => scene.clipUrl);
 
+    if (!owner.isCurrent()) return;
+    const replacing = current.finalClipStatus === 'ready' && !!current.finalVideoUrl;
+    const stillCurrent = () => {
+      const latest = latestStoryboardRef.current;
+      if (
+        !owner.isCurrent() ||
+        !latest ||
+        latest.finalVideoPath !== current.finalVideoPath ||
+        latest.finalVideoUrl !== current.finalVideoUrl
+      )
+        return false;
+      const clips = readyClipScenes(latest);
+      return (
+        clips.length === ready.length &&
+        clips.every((scene, i) => scene.id === sceneIds[i] && scene.clipUrl === clipUrls[i])
+      );
+    };
     inFlightRef.current = true;
-    applyFinalPatch({ finalClipStatus: 'assembling', finalVideoError: '' });
+    if (!replacing) applyFinalPatch({ finalClipStatus: 'assembling', finalVideoError: '' });
     const startedAt = Date.now();
     setProgress({ percent: 2, elapsedSeconds: 0 });
     const elapsedTimer = setInterval(() => {
@@ -188,19 +216,18 @@ export function useFinalAssembly({
           typeof status.data === 'string' &&
           (status.data.startsWith('gs://') || status.data.startsWith('http'))
         ) {
-          videoBlob = await fetchVideoDownloadResponse(status.data);
+          videoBlob = await fetchVideoDownloadResponse(status.data, owner);
         }
       } else if (status.uri) {
-        videoBlob = await fetchVideoDownloadResponse(status.uri);
+        videoBlob = await fetchVideoDownloadResponse(status.uri, owner);
       }
       if (!videoBlob) throw new Error('Assembly finished but no video data was returned.');
 
-      // If the user has since switched accounts/projects, don't write the
-      // result into someone else's storyboard — the saved state stays
-      // 'assembling' and reads back as interrupted on next load.
-      if (!owner.isCurrent()) return;
-
-      const { storagePath, url } = await uploadFinalVideo(uid, projectId, videoBlob);
+      if (!stillCurrent())
+        throw new Error('Your scene clips changed. Assemble the current version.');
+      const { storagePath, url } = await uploadFinalVideo(uid, projectId, videoBlob, stillCurrent);
+      if (!stillCurrent())
+        throw new Error('Your scene clips changed. Assemble the current version.');
       applyFinalPatch({
         finalClipStatus: 'ready',
         finalVideoPath: storagePath,
@@ -212,6 +239,10 @@ export function useFinalAssembly({
     } catch (error: any) {
       console.error('Final video assembly failed:', error);
       if (owner.isCurrent()) {
+        if (replacing || current.finalVideoPath !== latestStoryboardRef.current?.finalVideoPath) {
+          showToast('The new cut was not saved. Your earlier video is still available.');
+          return;
+        }
         applyFinalPatch({
           finalClipStatus: 'failed',
           finalVideoError: getFriendlyError(error),

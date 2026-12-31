@@ -1,3 +1,4 @@
+import { verifyPlayback } from '../lib/renderVideo';
 import { useState, useEffect, useRef } from 'react';
 import { generateVideo, getOperationStatus } from '../services/gemini';
 import { db, serverTimestamp, auth } from '../firebase';
@@ -153,7 +154,6 @@ export function useVideoGeneration({
     setVideoGenerationProgress('Submitting render job...');
     setVideoProgressPercent(2);
     setVideoElapsedSeconds(0);
-    setVideoUrl(null);
 
     const startedAt = Date.now();
     // Live elapsed counter for the UI.
@@ -195,6 +195,9 @@ export function useVideoGeneration({
     const finalize = async (blob: Blob) => {
       setVideoGenerationProgress('Downloading finished video...');
       setVideoProgressPercent(97);
+      if (!owner.isCurrent()) return;
+      await verifyPlayback(blob);
+      if (!owner.isCurrent()) return;
       const localUrl = URL.createObjectURL(blob);
       setVideoUrl(localUrl);
       await saveVideoToHistory(localUrl, promptStr, blob);
@@ -268,12 +271,13 @@ export function useVideoGeneration({
               videoBlob = await res.blob();
             } else if (status.data.startsWith('gs://') || status.data.startsWith('http')) {
               const { fetchVideoDownloadResponse } = await import('../services/gemini');
-              videoBlob = await fetchVideoDownloadResponse(status.data);
+              videoBlob = await fetchVideoDownloadResponse(status.data, owner);
             }
-            if (videoBlob) await finalize(videoBlob);
+            if (!videoBlob) throw new Error('No video was returned.');
+            await finalize(videoBlob);
           } else if (status.uri) {
             const { fetchVideoDownloadResponse } = await import('../services/gemini');
-            const blob = await fetchVideoDownloadResponse(status.uri);
+            const blob = await fetchVideoDownloadResponse(status.uri, owner);
             await finalize(blob);
           } else {
             throw new Error('Render finished but no video data was returned.');

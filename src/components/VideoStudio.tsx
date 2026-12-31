@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { CircleNotch as Loader2, VideoCamera, Faders, Gauge } from '@phosphor-icons/react';
 import { cn } from '../lib/utils';
 import { authorizedFetch } from '../firebase';
@@ -80,11 +80,13 @@ export default function VideoStudio({
   const [showSettings, setShowSettings] = useState(false);
   const [quotaSummary, setQuotaSummary] = useState<RenderQuotaSummary | null>(null);
 
+  const latestQuota = useRef(0);
   const refreshQuota = useCallback(async () => {
+    const ticket = ++latestQuota.current;
     if (!user?.uid) return;
     try {
       const payload = await authorizedFetch('/api/quota/today');
-      if (isQuotaTodayPayload(payload)) {
+      if (ticket === latestQuota.current && isQuotaTodayPayload(payload)) {
         setQuotaSummary(computeRenderQuotaSummary(payload));
       }
     } catch {
@@ -124,6 +126,15 @@ export default function VideoStudio({
   const activeSceneJobs = Object.keys(sceneClips.sceneClipProgress || {}).length;
   const isAssembling = Boolean(finalAssembly.assemblyProgress);
 
+  useEffect(() => {
+    setQuotaSummary(null);
+    const refresh = () => void refreshQuota();
+    window.addEventListener('focus', refresh);
+    return () => {
+      latestQuota.current++;
+      window.removeEventListener('focus', refresh);
+    };
+  }, [refreshQuota]);
   useEffect(() => {
     void refreshQuota();
   }, [refreshQuota, videoGen.isVideoGenerating, activeSceneJobs, isAssembling]);
@@ -202,7 +213,10 @@ export default function VideoStudio({
           />
           <button
             onClick={videoGen.handleGenerateVideo}
-            disabled={videoGen.isVideoGenerating}
+            disabled={
+              videoGen.isVideoGenerating ||
+              (videoGen.videoStyle !== 'upload' && quotaSummary?.clipsRemaining === 0)
+            }
             className="ios-button ios-button-tinted w-full md:w-auto"
           >
             {videoGen.isVideoGenerating ? (

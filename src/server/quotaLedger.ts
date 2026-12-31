@@ -10,8 +10,8 @@
 //   the single per-user-day doc. Storage change only — the public API
 //   (QuotaLedger, quotaGuardMiddleware, extractTokensUsed, ROUTE_COST_ESTIMATES,
 //   dayKeyFor, msUntilLocalMidnight, X-Quota-* headers, budget env,
-//   local-midnight reset) is preserved exactly so server.ts route code is
-//   unchanged.
+//   local-midnight reset) is preserved. Paid video submissions reserve
+//   their estimate transactionally instead of calling record() afterwards.
 // - Two layers of quota:
 //   1) the existing per-minute in-memory rate limit (unchanged, 429 w/ Retry-After)
 //   2) the per-user daily ledger: cost-weighted tokens per route, hard daily cap
@@ -46,8 +46,8 @@ export const ROUTE_COST_ESTIMATES: Record<string, number> = {
   '/api/gemini/generate-image': 5_000,
   '/api/gemini/generate-video': 60_000, // most expensive per call
   '/api/gemini/assemble-video': 20_000, // hosted-ffmpeg stitch: real work, well under a render
-  '/api/gemini/video-status': 50, // status poll, cheap
-  '/api/gemini/video-download': 50, // download, no generation
+  '/api/gemini/video-status': 0, // retrieval is covered by the submission
+  '/api/gemini/video-download': 0,
   '/api/onboarding/chat': 2_000,
   '/api/onboarding/generate-brand': 4_000,
   '/api/onboarding/niche-sparks': 1_500,
@@ -109,6 +109,14 @@ export interface QuotaStore {
   readDoc(userId: string, now: Date): Promise<QuotaDoc | null>;
   readUsedToday(userId: string, now: Date): Promise<number>;
   increment(userId: string, day: string, route: string, tokens: number): Promise<void>;
+  adjust(
+    userId: string,
+    day: string,
+    route: string,
+    delta: number,
+    calls: number,
+    limit?: number,
+  ): Promise<{ accepted: boolean; used: number }>;
 }
 
 export class QuotaLedger {
@@ -154,6 +162,47 @@ export class QuotaLedger {
       console.error('quota ledger read failed (fail-closed):', err);
       return { allowed: false, usedToday: -1, dailyBudget, retryAfterSeconds };
     }
+  }
+
+  // Reserve on the original user-day before any billable provider call.
+  // Only a definite rejection releases the hold. A timeout may hide a paid job.
+  async reserveVideo(
+    userId: string,
+    route: '/api/gemini/generate-video' | '/api/gemini/assemble-video',
+  ) {
+    const now = this.nowFn();
+    const day = dayKeyFor(now);
+    const cost = ROUTE_COST_ESTIMATES[route];
+    const dailyBudget = this.getDailyBudget();
+    const retryAfterSeconds = Math.ceil(msUntilLocalMidnight(now) / 1000);
+    let reserved;
+    try {
+      reserved = await this.getStore().adjust(userId, day, route, cost, 1, dailyBudget);
+    } catch {
+      reserved = { accepted: false, used: -1 };
+    }
+    const check: QuotaCheck = {
+      allowed: reserved.accepted,
+      usedToday: reserved.used,
+      dailyBudget,
+      retryAfterSeconds,
+    };
+    let settled = false;
+    return {
+      check,
+      settle: async (actual: number | null, rejected = false) => {
+        if (settled || !check.allowed) return;
+        settled = true;
+        const delta = rejected ? -cost : (actual ?? cost) - cost;
+        if (!delta) return;
+        try {
+          await this.getStore().adjust(userId, day, route, delta, rejected ? -1 : 0);
+        } catch {
+          // Do not invite another submission after the provider accepted one.
+          console.error('Video quota reconciliation failed. Check the reserved estimate.');
+        }
+      },
+    };
   }
 
   /**
@@ -210,26 +259,38 @@ export class FirestoreQuotaStore implements QuotaStore {
   }
 
   async increment(userId: string, day: string, route: string, tokens: number): Promise<void> {
-    const ref = this.col().doc(quotaDocIdFor(userId, new Date()));
-    await this.firestore.runTransaction(async (tx: any) => {
+    await this.adjust(userId, day, route, tokens, 1);
+  }
+
+  async adjust(
+    userId: string,
+    day: string,
+    route: string,
+    delta: number,
+    calls: number,
+    limit?: number,
+  ) {
+    const ref = this.col().doc(userId + '_' + day.replaceAll('-', ''));
+    return this.firestore.runTransaction(async (tx: any) => {
       const snap = await tx.get(ref);
-      if (!snap || !snap.exists) {
-        tx.set(ref, {
-          uid: userId,
-          day,
-          usedToday: tokens,
-          routes: { [route]: { calls: 1, tokens } },
-          updated_at: new Date().toISOString(),
-        });
-        return;
-      }
-      const doc = normalizeQuotaDoc(userId, day, snap.data());
-      const row = doc.routes[route] || { calls: 0, tokens: 0 };
-      const routes: Record<string, RouteRow> = { ...doc.routes };
-      routes[route] = { calls: row.calls + 1, tokens: row.tokens + tokens };
-      const usedToday = Object.values(routes).reduce((a, r) => a + r.tokens, 0);
-      tx.update(ref, { usedToday, routes, updated_at: new Date().toISOString() });
-    });
+      const doc = normalizeQuotaDoc(userId, day, snap?.exists ? snap.data() : {});
+      const row = doc.routes[route] ?? { tokens: 0, calls: 0 };
+      const used = doc.usedToday;
+      if (!Number.isSafeInteger(used) || used < 0 || doc.uid !== userId || doc.day !== day)
+        throw new Error('Invalid quota record');
+      if (limit !== undefined && used + delta > limit) return { accepted: false, used };
+      const routes = {
+        ...doc.routes,
+        [route]: { calls: row.calls + calls, tokens: row.tokens + delta },
+      };
+      const usedToday = used + delta;
+      if (usedToday < 0 || routes[route].tokens < 0 || routes[route].calls < 0)
+        throw new Error('Invalid quota adjustment');
+      const data = { uid: userId, day, usedToday, routes, updated_at: new Date().toISOString() };
+      if (snap?.exists) tx.update(ref, data);
+      else tx.set(ref, data);
+      return { accepted: true, used: usedToday };
+    }) as Promise<{ accepted: boolean; used: number }>;
   }
 }
 

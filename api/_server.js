@@ -1,3 +1,102 @@
+// src/server/videoDownload.ts
+import { mkdtemp, open, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pipeline } from "node:stream/promises";
+
+// src/lib/renderVideo.ts
+var maxVideoBytes = 80 * 1024 * 1024;
+var invalid = () => new Error("The video was incomplete or unreadable. Your earlier video is unchanged.");
+async function checkMp4(size, read) {
+  if (!Number.isSafeInteger(size) || size < 24 || size > maxVideoBytes) throw invalid();
+  let offset = 0, movie = false, media = false;
+  for (let boxes = 0; offset < size; boxes++) {
+    if (boxes >= 4096 || size - offset < 8) throw invalid();
+    const bytes = await read(offset, Math.min(16, size - offset));
+    if (bytes.length < 8) throw invalid();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const type = String.fromCharCode(...bytes.subarray(4, 8));
+    let length = view.getUint32(0);
+    const header = length === 1 ? 16 : 8;
+    if (length === 1) {
+      if (bytes.length < 16 || view.getUint32(8) !== 0) throw invalid();
+      length = view.getUint32(12);
+    } else if (length === 0) length = size - offset;
+    if (length < header || length > size - offset) throw invalid();
+    if (!offset && (type !== "ftyp" || length < header + 8)) throw invalid();
+    if (type === "moov" && length >= header + 8) movie = true;
+    if (type === "mdat" && length > header) media = true;
+    offset += length;
+  }
+  if (!movie || !media) throw invalid();
+}
+
+// src/server/videoDownload.ts
+async function serveVideo(uri, res) {
+  const abort = new AbortController();
+  const stop = () => abort.abort();
+  const timer = setTimeout(stop, 9e4);
+  res.once("close", stop);
+  let directory;
+  try {
+    const host = new URL(uri).hostname;
+    const google2 = host === "generativelanguage.googleapis.com";
+    const upstream = await fetch(uri, {
+      redirect: "error",
+      signal: abort.signal,
+      headers: google2 ? { "x-goog-api-key": process.env.GEMINI_API_KEY } : {}
+    });
+    const type = upstream.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    const length = upstream.headers.get("content-length");
+    if (upstream.status !== 200 || !upstream.body || !type || !["video/mp4", "application/octet-stream"].includes(type) || length !== null && (!/^\d+$/.test(length) || Number(length) > maxVideoBytes || Number(length) === 0))
+      throw new Error("Invalid video response");
+    directory = await mkdtemp(join(tmpdir(), "bravlo-"));
+    const file = await open(join(directory, "render.mp4"), "wx+", 384);
+    try {
+      let size = 0;
+      const reader = upstream.body.getReader();
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > maxVideoBytes) throw new Error("Video too large");
+          await file.writeFile(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      if (length !== null && Number(length) !== size) throw new Error("Truncated video");
+      await checkMp4(size, async (offset, count) => {
+        const buffer = Buffer.alloc(count);
+        const { bytesRead } = await file.read(buffer, 0, count, offset);
+        return buffer.subarray(0, bytesRead);
+      });
+      clearTimeout(timer);
+      if (res.destroyed) return;
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("Content-Type", "video/mp4");
+      res.setHeader("Content-Length", size);
+      await pipeline(file.createReadStream({ start: 0, autoClose: false }), res);
+    } finally {
+      await file.close();
+    }
+  } catch {
+    if (!res.headersSent && !res.destroyed) {
+      res.removeHeader("Content-Length");
+      res.status(502).type("application/json").json({ error: "Video download failed. The provider did not return a complete MP4." });
+    } else if (!res.writableEnded) res.destroy();
+  } finally {
+    clearTimeout(timer);
+    res.off("close", stop);
+    stop();
+    if (directory)
+      await rm(directory, { recursive: true, force: true }).catch(
+        () => console.warn("Temporary video cleanup failed")
+      );
+  }
+}
+
 // server.ts
 import express from "express";
 
@@ -58,25 +157,25 @@ function motionOptions(engine) {
   return { provider: engine.provider, durations: engine.durations, lastFrame: !!engine.last };
 }
 function frame(value, portrait) {
-  const invalid = () => new InvalidMotion();
-  if (typeof value !== "string" || value.length > 16e5 || value.length < 32) throw invalid();
+  const invalid2 = () => new InvalidMotion();
+  if (typeof value !== "string" || value.length > 16e5 || value.length < 32) throw invalid2();
   const data = Buffer.from(value, "base64");
   if (data.toString("base64") !== value || data.readUInt16BE(0) !== 65496 || data.readUInt16BE(data.length - 2) !== 65497)
-    throw invalid();
+    throw invalid2();
   let dimensions = false;
   for (let at = 2; at + 4 < data.length; ) {
-    if (data[at] !== 255) throw invalid();
+    if (data[at] !== 255) throw invalid2();
     const marker = data[at + 1], length = data.readUInt16BE(at + 2);
-    if (length < 2 || at + 2 + length >= data.length - 2) throw invalid();
+    if (length < 2 || at + 2 + length >= data.length - 2) throw invalid2();
     if (marker === 192 || marker === 194) {
       if (dimensions || length < 11 || data.readUInt16BE(at + 5) !== (portrait ? 1280 : 720) || data.readUInt16BE(at + 7) !== (portrait ? 720 : 1280))
-        throw invalid();
+        throw invalid2();
       dimensions = true;
     }
     if (marker === 218 && dimensions && length >= 8) return value;
     at += 2 + length;
   }
-  throw invalid();
+  throw invalid2();
 }
 var InvalidMotion = class extends Error {
 };
@@ -396,10 +495,9 @@ var ROUTE_COST_ESTIMATES = {
   // most expensive per call
   "/api/gemini/assemble-video": 2e4,
   // hosted-ffmpeg stitch: real work, well under a render
-  "/api/gemini/video-status": 50,
-  // status poll, cheap
-  "/api/gemini/video-download": 50,
-  // download, no generation
+  "/api/gemini/video-status": 0,
+  // retrieval is covered by the submission
+  "/api/gemini/video-download": 0,
   "/api/onboarding/chat": 2e3,
   "/api/onboarding/generate-brand": 4e3,
   "/api/onboarding/niche-sparks": 1500,
@@ -454,6 +552,42 @@ var QuotaLedger = class {
       return { allowed: false, usedToday: -1, dailyBudget, retryAfterSeconds };
     }
   }
+  // Reserve on the original user-day before any billable provider call.
+  // Only a definite rejection releases the hold. A timeout may hide a paid job.
+  async reserveVideo(userId, route) {
+    const now = this.nowFn();
+    const day = dayKeyFor(now);
+    const cost = ROUTE_COST_ESTIMATES[route];
+    const dailyBudget = this.getDailyBudget();
+    const retryAfterSeconds = Math.ceil(msUntilLocalMidnight(now) / 1e3);
+    let reserved;
+    try {
+      reserved = await this.getStore().adjust(userId, day, route, cost, 1, dailyBudget);
+    } catch {
+      reserved = { accepted: false, used: -1 };
+    }
+    const check = {
+      allowed: reserved.accepted,
+      usedToday: reserved.used,
+      dailyBudget,
+      retryAfterSeconds
+    };
+    let settled = false;
+    return {
+      check,
+      settle: async (actual, rejected = false) => {
+        if (settled || !check.allowed) return;
+        settled = true;
+        const delta = rejected ? -cost : (actual ?? cost) - cost;
+        if (!delta) return;
+        try {
+          await this.getStore().adjust(userId, day, route, delta, rejected ? -1 : 0);
+        } catch {
+          console.error("Video quota reconciliation failed. Check the reserved estimate.");
+        }
+      }
+    };
+  }
   /**
    * Debit the ledger. `tokens` may come from real Gemini usageMetadata or the
    * per-route estimate. Transactional create-or-increment in Firestore.
@@ -491,25 +625,29 @@ var FirestoreQuotaStore = class {
     return doc ? doc.usedToday : 0;
   }
   async increment(userId, day, route, tokens) {
-    const ref = this.col().doc(quotaDocIdFor(userId, /* @__PURE__ */ new Date()));
-    await this.firestore.runTransaction(async (tx) => {
+    await this.adjust(userId, day, route, tokens, 1);
+  }
+  async adjust(userId, day, route, delta, calls, limit) {
+    const ref = this.col().doc(userId + "_" + day.replaceAll("-", ""));
+    return this.firestore.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
-      if (!snap || !snap.exists) {
-        tx.set(ref, {
-          uid: userId,
-          day,
-          usedToday: tokens,
-          routes: { [route]: { calls: 1, tokens } },
-          updated_at: (/* @__PURE__ */ new Date()).toISOString()
-        });
-        return;
-      }
-      const doc = normalizeQuotaDoc(userId, day, snap.data());
-      const row = doc.routes[route] || { calls: 0, tokens: 0 };
-      const routes = { ...doc.routes };
-      routes[route] = { calls: row.calls + 1, tokens: row.tokens + tokens };
-      const usedToday = Object.values(routes).reduce((a, r) => a + r.tokens, 0);
-      tx.update(ref, { usedToday, routes, updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+      const doc = normalizeQuotaDoc(userId, day, snap?.exists ? snap.data() : {});
+      const row = doc.routes[route] ?? { tokens: 0, calls: 0 };
+      const used = doc.usedToday;
+      if (!Number.isSafeInteger(used) || used < 0 || doc.uid !== userId || doc.day !== day)
+        throw new Error("Invalid quota record");
+      if (limit !== void 0 && used + delta > limit) return { accepted: false, used };
+      const routes = {
+        ...doc.routes,
+        [route]: { calls: row.calls + calls, tokens: row.tokens + delta }
+      };
+      const usedToday = used + delta;
+      if (usedToday < 0 || routes[route].tokens < 0 || routes[route].calls < 0)
+        throw new Error("Invalid quota adjustment");
+      const data = { uid: userId, day, usedToday, routes, updated_at: (/* @__PURE__ */ new Date()).toISOString() };
+      if (snap?.exists) tx.update(ref, data);
+      else tx.set(ref, data);
+      return { accepted: true, used: usedToday };
     });
   }
 };
@@ -848,7 +986,7 @@ async function startServer() {
     if (typeof value !== "string" || value.length === 0 || value.length > 2048) return false;
     try {
       const url = new URL(value);
-      if (url.protocol !== "https:") return false;
+      if (url.protocol !== "https:" || url.username || url.password || url.port) return false;
       const hostname = url.hostname.toLowerCase();
       return hostname === "generativelanguage.googleapis.com" || hostname.endsWith(".googleapis.com") || hostname.endsWith(".googleusercontent.com") || hostname === "replicate.delivery" || hostname.endsWith(".replicate.delivery");
     } catch {
@@ -859,7 +997,7 @@ async function startServer() {
     if (typeof value !== "string" || value.length === 0 || value.length > 4096) return false;
     try {
       const url = new URL(value);
-      if (url.protocol !== "https:") return false;
+      if (url.protocol !== "https:" || url.username || url.password || url.port) return false;
       const hostname = url.hostname.toLowerCase();
       return hostname === "firebasestorage.googleapis.com" || hostname === "storage.googleapis.com";
     } catch {
@@ -869,7 +1007,7 @@ async function startServer() {
   const quotaLedger = new QuotaLedger({ firestore: serverFirestore() });
   const quotaGuard = quotaGuardMiddleware(quotaLedger);
   const protectAIRoute = async (req, res, next) => {
-    const route = /^\/api\/gemini\/(?:animate|generate)-video\/?$/i.test(req.path) ? "/api/gemini/generate-video" : req.path;
+    const route = /^\/api\/gemini\/(?:animate|generate)-video\/?$/i.test(req.path) ? "/api/gemini/generate-video" : req.path.toLowerCase().replace(/\/$/, "");
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith("Bearer ")) {
       return res.status(401).json({ error: "Authentication required" });
@@ -900,12 +1038,50 @@ async function startServer() {
       if (route === "/api/gemini/video-download" && !isAllowedGeminiUri(req.body?.uri)) {
         return res.status(400).json({ error: "Invalid video resource URI." });
       }
+      if ([
+        "/api/gemini/video-download",
+        "/api/gemini/video-status",
+        "/api/gemini/generate-video",
+        "/api/gemini/assemble-video"
+      ].includes(route))
+        return next();
       quotaGuard(req, res, next);
     } catch (error) {
       console.error("AI route auth error:", error);
       return res.status(401).json({ error: "Invalid authentication token" });
     }
   };
+  async function submitVideo(req, res, submit, assembly = false) {
+    const reservation = await quotaLedger.reserveVideo(
+      req.user.uid,
+      assembly ? "/api/gemini/assemble-video" : "/api/gemini/generate-video"
+    );
+    const { allowed, usedToday, dailyBudget, retryAfterSeconds } = reservation.check;
+    res.setHeader("X-Quota-Limit", String(dailyBudget));
+    res.setHeader("X-Quota-Used", usedToday < 0 ? "unknown" : String(usedToday));
+    if (!allowed) {
+      const unavailable2 = usedToday < 0;
+      const delay = unavailable2 ? 30 : retryAfterSeconds;
+      res.setHeader("Retry-After", String(delay));
+      res.status(429).json({
+        error: unavailable2 ? "Daily AI quota check temporarily unavailable. Please retry shortly." : "Daily AI quota exhausted for this video. Try after the allowance resets.",
+        retryAfterSeconds: delay,
+        usedToday: Math.max(0, usedToday),
+        dailyBudget,
+        ...unavailable2 ? { reason: "quota_store_unavailable" } : {}
+      });
+      throw new Error("Submission blocked before contacting the render provider");
+    }
+    try {
+      const response = await submit();
+      await reservation.settle(extractTokensUsed(response));
+      return response;
+    } catch (error) {
+      if ([400, 401, 402, 403, 404, 413, 422, 429].includes(error?.status))
+        await reservation.settle(null, true);
+      throw error;
+    }
+  }
   const recordQuota = (req, route, response) => {
     try {
       if (!req.user?.uid) return;
@@ -1441,7 +1617,10 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       body: JSON.stringify({ version, input })
     });
     const text = await r.text();
-    if (!r.ok) throw new Error(`Render provider error (${r.status}): ${text.slice(0, 300)}`);
+    if (!r.ok)
+      throw Object.assign(new Error(`Render provider error (${r.status}): ${text.slice(0, 300)}`), {
+        status: r.status
+      });
     return JSON.parse(text);
   }
   function videoProvider() {
@@ -1495,9 +1674,8 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       if (!engine) return res.status(422).json(unavailable);
       const input = motionInput(engine, req.body);
       if (engine.provider === "Replicate") {
-        const pred = await postPrediction(engine.model, input);
+        const pred = await submitVideo(req, res, () => postPrediction(engine.model, input));
         if (!pred?.id) throw new Error("Missing job");
-        recordQuota(req, "/api/gemini/generate-video", null);
         return res.json({
           done: false,
           provider: "replicate",
@@ -1506,8 +1684,7 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
         });
       }
       const ai = await getAI();
-      const job = await ai.models.generateVideos(input);
-      recordQuota(req, "/api/gemini/generate-video", null);
+      const job = await submitVideo(req, res, () => ai.models.generateVideos(input));
       if (job.done) {
         const video = job.response?.generatedVideos?.[0]?.video;
         const data = video?.videoBytes ? "data:video/mp4;base64," + video.videoBytes : video?.uri;
@@ -1522,6 +1699,7 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
         renderStatus: "processing"
       });
     } catch (error) {
+      if (res.headersSent) return;
       if (error instanceof InvalidMotion)
         return res.status(400).json({ error: "Check the frames, provider, motion and duration." });
       return res.status(502).json({
@@ -1551,8 +1729,11 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
           num_frames: seconds2 >= 7 ? 113 : 81,
           resolution: "480p"
         };
-        const pred = await createReplicatePrediction(VIDEO_MODEL, input);
-        recordQuota(req, "/api/gemini/generate-video", null);
+        const pred = await submitVideo(
+          req,
+          res,
+          () => createReplicatePrediction(VIDEO_MODEL, input)
+        );
         return res.json({
           done: false,
           provider: "replicate",
@@ -1565,16 +1746,19 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       const ai = await getAI();
       if (googleModel.toLowerCase().includes("veo")) {
         const seconds2 = Math.min(20, Math.max(5, Number(durationSeconds) || 5));
-        const operation = await ai.models.generateVideos({
-          model: googleModel,
-          prompt,
-          config: {
-            numberOfVideos: 1,
-            aspectRatio: aspectRatio === "9:16" ? "9:16" : "16:9",
-            durationSeconds: seconds2
-          }
-        });
-        recordQuota(req, "/api/gemini/generate-video", operation);
+        const operation = await submitVideo(
+          req,
+          res,
+          () => ai.models.generateVideos({
+            model: googleModel,
+            prompt,
+            config: {
+              numberOfVideos: 1,
+              aspectRatio: aspectRatio === "9:16" ? "9:16" : "16:9",
+              durationSeconds: seconds2
+            }
+          })
+        );
         if (operation.done) {
           const video = operation.response?.generatedVideos?.[0]?.video;
           const data = video?.videoBytes ? `data:${video.mimeType || "video/mp4"};base64,${video.videoBytes}` : video?.uri || null;
@@ -1594,23 +1778,26 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
           startedAt: (/* @__PURE__ */ new Date()).toISOString()
         });
       }
-      const interaction = await ai.interactions.create(
-        {
-          model: googleModel,
-          input: prompt,
-          background: true,
-          store: true,
-          // required by the API for background interactions
-          stream: false,
-          response_format: {
-            type: "video",
-            aspect_ratio: aspectRatio || "16:9",
-            duration: durationSeconds ? `${durationSeconds}s` : "5s"
-          }
-        },
-        { timeout: 6e4 }
+      const interaction = await submitVideo(
+        req,
+        res,
+        () => ai.interactions.create(
+          {
+            model: googleModel,
+            input: prompt,
+            background: true,
+            store: true,
+            // required by the API for background interactions
+            stream: false,
+            response_format: {
+              type: "video",
+              aspect_ratio: aspectRatio || "16:9",
+              duration: durationSeconds ? `${durationSeconds}s` : "5s"
+            }
+          },
+          { timeout: 6e4 }
+        )
       );
-      recordQuota(req, "/api/gemini/generate-video", interaction);
       const videoPart = interaction.output_video;
       if (interaction.status === "completed" && videoPart && (videoPart.data || videoPart.uri)) {
         return res.json({
@@ -1629,6 +1816,7 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
         startedAt: interaction.created || (/* @__PURE__ */ new Date()).toISOString()
       });
     } catch (error) {
+      if (res.headersSent) return;
       console.error("Video Generation Error:", error);
       res.status(500).json({ error: formatGeminiError(error) });
     }
@@ -1648,12 +1836,16 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       if (!repToken) {
         return res.status(500).json({ error: "The assembly provider is not configured on this server." });
       }
-      const pred = await createReplicatePrediction(ASSEMBLE_VIDEO_MODEL, {
-        files: clipUrls,
-        prompt: ASSEMBLE_PROMPT,
-        max_attempts: 3
-      });
-      recordQuota(req, "/api/gemini/assemble-video", null);
+      const pred = await submitVideo(
+        req,
+        res,
+        () => createReplicatePrediction(ASSEMBLE_VIDEO_MODEL, {
+          files: clipUrls,
+          prompt: ASSEMBLE_PROMPT,
+          max_attempts: 3
+        }),
+        true
+      );
       return res.json({
         done: false,
         provider: "replicate",
@@ -1662,6 +1854,7 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
         startedAt: (/* @__PURE__ */ new Date()).toISOString()
       });
     } catch (error) {
+      if (res.headersSent) return;
       console.error("Video Assembly Error:", error);
       res.status(500).json({ error: formatGeminiError(error) });
     }
@@ -1675,7 +1868,11 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
           headers: replicateHeaders()
         });
         const text = await r.text();
-        if (!r.ok) throw new Error(`Render provider error (${r.status}): ${text.slice(0, 300)}`);
+        if (!r.ok)
+          throw Object.assign(
+            new Error(`Render provider error (${r.status}): ${text.slice(0, 300)}`),
+            { status: r.status }
+          );
         const pred = JSON.parse(text);
         let done2 = false;
         let data2 = null;
@@ -1711,7 +1908,6 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
         const op = await ai.operations.getVideosOperation({
           operation: { name: rawOpName }
         });
-        recordQuota(req, "/api/gemini/video-status", op);
         const done2 = Boolean(op.done);
         let data2 = null;
         const renderStatus2 = done2 ? "completed" : "processing";
@@ -1741,7 +1937,6 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
       }
       const rawInteractionId = typeof operationName === "string" && operationName.startsWith("interaction:") ? operationName.slice("interaction:".length) : operationName;
       const interaction = await (await getAI()).interactions.get(rawInteractionId);
-      recordQuota(req, "/api/gemini/video-status", interaction);
       let done = false;
       let data = null;
       const renderStatus = interaction.status;
@@ -1775,29 +1970,7 @@ Return a warm opening muse message (1-2 comforting sentences) plus the 3 sparks.
     }
   });
   app.post("/api/gemini/video-download", protectAIRoute, async (req, res) => {
-    try {
-      const { uri } = req.body;
-      if (!uri) return res.status(400).send("No URI");
-      const googleHost = /^https:\/\/([a-z0-9-]+\.)*(googleapis|google)\.com\//i.test(uri);
-      const videoRes = await fetch(uri, {
-        headers: googleHost ? { "x-goog-api-key": process.env.GEMINI_API_KEY } : {}
-      });
-      recordQuota(req, "/api/gemini/video-download", null);
-      res.setHeader("Content-Type", "video/mp4");
-      videoRes.body.pipeTo(
-        new WritableStream({
-          write(chunk) {
-            res.write(chunk);
-          },
-          close() {
-            res.end();
-          }
-        })
-      );
-    } catch (error) {
-      console.error("Video Download Error:", error);
-      res.status(500).json({ error: formatGeminiError(error) });
-    }
+    await serveVideo(req.body.uri, res);
   });
   app.post("/api/auth/session", createSessionExchangeHandler(admin4.auth()));
   app.post("/api/auth/revoke-all", authenticateUser, createRevokeAllHandler(admin4.auth()));
