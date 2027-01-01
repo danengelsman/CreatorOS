@@ -129,6 +129,8 @@ jobs:
 
       - name: Test actual Firestore rules in an isolated demo project
         run: npm run test:rules
+      - name: Test phone uploads in the Storage emulator
+        run: npm run test:phone-storage
 
   format:
     name: Prettier check

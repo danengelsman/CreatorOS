@@ -13,6 +13,7 @@ import { useFinalAssembly } from '../hooks/useFinalAssembly';
 import VideoScriptEditor from './VideoScriptEditor';
 import VideoGenerationPlayer from './VideoGenerationPlayer';
 import StoryboardPanel from './StoryboardPanel';
+import PhoneLibrary from './PhoneLibrary';
 import type { Storyboard } from './studio/storyboard';
 
 interface VideoStudioProps {
@@ -130,6 +131,7 @@ export default function VideoStudio({
 
   return (
     <div className="space-y-4 w-full">
+      {user?.uid && <PhoneLibrary key={user.uid} uid={user.uid} current={isCurrentOwner} />}
       <StoryboardPanel
         key={JSON.stringify([user?.uid, projectId])}
         storyboard={storyboard}
