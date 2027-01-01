@@ -1,5 +1,7 @@
 # CreatorOS — Current State Evaluation
 
+> **Historical reference.** For current release status and priorities, use the [Bravlo handoff](PROJECT_STATE.md). Earlier instructions and proposals are preserved for context.
+
 **Date:** 2026-10-03 · **Commit:** `392865e` (main, clean tree, in sync with origin) · **Method:** 4 parallel read-only investigations (frontend, backend/security/deploy, build/tests/tooling/git, feature completeness vs README). Evidence: file:line citations throughout; full sub-reports in `.zwork/runs/972ba1cd/`.
 
 ---

@@ -1,5 +1,7 @@
 # CreatorOS Recovery and Next Steps Implementation Plan
 
+> **Historical reference.** For current release status and priorities, use the [Bravlo handoff](PROJECT_STATE.md). Earlier instructions and proposals are preserved for context.
+
 > **For Hermes:** Use subagent-driven-development skill to implement this plan task-by-task. Discover that skill before execution; if unavailable, use the existing delegate_task workflow with separate implementation and read-only review owners.
 
 **Goal:** Finish and verify the work already started before expanding CreatorOS's video studio.

@@ -4,13 +4,15 @@
 
 Bravlo is a workspace for day-zero YouTube creators — people starting a channel from zero who need one place to go from an idea to a finished video.
 
-The creation pipeline is built and working today:
+[Open Bravlo](https://creator-os-delta-lilac.vercel.app) · [Project status and next steps](PROJECT_STATE.md) · [Architecture](ARCHITECTURE.md) · [Release checks](PRODUCTION_READINESS_PLAN.md)
 
-**Idea → Script → Scene Planner & Storyboard → Per-scene AI clips → Assembled, downloadable MP4**
+**Private testing · YouTube · iPhone companion Build 15**
 
-"First dollar" is the destination the product is built around. The roadmap guidance that gets you there lives in Home and the Roadmap. Publishing, billing, and revenue tracking are not shipped yet — see [Roadmap / Not yet shipped](#-roadmap--not-yet-shipped) for the honest list.
+**Idea → Script → Scene Planner & Storyboard → Per-scene clips → Downloadable MP4**
 
-> Status: beta. YouTube is the supported platform today.
+For a first test, open a saved script and review its scenes without generating video. You can sign in to the same account on iPhone, link selected text drafts, copy existing web clips or [upload selected phone media](docs/iphone-uploads.md). A linked script does not copy a whole storyboard. Installation instructions live in the private iPhone repository.
+
+Video generation and assembly can cost money. Read the [render safety guide](docs/render-safety.md) before retrying an interrupted request. Upload finished videos to YouTube yourself.
 
 ## 🚀 What it is
 
@@ -25,7 +27,7 @@ The creation pipeline is built and working today:
 - **Content Studio & Editor:** A rich text editor with AI quick polish, script formatting, audio transcription, and spoken voiceover previews. Projects are organised as Ideas / Drafts / Published.
 - **Scene Planner:** Segments your scripts into timed visual beats, assigns camera shot lists, estimates video lengths, and generates Plan A (Stock Query) and Plan B (AI Image Prompt) visual ideas.
 - **Storyboard Panel:** Plan your scenes visually alongside the Scene Planner in Studio.
-- **Video Studio:** Generates a video clip for each scene using AI (via Replicate), then assembles the clips into one finished, downloadable MP4, re-hosted in Firebase Storage. This is a real finished video — not a mockup or prototype.
+- **Video Studio:** Generates per-scene clips from text or [photo motion](#photo-animation-in-video-studio) using a configured provider. Assemble clips into a downloadable MP4 through Replicate and FFmpeg. Saved videos use Firebase Storage.
 - **Retention Lab:** A First 5 Seconds optimizer that diagnoses retention risks in your video hooks, offering second-by-second attention heatmaps and hook rewrites.
 - **Content Repurposer:** Adapts existing content (e.g. YouTube scripts) into Twitter threads, LinkedIn posts, or blog articles with Gemini AI.
 - **Video Analyzer:** Review and analyse video content for improvement opportunities.
@@ -63,89 +65,62 @@ The creation pipeline is built and working today:
 - **Backend / API:** Node.js + Express (API proxy for AI services, OAuth, and video generation/assembly)
 - **Database & Auth:** Firebase (Firestore & Authentication), Firebase Storage for generated video
 - **AI — text, image, and data:** Google GenAI SDK (Gemini 3 family)
-- **AI — video:** Replicate (per-scene clip generation and FFmpeg assembly)
+- **AI — video:** Google Veo or Replicate for clips, Replicate for FFmpeg assembly
 - **Hosting:** Vercel
-- **Testing:** Vitest unit tests (~476 tests) and Playwright end-to-end tests; routes are lazy-loaded / code-split
+- **Testing:** Vitest, Playwright and Firebase emulators
 
-## 🔧 Installation & Setup
+## Local setup
 
-1. **Install Dependencies:**
-
-   ```bash
-   npm install
-   ```
-
-2. **Environment Variables:**
-   Create a `.env` file based on `.env.example` and add your keys:
-
-   ```env
-   # AI — required for text, image, and data generation
-   GEMINI_API_KEY=
-
-   # AI video — required for Video Studio clip generation and assembly
-   REPLICATE_API_TOKEN=
-
-   # YouTube / Google OAuth
-   GOOGLE_CLIENT_ID=
-   GOOGLE_CLIENT_SECRET=
-
-   # TikTok OAuth (scaffolding only — TikTok analytics are not shipped yet)
-   TIKTOK_CLIENT_KEY=
-   TIKTOK_CLIENT_SECRET=
-
-   # HMAC secret for OAuth state (any strong random string, e.g. `openssl rand -base64 32`)
-   OAUTH_STATE_SECRET=
-
-   # 32-byte key for AES-256-GCM token encryption at rest (64-char hex, e.g. `openssl rand -hex 32`)
-   TOKEN_ENCRYPTION_KEY=
-
-   APP_URL=
-   ```
-
-   Without `REPLICATE_API_TOKEN`, the app runs but Video Studio clip generation and final assembly will fail. Without the Google OAuth variables, YouTube account linking will not work.
-
-3. **Start Development Server:**
-
-   ```bash
-   npm run dev
-   ```
-
-   The application will start on `http://localhost:3000`.
-
-4. **Production Build:**
-
-   ```bash
-   npm run build
-   npm start
-   ```
-
-## 🧪 Testing
+Use Node 22 and npm. Install Java 21 for emulator tests. From the repository root run the following commands.
 
 ```bash
-npm run test:unit   # Vitest unit tests
-npm run test:e2e    # Playwright end-to-end tests
-npm run lint        # TypeScript type check + ESLint
+npm ci
+cp .env.example .env
 ```
+
+Use test credentials and keep `.env` private. Review [the environment template](.env.example) and client Firebase configuration before connecting to any real services.
+
+- Production needs `APP_URL`, `GEMINI_API_KEY`, base64-encoded service account JSON in `FIREBASE_SERVICE_ACCOUNT`, `OAUTH_STATE_SECRET` and a 32-byte `TOKEN_ENCRYPTION_KEY`.
+- YouTube account linking also needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- Set `VIDEO_PROVIDER` to `google` or `replicate` for explicit selection. Configure `GOOGLE_VIDEO_MODEL` or `REPLICATE_VIDEO_MODEL` as appropriate. Replicate clips and final assembly require `REPLICATE_API_TOKEN`.
+
+Run `npm run dev` and open http://localhost:3000. For a production build use `npm run build` and `npm start` with production settings. After server changes run `npm run build:server` and commit the generated `api/_server.js` and source map together.
+
+## Verification
+
+```bash
+npm run lint
+npx prettier --check .
+npm run build
+npm run check:artifact
+npm run test:unit
+npm run test:rules
+npm run test:phone-storage
+npx playwright install --with-deps chromium
+npx playwright test --project=chromium
+```
+
+See [CI](.github/workflows/ci.yml) for the full browser suite. Use emulators and simulated providers for routine verification. Live requests require a separate test budget.
 
 ## 🧠 AI Capabilities
 
-Bravlo uses the **Gemini 3** family for responsive generative tasks, and **Replicate** for video:
+Bravlo uses the **Gemini 3** family for responsive generative tasks, and **Google Veo or Replicate** for video:
 
 - **Text & Script Generation:** Writing, polishing, and adapting video scripts.
 - **Structural Analysis:** The Retention Lab and Scene Planner parse creative text and output strict JSON structures for visual beat mapping and retention scoring.
 - **Asset Generation:** Script & per-scene voiceover previews (Gemini TTS), brand logos, avatars, and dynamic images for scenes.
-- **Video Generation & Assembly:** Per-scene AI clips generated via Replicate, assembled with FFmpeg into a single MP4.
+- **Video Generation & Assembly:** Per-scene AI clips from the configured provider, assembled with FFmpeg into a single MP4.
 
 ## 🗺️ Roadmap / Not yet shipped
 
 These are planned or in progress. They are **not** in the product today, and nothing in this README should be read as claiming they are:
 
 - **One-click publishing to YouTube** — today you download the finished MP4 and upload it yourself. Background one-click integrations with major platforms, with verified (not self-reported) metrics, are the planned direction.
-- **Billing & subscriptions** — there is no payment system in the product today and no way to manage a subscription. The planned model is $19/mo, starting when a creator reaches YouTube monetization eligibility (1,000 subscribers + 4,000 watch hours), after a 30-day gift window.
+- **Billing & subscriptions** — there is no payment system in the product today and no way to manage a subscription. Earlier prices and eligibility thresholds were proposals.
 - **Revenue / monetization tracking** — Home and the Roadmap give monetization guidance only; Bravlo does not yet track earnings.
 - **A real creator community** — the Community screen currently shows sample data (a placeholder leaderboard and feed). There is no chat and no live community backend yet.
 - **TikTok analytics** — TikTok OAuth scaffolding exists, but no real TikTok data flows into reports yet. Bravlo is YouTube-only in practice today.
-- **Google app verification** — verification is still pending, which currently limits YouTube channel connections for creators other than the app owner.
+- **Google app verification** — confirm the live consent screen, scope approval and new-user access before expanding testing.
 - **Voice cloning** — planned as a self-hosted, open-source addition; not shipped.
 - **A metrics page based on real past-posting performance**, with improvement recommendations — planned, building on the YouTube analytics already connected.
 
@@ -158,7 +133,7 @@ Proprietary software. All rights reserved.
 Open a saved project's storyboard, then choose **Animate a photo** on a scene. Choose the first photo, review the crop, add an ending photo if offered, and describe the motion. Choose **Animate** to send the displayed frames and motion to the named provider. Each submission uses the shared video allowance and can incur provider charges. The displayed clip estimate is based on Bravlo's allowance. Actual provider pricing varies.
 
 - Text-only generation remains separate. Cancelling clears selected photos. Original files and frame data are excluded from the saved storyboard. The resulting clip follows the existing video storage flow.
-- The browser accepts JPEG, WebP or PNG up to 20 MB. It sends the displayed crops as new JPEGs up to 1.2 MB each, at 1280 × 720 or 720 × 1280. Build 7 uses the same request format on iPhone.
+- The browser accepts JPEG, WebP or PNG up to 20 MB. It sends the displayed crops as new JPEGs up to 1.2 MB each, at 1280 × 720 or 720 × 1280. The iPhone client since Build 7 uses the same request format on iPhone.
 - Both routes require Firebase sign-in. The client reads `GET /api/gemini/animation-options` before requesting `POST /api/gemini/animate-video`. The server checks the current provider again. Unsupported configurations stop before creating a prediction. Existing video status and download routes handle the result.
 - Provider selection follows the text video configuration. For Replicate, the configured version must declare starting image, prompt and duration fields. Ending frames require a recognized end-image field. Google Veo 3.1 allows an optional last frame in the eight-second flow. Use a model available to your own account. Model selection does not verify billing or provider entitlement.
 - Deploy the matching server and site together before testing the iPhone app. Confirm the signed-in options response, then use a non-sensitive test photo for any approved live render. Do not resubmit a timed-out job until you have checked the provider's job history.

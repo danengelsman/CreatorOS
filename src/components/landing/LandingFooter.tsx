@@ -87,19 +87,17 @@ export default function LandingFooter({ navigate }: LandingFooterProps) {
             Connect with us
           </span>
           <div className="flex items-center gap-3.5 justify-center sm:justify-start">
-            {[{ icon: GithubLogo, href: 'https://github.com/danengelsman/CreatorOS' }].map(
-              (social, i) => (
-                <a
-                  key={i}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-10 h-10 rounded-xl bg-[var(--bg-secondary)] flex items-center justify-center text-[var(--label-secondary)] hover:text-[var(--accent)] hover:bg-[var(--accent)]/5 transition-all border border-[var(--separator)] shadow-sm"
-                >
-                  <social.icon size={18} weight="bold" />
-                </a>
-              ),
-            )}
+            {[{ icon: GithubLogo, href: __REPOSITORY_URL__ }].map((social, i) => (
+              <a
+                key={i}
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-10 h-10 rounded-xl bg-[var(--bg-secondary)] flex items-center justify-center text-[var(--label-secondary)] hover:text-[var(--accent)] hover:bg-[var(--accent)]/5 transition-all border border-[var(--separator)] shadow-sm"
+              >
+                <social.icon size={18} weight="bold" />
+              </a>
+            ))}
           </div>
           <p className="text-[11px] text-[var(--label-tertiary)] font-semibold mt-2 block">
             Web-based — runs in any modern desktop or mobile browser
@@ -113,7 +111,7 @@ export default function LandingFooter({ navigate }: LandingFooterProps) {
         </p>
         <MadeWithLove className="text-[13px]" />
         <a
-          href="https://github.com/danengelsman/CreatorOS"
+          href={__REPOSITORY_URL__}
           target="_blank"
           rel="noopener noreferrer"
           className="text-[13px] text-[var(--label-tertiary)] font-semibold flex items-center gap-1.5 underline hover:text-[var(--label-secondary)] transition-colors"

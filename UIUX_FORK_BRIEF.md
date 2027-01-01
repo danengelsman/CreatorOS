@@ -1,5 +1,7 @@
 # CreatorOS — UI/UX Fork Brief
 
+> **Historical reference.** For current release status and priorities, use the [Bravlo handoff](PROJECT_STATE.md). Earlier instructions and proposals are preserved for context.
+
 **Created:** 2026-10-04 · **Purpose:** seed document for the UI/UX design discussion fork. Read alongside `PRODUCTION_READINESS_PLAN.md` (phases F3/F5, decisions D7/D8/D9) and `APP_EVALUATION.md` (§7 frontend findings).
 
 ## What the code tells us about the current UI (audited facts)
