@@ -62,6 +62,8 @@ export default function StoryboardPanel({
   showToast,
 }: StoryboardPanelProps) {
   const scenes = storyboard?.scenes ?? [];
+  const noClips = quotaSummary?.clipsRemaining === 0;
+  const noAssemblies = quotaSummary?.assembliesRemaining === 0;
   const [loadingVoiceSceneId, setLoadingVoiceSceneId] = useState<string | null>(null);
   const [sceneVoiceUrls, setSceneVoiceUrls] = useState<Record<string, string>>({});
   const urlsRef = useRef<Record<string, string>>({});
@@ -255,7 +257,8 @@ export default function StoryboardPanel({
                 />
               </div>
 
-              {onGenerateSceneClip &&
+              {!noClips &&
+              onGenerateSceneClip &&
               !sceneClipProgress?.[scene.id] &&
               scene.clipStatus !== 'generating' ? (
                 <PhotoAnimator
@@ -271,16 +274,19 @@ export default function StoryboardPanel({
               ) : (
                 <SceneClipControls
                   scene={scene}
-                  onGenerate={onGenerateSceneClip}
+                  onGenerate={noClips ? undefined : onGenerateSceneClip}
                   progress={sceneClipProgress?.[scene.id]}
                 />
               )}
             </div>
           ))}
 
+          {noAssemblies && (
+            <p role="status">No assemblies left today. Existing videos are still available.</p>
+          )}
           <FinalVideoSection
             storyboard={storyboard}
-            onAssemble={onAssembleFinalVideo}
+            onAssemble={noAssemblies ? undefined : onAssembleFinalVideo}
             progress={assemblyProgress}
           />
         </div>

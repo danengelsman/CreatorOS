@@ -59,6 +59,14 @@ export default function PrivacyPolicy({ onBack }: { onBack: () => void }) {
                 persist across sessions.
               </li>
               <li>
+                <strong className="text-[var(--label-primary)]">iPhone uploads.</strong> When you
+                confirm an upload, Bravlo saves a separate copy of the selected photo or video in
+                Firebase Storage under your account. Videos may include audio and location details.
+                In Video Studio, open iPhone uploads to review or delete the online copy. Removing
+                that copy leaves files on your phone and previous downloads unchanged. Linking a
+                script does not upload your media.
+              </li>
+              <li>
                 <strong className="text-[var(--label-primary)]">AI Processing Inputs:</strong> When
                 you explicitly invoke an AI writing, planning, image, or video generation tool, the
                 text or media prompt for that action is sent to our AI providers (Google Gemini API
@@ -165,6 +173,11 @@ export default function PrivacyPolicy({ onBack }: { onBack: () => void }) {
             <h2 className="font-serif text-[24px] font-semibold tracking-[-0.015em] text-[var(--label-primary)]">
               4. Revoking Access, Data Retention, and Deletion
             </h2>
+            <p>
+              Replacing a generated scene or final video can leave earlier versions in storage to
+              protect your work if saving fails. Deleting an iPhone upload does not remove separate
+              generated videos.
+            </p>
             <p>
               We retain your account data and encrypted OAuth credentials only while your account
               remains active or until you disconnect the integration or request deletion.

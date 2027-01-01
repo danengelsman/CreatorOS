@@ -70,6 +70,13 @@ export function useSceneClipGeneration({
   // prop on every render AND updated synchronously inside applyClipPatch,
   // so two scenes finishing back-to-back build on each other's results
   // instead of the second write clobbering the first.
+  const epoch = useRef(0);
+  useEffect(
+    () => () => {
+      epoch.current++;
+    },
+    [user?.uid, projectId],
+  );
   const latestStoryboardRef = useRef<Storyboard | null>(storyboard);
   useEffect(() => {
     latestStoryboardRef.current = storyboard;
@@ -95,7 +102,12 @@ export function useSceneClipGeneration({
         return;
       }
       if (inFlightRef.current.has(scene.id)) return;
+      const replacing = scene.clipStatus === 'ready' && !!scene.clipUrl;
       if (!photo && !scene.videoPrompt.trim()) {
+        if (replacing) {
+          showToast('Add a video prompt first. Your previous clip is unchanged.');
+          return;
+        }
         applyClipPatch(scene.id, {
           clipStatus: 'failed',
           clipError: 'This scene has no video prompt yet — add one above, then generate.',
@@ -103,17 +115,43 @@ export function useSceneClipGeneration({
         return;
       }
 
+      const startedEpoch = epoch.current;
       const owner: ApiRequestOwner = {
         uid,
         isCurrent: () =>
-          !!user?.uid && auth.currentUser?.uid === user.uid && (isCurrentOwner?.() ?? false),
+          startedEpoch === epoch.current &&
+          !!user?.uid &&
+          auth.currentUser?.uid === user.uid &&
+          (isCurrentOwner?.() ?? false),
       };
       const aspectRatio: '16:9' | '9:16' =
         latestStoryboardRef.current?.aspectRatio === '9:16' ? '9:16' : '16:9';
 
-      if (photo && (photo.aspectRatio !== aspectRatio || !owner.isCurrent())) return;
+      if (!owner.isCurrent() || (photo && photo.aspectRatio !== aspectRatio)) return;
+      let expectedVersion = scene.clipUpdatedAt;
+      const stillCurrent = () => {
+        const board = latestStoryboardRef.current;
+        const now = board?.scenes.find((s) => s.id === scene.id);
+        return (
+          owner.isCurrent() &&
+          !!now &&
+          now.clipUpdatedAt === expectedVersion &&
+          now.clipStoragePath === scene.clipStoragePath &&
+          now.clipUrl === scene.clipUrl &&
+          now.videoPrompt === scene.videoPrompt &&
+          now.narration === scene.narration &&
+          now.seconds === scene.seconds &&
+          board?.aspectRatio === aspectRatio
+        );
+      };
+      if (!stillCurrent()) return;
       inFlightRef.current.add(scene.id);
-      applyClipPatch(scene.id, { clipStatus: 'generating', clipError: '' });
+      if (!replacing) {
+        applyClipPatch(scene.id, { clipStatus: 'generating', clipError: '' });
+        expectedVersion =
+          latestStoryboardRef.current?.scenes.find((s) => s.id === scene.id)?.clipUpdatedAt ??
+          expectedVersion;
+      }
       const startedAt = Date.now();
       setProgress((prev) => ({
         ...prev,
@@ -200,20 +238,22 @@ export function useSceneClipGeneration({
             typeof status.data === 'string' &&
             (status.data.startsWith('gs://') || status.data.startsWith('http'))
           ) {
-            videoBlob = await fetchVideoDownloadResponse(status.data);
+            videoBlob = await fetchVideoDownloadResponse(status.data, owner);
           }
         } else if (status.uri) {
-          videoBlob = await fetchVideoDownloadResponse(status.uri);
+          videoBlob = await fetchVideoDownloadResponse(status.uri, owner);
         }
         if (!videoBlob) throw new Error('Render finished but no video data was returned.');
 
-        // If the user has since switched accounts/projects, don't write the
-        // result into someone else's storyboard — the saved scene stays
-        // 'generating' and reads back as interrupted on next load.
-        if (!owner.isCurrent()) return;
-
-        const { storagePath, url } = await uploadSceneClip(uid, projectId, scene.id, videoBlob);
-        if (!owner.isCurrent()) return;
+        if (!stillCurrent()) return;
+        const { storagePath, url } = await uploadSceneClip(
+          uid,
+          projectId,
+          scene.id,
+          videoBlob,
+          stillCurrent,
+        );
+        if (!stillCurrent()) return;
         applyClipPatch(scene.id, {
           ...(photo ? { seconds: photo.durationSeconds } : {}),
           clipStatus: 'ready',
@@ -223,22 +263,37 @@ export function useSceneClipGeneration({
         });
       } catch (error: any) {
         if (!photo) console.error(`Scene clip generation failed (${scene.id}):`, error);
-        if (owner.isCurrent()) {
-          if (photo && scene.clipStatus === 'ready' && scene.clipUrl) {
-            applyClipPatch(scene.id, { clipStatus: 'ready', clipError: '' });
-            showToast('Animation did not finish. Check render history before trying again.');
+        if (stillCurrent()) {
+          if (replacing) {
+            showToast(
+              'The replacement failed. Your earlier clip is still available. Retrying can use more credits.',
+            );
             return;
           }
           applyClipPatch(scene.id, {
             clipStatus: 'failed',
             clipError: photo
-              ? 'Animation did not finish. Check render history before trying again. Select your photo again to animate it.'
-              : getFriendlyError(error),
+              ? 'Animation did not finish. Another attempt may use credits. Select your photo again to retry.'
+              : getFriendlyError(error) + ' A new render can use more credits.',
           });
         }
       } finally {
         clearInterval(elapsedTimer);
         inFlightRef.current.delete(scene.id);
+        // An edit can make this result obsolete. Only clear this job's own pending state.
+        const latest = latestStoryboardRef.current?.scenes.find((s) => s.id === scene.id);
+        if (
+          !replacing &&
+          owner.isCurrent() &&
+          latest?.clipStatus === 'generating' &&
+          latest.clipUpdatedAt === expectedVersion
+        ) {
+          applyClipPatch(scene.id, {
+            clipStatus: 'failed',
+            clipError:
+              'This scene changed during rendering. Review it before spending credits on another render.',
+          });
+        }
         setProgress((prev) => {
           const next = { ...prev };
           delete next[scene.id];

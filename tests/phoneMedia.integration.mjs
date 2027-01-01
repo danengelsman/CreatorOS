@@ -13,6 +13,7 @@ import {
   list,
   getBytes,
   getMetadata,
+  uploadBytes,
   deleteObject,
 } from 'firebase/storage';
 
@@ -102,4 +103,34 @@ test('phone transfers are private, size bounded and immutable', async (t) => {
   assert.equal(await upload('library/alex/not-a-key.jpg', 'image/jpeg'), 403);
   await deleteObject(item);
   assert.equal(await upload(name, 'image/jpeg', 'alex', Buffer.alloc(10485761)), 403);
+});
+
+test('versioned web clips and final cuts keep the previous bytes and reject invalid writes', async () => {
+  const app = initializeApp({ projectId, storageBucket }, 'web-clips');
+  try {
+    const store = getStorage(app);
+    connectStorageEmulator(store, '127.0.0.1', 9299, { mockUserToken: { sub: 'alex' } });
+    const prefix = 'videos/alex/project/';
+    const id = '008453db-20ae-4b50-9c1e-eaaa42f66b92';
+    const path = prefix + 'scene-1.' + id + '.mp4';
+    const item = ref(store, path);
+    const put = (key, type = 'video/mp4', bytes = 'sample') =>
+      uploadBytes(ref(store, key), Buffer.from(bytes), { contentType: type });
+    const denied = (err) => err.code === 'storage/unauthorized';
+    await put(path);
+    await assert.rejects(put(path, 'video/mp4', 'replacement'), denied);
+    assert.equal(Buffer.from(await getBytes(item)).toString(), 'sample');
+    const other = prefix + 'final.' + id + '.mp4';
+    await assert.rejects(put(other, 'text/plain'), denied);
+    await assert.rejects(put(other, 'video/mp4', ''), denied);
+    await assert.rejects(put(prefix + 'final.mp4'), denied);
+    await assert.rejects(put(prefix + 'scene-2.invalid.mp4'), denied);
+    await assert.rejects(put(other.replace('/alex/', '/other/')), denied);
+    await put(other);
+    await deleteObject(ref(store, other));
+    assert.equal(Buffer.from(await getBytes(item)).toString(), 'sample');
+    await deleteObject(item);
+  } finally {
+    await deleteApp(app);
+  }
 });

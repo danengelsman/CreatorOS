@@ -25,6 +25,7 @@ const adminState = vi.hoisted(() => ({
 const fsState = vi.hoisted(() => ({
   quotaDoc: null as Record<string, unknown> | null,
   quotaFail: false,
+  queue: Promise.resolve() as Promise<unknown>,
   listIntegrations: vi.fn(),
 }));
 
@@ -55,12 +56,23 @@ vi.mock('../src/server/firestore.ts', () => {
         },
       }),
     }),
-    runTransaction: async (fn: (tx: unknown) => Promise<void>) =>
-      fn({
-        get: async () => ({ exists: false, data: () => null }),
-        set: () => {},
-        update: () => {},
-      }),
+    runTransaction: (fn: (tx: unknown) => Promise<unknown>) => {
+      const commit = (data: Record<string, unknown>) => {
+        fsState.quotaDoc = data;
+      };
+      const next = fsState.queue.then(() =>
+        fn({
+          get: async () => {
+            if (fsState.quotaFail) throw new Error('Ledger offline');
+            return { exists: !!fsState.quotaDoc, data: () => fsState.quotaDoc };
+          },
+          set: (_: unknown, data: Record<string, unknown>) => commit(data),
+          update: (_: unknown, data: Record<string, unknown>) => commit(data),
+        }),
+      );
+      fsState.queue = next.catch(() => undefined);
+      return next;
+    },
   };
   return {
     serverFirestore: () => fakeFirestore,
@@ -87,7 +99,7 @@ process.env.FIREBASE_SERVICE_ACCOUNT = Buffer.from(
 ).toString('base64');
 process.env.TOKEN_ENCRYPTION_KEY = 'a'.repeat(64); // 32-byte hex dummy
 process.env.OAUTH_STATE_SECRET = 'test-only-oauth-secret';
-process.env.DAILY_AI_BUDGET_TOKENS = '1000';
+process.env.DAILY_AI_BUDGET_TOKENS = '250000';
 process.env.REPLICATE_API_TOKEN = 'test-only-replicate-token';
 delete process.env.VIDEO_PROVIDER;
 delete process.env.GOOGLE_VIDEO_MODEL;
@@ -131,6 +143,8 @@ const rep = {
 };
 
 const realFetch = globalThis.fetch;
+const videoOrigin = 'https://replicate.delivery/sample.mp4';
+const media = vi.fn<() => Response>();
 
 function repResponse(status: number, payload: unknown): Response {
   return new Response(JSON.stringify(payload), {
@@ -142,6 +156,7 @@ function repResponse(status: number, payload: unknown): Response {
 async function fetchStub(input: any, init?: any): Promise<Response> {
   const url =
     typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+  if (url === videoOrigin) return media();
   if (!url.startsWith('https://api.replicate.com/')) {
     return realFetch(input, init);
   }
@@ -201,6 +216,9 @@ afterAll(async () => {
 }, 30_000);
 
 afterEach(() => {
+  fsState.quotaDoc = null;
+  fsState.quotaFail = false;
+  media.mockReset();
   delete process.env.GOOGLE_VIDEO_MODEL;
   rep.schema = undefined;
   googleRender.mockReset();
@@ -421,6 +439,14 @@ describe('photo animation', () => {
     expect((await realFetch(baseUrl + optionsPath)).status).toBe(401);
     expect(rep.calls).toEqual([]);
   });
+  it('blocks photo animation before submission when the allowance is too low', async () => {
+    setupModel();
+    fsState.quotaDoc = { usedToday: 240000 };
+    const res = await postJson(photoPath, photoBody, 'valid.photo-budget');
+    expect(res.status).toBe(429);
+    expect(rep.calls.filter((call) => call.method === 'POST')).toEqual([]);
+    expect(fsState.quotaDoc.usedToday).toBe(240000);
+  });
   it('submits the exact first frame to the checked model version', async () => {
     setupModel();
     const options = await realFetch(baseUrl + optionsPath, {
@@ -516,5 +542,99 @@ describe('photo animation', () => {
     expect(res.status).toBe(502);
     expect(await res.text()).not.toContain(photoBody.firstFrame);
     expect(rep.calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+  });
+});
+
+describe('video safety', () => {
+  const route = '/api/gemini/generate-video';
+  const download = '/api/gemini/video-download';
+  const gen = (uid: string) => postJson(route, { prompt: 'Mountain sunrise' }, 'valid.' + uid);
+  const clip = Buffer.from(
+    '000000106674797069736f6d00000000000000106d6f6f76000000086d766864000000096d64617401',
+    'hex',
+  );
+  const headers = { 'Content-Type': 'video/mp4' };
+  it('stops a render before provider contact when less than one estimate remains', async () => {
+    fsState.quotaDoc = { usedToday: 240000 };
+    const res = await gen('nearly-empty');
+    expect(res.status).toBe(429);
+    expect(rep.calls).toEqual([]);
+    expect(fsState.quotaDoc.usedToday).toBe(240000);
+  });
+  it('reserves one last slot across concurrent calls and permits recovery at zero', async () => {
+    fsState.quotaDoc = { usedToday: 190000 };
+    const responses = await Promise.all([gen('race'), gen('race')]);
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 429]);
+    expect(rep.calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+    expect(fsState.quotaDoc.usedToday).toBe(250000);
+    media.mockImplementation(() => new Response(clip, { headers }));
+    const recovered = await postJson(download, { uri: videoOrigin }, 'valid.race');
+    expect(recovered.status).toBe(200);
+    expect(Buffer.from(await recovered.arrayBuffer())).toEqual(clip);
+    expect(fsState.quotaDoc.usedToday).toBe(250000);
+  });
+  it('applies the smaller allowance to assembly', async () => {
+    fsState.quotaDoc = { usedToday: 230000 };
+    const make = () =>
+      postJson(
+        '/api/gemini/assemble-video',
+        { clipUrls: ['a', 'b'].map((s) => 'https://firebasestorage.googleapis.com/' + s) },
+        'valid.assemble-limit',
+      );
+    expect((await make()).status).toBe(200);
+    expect((await make()).status).toBe(429);
+    expect(fsState.quotaDoc.usedToday).toBe(250000);
+  });
+  it('does not call the provider if the quota transaction fails', async () => {
+    fsState.quotaFail = true;
+    expect((await gen('offline')).status).toBe(429);
+    expect(rep.calls).toEqual([]);
+  });
+  it('releases a rejected request but retains the estimate on an ambiguous failure', async () => {
+    rep.createStatus = 422;
+    expect((await gen('rejected')).status).toBeGreaterThanOrEqual(400);
+    expect(fsState.quotaDoc?.usedToday).toBe(0);
+    rep.createStatus = 503;
+    expect((await gen('rejected')).status).toBeGreaterThanOrEqual(400);
+    expect(fsState.quotaDoc?.usedToday).toBe(60000);
+  });
+  it.each([
+    ['upstream outage', () => new Response('Unavailable', { status: 503 })],
+    ['forbidden', () => new Response('Not allowed', { status: 403 })],
+    ['wrong type', () => new Response(clip, { headers: { 'Content-Type': 'text/plain' } })],
+    ['disguised error', () => new Response('Unavailable', { headers })],
+    ['partial', () => new Response(clip, { status: 206, headers })],
+    ['empty', () => new Response(null, { headers })],
+    ['truncated', () => new Response(clip.subarray(0, -1), { headers })],
+    [
+      'too large',
+      () => new Response(clip, { headers: { ...headers, 'Content-Length': '90000000' } }),
+    ],
+    [
+      'length mismatch',
+      () => new Response(clip, { headers: { ...headers, 'Content-Length': '42' } }),
+    ],
+    [
+      'interrupted',
+      () =>
+        new Response(
+          new ReadableStream({
+            start(c) {
+              c.error(new Error('interrupted'));
+            },
+          }),
+          { headers },
+        ),
+    ],
+  ] as const)('rejects %s before sending any MP4 bytes', async (_, make) => {
+    media.mockImplementation(make);
+    const response = await postJson(
+      download,
+      { uri: videoOrigin },
+      'valid.download-' + _.replaceAll(' ', '-'),
+    );
+    expect(response.status).toBe(502);
+    expect(response.headers.get('content-type')).toContain('application/json');
+    expect(fsState.quotaDoc).toBeNull();
   });
 });

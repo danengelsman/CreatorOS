@@ -54,7 +54,8 @@ export const EMPTY_CLIP_FIELDS = {
 };
 
 /** Shown when a stored 'generating' state is read back after the fact. */
-export const CLIP_INTERRUPTED_ERROR = 'Generation was interrupted before it finished.';
+export const CLIP_INTERRUPTED_ERROR =
+  'Tracking stopped. The render may still finish. Starting again can use more credits.';
 
 const CLIP_STATUSES: readonly SceneClipStatus[] = ['none', 'generating', 'ready', 'failed'];
 
@@ -135,7 +136,8 @@ export const EMPTY_FINAL_FIELDS = {
 };
 
 /** Shown when a stored 'assembling' state is read back after the fact. */
-export const FINAL_INTERRUPTED_ERROR = 'Assembly was interrupted before it finished.';
+export const FINAL_INTERRUPTED_ERROR =
+  'Tracking stopped. The assembly may still finish. Starting again can use more credits.';
 
 const FINAL_STATUSES: readonly FinalVideoStatus[] = ['none', 'assembling', 'ready', 'failed'];
 

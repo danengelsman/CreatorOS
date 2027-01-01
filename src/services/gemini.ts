@@ -533,12 +533,16 @@ export const getOperationStatus = async (operation: any, owner?: ApiRequestOwner
   return await response.json();
 };
 
-export const fetchVideoDownloadResponse = async (uri: string) => {
-  const response = await apiFetch('/api/gemini/video-download', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ uri }),
-  });
+export const fetchVideoDownloadResponse = async (uri: string, owner?: ApiRequestOwner) => {
+  const response = await apiFetch(
+    '/api/gemini/video-download',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uri }),
+    },
+    owner,
+  );
   if (!response.ok) throw new Error('Video download failed');
   return response.blob();
 };

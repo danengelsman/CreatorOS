@@ -26,11 +26,15 @@ service firebase.storage {
       allow list: if isOwner(userId);
     }
 
-    // Video Studio Stage 3 — per-scene clips live under
-    // videos/{uid}/{projectId}/{sceneId}.mp4. Only the signed-in owner may
-    // read or write inside their own video folder.
-    match /videos/{userId}/{allPaths=**} {
-      allow read, write: if isOwner(userId);
+    // Preserve existing reads and owner deletion. Only the versioned writer
+    // may add footage. Do not activate before deploying compatible clients.
+    match /videos/{userId}/{projectId}/{file} {
+      allow get, delete: if isOwner(userId);
+      allow create: if isOwner(userId) && resource == null
+        && file.matches('(scene-[1-9][0-9]*|final)[.][0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.]mp4')
+        && request.resource.contentType == 'video/mp4'
+        && request.resource.size > 0
+        && request.resource.size <= 80 * 1024 * 1024;
     }
   }
 }

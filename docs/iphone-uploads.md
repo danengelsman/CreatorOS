@@ -17,3 +17,11 @@ This Phase 6.2 draft pairs with iPhone Build 9. The web app lists only the files
 - Objects live under `library/{uid}/{sha256}.{jpg|mp4|mov}`. Each creator may create, list, read and delete their copies. Replacements are denied. JPEG has a 10 MiB limit. MP4 and MOV have an 80 MiB limit. The browser checks the content hash before opening an in-memory URL. Closing the preview releases that URL. No permanent download link is stored in a project.
 - The rule validates the key shape, declared type and individual size. It cannot verify the actual file format or impose a total account limit. Before expanding the beta, add server-enforced storage budgets, usage monitoring and deletion checks for account closure. A video may carry audio and location metadata. Account for this in the privacy notice.
 - Concurrent deletion or an offline client can make a listing stale. Refresh before retrying. Canceling a request after storage accepted the file may leave a completed copy, which a retry will recognize.
+
+## Combined preview with Build 11
+
+This branch pairs the Build 9 uploader with the Build 10 reader and safety changes. Build 11 displays its identity under More. The Coach tab offers curated on-device guidance. Video creation can contact a paid service. Use saved clips and disposable files during acceptance testing.
+
+The Storage rules here are a staged change. First verify the version-aware iPhone reader. Roll out the web writer with the corresponding server changes and refresh old sessions before requiring versioned writes. The rules allow owner reads and deletions for existing scene and final files, and only accept new, uniquely named MP4 renders up to 80 MiB. Older writers cannot replace a legacy object once these rules are active. Check previous and new web videos on both clients before any production rollout. Use a separate test environment for upload and deletion.
+
+The rules check the declared file type, name and individual size. They do not inspect all bytes or enforce an account-wide storage budget. Token-bearing download links can grant access to a person who has a link. Review link handling, account deletion and retention before inviting more people. Lost job recovery across a web reload remains incomplete. A second render may use additional credits.
