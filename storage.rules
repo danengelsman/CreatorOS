@@ -10,12 +10,31 @@ service firebase.storage {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Video Studio Stage 3 — per-scene clips live under
-    // videos/{uid}/{projectId}/{sceneId}.mp4. Only the signed-in owner may
-    // read or write inside their own folder; every other path in the bucket
-    // stays closed (no match = no access).
-    match /videos/{userId}/{allPaths=**} {
-      allow read, write: if isOwner(userId);
+    // Personal Media Library. A retry can read an existing copy but
+    // cannot replace it. Never grant write access on the parent prefix.
+    match /library/{userId}/{file} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && resource == null && request.resource.size > 0
+        && ((file.matches('[0-9a-f]{64}[.]jpg') && request.resource.contentType == 'image/jpeg'
+             && request.resource.size <= 10 * 1024 * 1024)
+          || (((file.matches('[0-9a-f]{64}[.]mp4') && request.resource.contentType == 'video/mp4')
+             || (file.matches('[0-9a-f]{64}[.]mov') && request.resource.contentType == 'video/quicktime'))
+             && request.resource.size <= 80 * 1024 * 1024));
+      allow delete: if isOwner(userId);
+    }
+    match /library/{userId}/{path=**} {
+      allow list: if isOwner(userId);
+    }
+
+    // Preserve existing reads and owner deletion. Only the versioned writer
+    // may add footage. Do not activate before deploying compatible clients.
+    match /videos/{userId}/{projectId}/{file} {
+      allow get, delete: if isOwner(userId);
+      allow create: if isOwner(userId) && resource == null
+        && file.matches('(scene-[1-9][0-9]*|final)[.][0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.]mp4')
+        && request.resource.contentType == 'video/mp4'
+        && request.resource.size > 0
+        && request.resource.size <= 80 * 1024 * 1024;
     }
   }
 }

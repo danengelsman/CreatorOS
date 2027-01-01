@@ -265,14 +265,16 @@ export function useSceneClipGeneration({
         if (!photo) console.error(`Scene clip generation failed (${scene.id}):`, error);
         if (stillCurrent()) {
           if (replacing) {
-            showToast('The replacement failed. Your earlier clip is still available.');
+            showToast(
+              'The replacement failed. Your earlier clip is still available. Retrying can use more credits.',
+            );
             return;
           }
           applyClipPatch(scene.id, {
             clipStatus: 'failed',
             clipError: photo
               ? 'Animation did not finish. Another attempt may use credits. Select your photo again to retry.'
-              : getFriendlyError(error),
+              : getFriendlyError(error) + ' A new render can use more credits.',
           });
         }
       } finally {

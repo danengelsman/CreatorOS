@@ -240,12 +240,14 @@ export function useFinalAssembly({
       console.error('Final video assembly failed:', error);
       if (owner.isCurrent()) {
         if (replacing || current.finalVideoPath !== latestStoryboardRef.current?.finalVideoPath) {
-          showToast('The new cut was not saved. Your earlier video is still available.');
+          showToast(
+            'The new cut was not saved. Your earlier video is still available. Retrying can use more credits.',
+          );
           return;
         }
         applyFinalPatch({
           finalClipStatus: 'failed',
-          finalVideoError: getFriendlyError(error),
+          finalVideoError: getFriendlyError(error) + ' A new assembly can use more credits.',
         });
       }
     } finally {

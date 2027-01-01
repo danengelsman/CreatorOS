@@ -247,7 +247,7 @@ export function useVideoGeneration({
             if (Date.now() - startedAt > MAX_TOTAL_WAIT_MS) throw new Error(TIMEOUT_MSG);
             if (pollFailures >= MAX_POLL_FAILURES) {
               throw new Error(
-                'Lost contact with the render job after several retries. It may still finish and appear in your video history.',
+                'Lost contact with the render job after several retries. It may still finish. Another render can use more credits.',
               );
             }
             setVideoGenerationProgress(
@@ -287,7 +287,8 @@ export function useVideoGeneration({
       }
     } catch (error: any) {
       console.error('Video generation error:', error);
-      showToast(getFriendlyError(error));
+      if (owner.isCurrent())
+        showToast(getFriendlyError(error) + ' Starting another render can use more credits.');
     } finally {
       clearInterval(elapsedTimer);
       setIsVideoGenerating(false);
