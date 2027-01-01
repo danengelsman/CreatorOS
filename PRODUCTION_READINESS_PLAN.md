@@ -1,4 +1,15 @@
-# CreatorOS — Production-Readiness Fix Plan
+# Bravlo release checks
+
+**January 1, 2027 · Private testing only.** Start with the [current handoff](PROJECT_STATE.md). Update the evidence there as each gate passes.
+
+- [ ] Match the production web commit to a green CI run. Verify the public site, sign-in, consent branding and account switching on a physical device.
+- [ ] Exercise Build 15 against disposable test accounts, including draft conflicts, relaunch and [selected media transfers](docs/iphone-uploads.md). Verify the deployed Storage rules and browser access independently.
+- [ ] Complete the [render safety checks](docs/render-safety.md). Demonstrate recovery after an interrupted job without duplicate spending or lost footage.
+- [ ] Check media retention, account deletion, privacy and storage limits. Confirm release claims, signup links and new-user access before widening the beta.
+
+## Historical October 2026 fix plan
+
+The following evaluation and fix IDs describe the original CreatorOS baseline. Use the checklist above for release decisions.
 
 **Date:** 2026-10-04 · **Basis:** evaluation of commit `dbcf30d` (main, post-authorship-rewrite) · **Mode:** planning only, no code changed
 **Goal:** take CreatorOS from _demo-grade with a real AI core_ to **production-grade, world-class** — secure in production, honest in what it shows users, lossless in what it stores, and defended by a real engineering safety net.

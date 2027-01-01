@@ -1,5 +1,7 @@
 # CreatorOS — Premium UI Redesign & Visual Fidelity Correction
 
+> **Historical reference.** For current release status and priorities, use the [Bravlo handoff](PROJECT_STATE.md). Earlier instructions and proposals are preserved for context.
+
 ## Audit & Implementation Plan
 
 > **Corrections — 2026-11-23 (added when this plan landed in PR #2, `feat(design): layered design-system tokens and utilities`).** This doc is the wip planning record from Nov 15–16; it describes the whole redesign branch, not main. Several of its status claims were overstated or false, and are corrected inline below:

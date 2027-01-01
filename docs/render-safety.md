@@ -1,9 +1,17 @@
-# Video safety rollout
+# Render safety and recovery
 
-1. Test the Build 10 reader with an existing web project first. Sign in, download a clip, check the preview and reopen the app. Use a test project to verify the warning on an older final cut. Check the same flow with a versioned clip before rolling out web writes. Older iPhone builds only recognize the original filenames.
-2. Release the compatible reader before enabling the new web writer. Keep the phone upload drafts separate until both readers have passed. Existing web projects need no migration.
-3. Confirm provider media types, allowed download URLs, server temporary disk, request timeout and response limits on staging. Use an already rendered sample. A successful download should never submit a new render. This change does not add a persistent job history.
-4. Keep prior objects during recovery. No automatic deletion is enabled. Budget for extra storage until there is a retention policy and a server-side check that no saved project references an object. Rolling back to an old writer could overwrite a legacy filename. Preserve unique paths during rollback.
+**Private test baseline** · [Web through #110 and iPhone Build 15](../PROJECT_STATE.md). The clients include version-aware reads and selected uploads. A website release does not deploy Firebase rules.
+
+## If a render stops
+
+On iPhone check the current step, elapsed time and last update. If **Resume render** is available, use it to check the saved operation. A missing percentage can mean the provider has no estimate. On the web, a reload can leave a scene interrupted. Check the existing job with the provider before generating again. A second submission can cost more credits.
+
+## Before wider testing
+
+1. With disposable accounts in staging, open a legacy clip and a new versioned clip on both clients. Preview, reopen and check the warning after changing a scene in an earlier final cut. No new render is needed.
+2. Confirm web writers use unique paths and refresh old sessions before enforcing the [Storage rules](../storage.rules). Older writers may fail. Verify owner reads and deletes of existing media and run the [phone upload checks](iphone-uploads.md). Check authenticated access in Safari and Chrome. Review token-bearing links separately because people with a link may have access.
+3. Confirm allowed download URLs, response limits, provider types, temporary disk and request timeouts with saved samples. Simulate a failed replacement and insufficient allowance. Confirm the old clip plays and no extra job starts.
+4. Keep prior objects during recovery. No automatic cleanup is assumed. Check project references, retention and storage budgets before deletion. Preserve unique paths during rollback.
 
 ## Expected behavior
 

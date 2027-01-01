@@ -28,6 +28,14 @@ export default defineConfig(({ mode }) => {
   } catch {
     commitSha = '';
   }
+  // Keep existing deployments working during the GitHub rename. Accept only
+  // our two repository names, never a URL supplied by a fork.
+  const slug = process.env.VERCEL_GIT_REPO_SLUG ?? process.env.GITHUB_REPOSITORY?.split('/')[1];
+  const repo = slug?.toLowerCase() === 'bravlo' ? 'Bravlo' : 'CreatorOS';
+  const deploymentSha = process.env.VERCEL_GIT_COMMIT_SHA;
+  if (deploymentSha && /^[0-9a-f]{40}$/i.test(deploymentSha)) {
+    commitSha = deploymentSha.slice(0, 9);
+  }
   return {
     plugins: [
       react(),
@@ -40,6 +48,7 @@ export default defineConfig(({ mode }) => {
       }),
     ],
     define: {
+      __REPOSITORY_URL__: JSON.stringify('https://github.com/danengelsman/' + repo),
       __APP_VERSION__: JSON.stringify(pkg.version),
       __GIT_COMMIT__: JSON.stringify(commitSha),
       // F4.5: Firebase Emulator Suite flags, inlined at dev/build time so the

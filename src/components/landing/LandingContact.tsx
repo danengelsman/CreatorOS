@@ -28,7 +28,7 @@ export default function LandingContact() {
               <Envelope size={16} weight="bold" />
             </a>
             <a
-              href="https://github.com/danengelsman/CreatorOS"
+              href={__REPOSITORY_URL__ + '/issues/new'}
               target="_blank"
               rel="noopener noreferrer"
               className="ios-button ios-button-gray w-full sm:w-auto h-14 px-10 text-[15px] font-semibold"

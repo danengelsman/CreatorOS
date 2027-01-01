@@ -1,5 +1,7 @@
 # Phase 1 Validation Brief: Consumer iOS Creator App
 
+> **Historical reference.** For current release status and priorities, use the [Bravlo handoff](../../PROJECT_STATE.md). Earlier instructions and proposals are preserved for context.
+
 Document Date: October 26, 2026
 Author: Hermes Agent (under hermes-app-launch procedure)
 Target: CreatorOS / Content OS Mobile iOS Adaptation

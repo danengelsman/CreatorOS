@@ -650,7 +650,7 @@ export default function SupportHub({ user }: { user: any }) {
                       <h3 className="text-[15px] font-serif font-bold">Build Information</h3>
                     </div>
                     <a
-                      href="https://github.com/danengelsman/CreatorOS"
+                      href={__REPOSITORY_URL__}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="ios-button ios-button-gray h-8 px-3 text-xs flex items-center gap-1.5"
@@ -675,7 +675,7 @@ export default function SupportHub({ user }: { user: any }) {
                       </p>
                       {__GIT_COMMIT__ ? (
                         <a
-                          href={`https://github.com/danengelsman/CreatorOS/commit/${__GIT_COMMIT__}`}
+                          href={`${__REPOSITORY_URL__}/commit/${__GIT_COMMIT__}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-[15px] font-mono font-bold mt-1 text-[var(--accent)] hover:underline inline-block"

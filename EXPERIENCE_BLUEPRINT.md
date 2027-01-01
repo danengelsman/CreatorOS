@@ -1,5 +1,7 @@
 # Experience Blueprint: The Signal-Focused Creator
 
+> **Historical reference.** For current release status and priorities, use the [Bravlo handoff](PROJECT_STATE.md). Earlier instructions and proposals are preserved for context.
+
 **Status:** Finalized | **Target Phase:** Week 6+ (Experience Elevation)
 
 ## 🎯 Core Philosophy
